@@ -14,6 +14,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
@@ -31,6 +32,11 @@ HTTP_TIMEOUT_SECONDS = 15
 HTTP_ATTEMPTS = 3
 RETRY_BACKOFF_SECONDS = 1.0
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+# Загрузка страниц статей: параллельность ограничена, чтобы не нагружать сайт.
+ARTICLE_WORKERS = 4
+ARTICLE_REQUEST_DELAY_SECONDS = 0.3
+# Короче — это не статья (навигация, заглушка), запись пропускается.
+MIN_ARTICLE_CHARS = 50
 USER_AGENT = "Mozilla/5.0 (compatible; AlfaHackNewsParser/0.1)"
 
 
@@ -85,6 +91,8 @@ def fetch_feed(
     sleep: Callable[[float], None] = time.sleep,
 ) -> bytes:
     """Скачать ленту: конечный timeout, ограниченное число повторов и размера ответа."""
+    if urlsplit(url).scheme.lower() not in ("http", "https"):
+        raise ParserError(f"Разрешены только http(s)-адреса: {url}")
     # Accept: */* намеренно: защита Коммерсанта отвечает 406 на «application/rss+xml».
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
     last_error: Exception | None = None
@@ -219,16 +227,24 @@ def collect_news(
     since: datetime,
     base_url: str | None = None,
     is_relevant: Callable[[RawItem], bool] | None = None,
+    article_text: Callable[[str], str | None] | None = None,
+    fetch_workers: int = ARTICLE_WORKERS,
     log_name: str | None = None,
 ) -> list[ParsedNews]:
     """Применить очистку и фильтры; вернуть записи от новых к старым.
 
+    По умолчанию ``text`` — очищенное описание RSS (обязательное). Если передан
+    ``article_text(url)``, ``text`` — текст статьи с её страницы: описание RSS тогда
+    не нужно, а страницы загружаются только для записей, прошедших все остальные фильтры.
+    ``article_text`` возвращает ``None`` (текста нет/платная статья — запись пропускается)
+    или бросает ``ParserError`` (страница не загрузилась — запись пропускается; если не
+    загрузилась ни одна страница, сбой считается сбоем источника).
     Пропуски считаются по причинам и пишутся одной строкой в лог.
     """
     stats: Counter[str] = Counter()
     now = utcnow()
     seen_urls: set[str] = set()
-    result: list[ParsedNews] = []
+    candidates: list[tuple[str, str, str, datetime]] = []  # title, text, url, published_at
 
     for raw in raw_items:
         stats["read"] += 1
@@ -237,7 +253,7 @@ def collect_news(
         url = normalize_url(raw.link, base_url)
         published_at = parse_pub_date(raw.pub_date)
 
-        if not title or not text:
+        if not title or (article_text is None and not text):
             stats["skipped_missing_field"] += 1
         elif url is None:
             stats["skipped_bad_url"] += 1
@@ -253,16 +269,19 @@ def collect_news(
             stats["skipped_duplicate"] += 1
         else:
             seen_urls.add(url)
-            result.append(
-                ParsedNews(
-                    title=title, text=text, source=source, url=url, published_at=published_at
-                )
-            )
+            candidates.append((title, text, url, published_at))
 
+    if article_text is not None:
+        candidates = _attach_article_texts(candidates, article_text, fetch_workers, stats)
+
+    result = [
+        ParsedNews(title=title, text=text, source=source, url=url, published_at=published_at)
+        for title, text, url, published_at in candidates
+    ]
     result.sort(key=lambda item: item["published_at"], reverse=True)
     logger.info(
         "%s: прочитано=%d возвращено=%d пропущено: поле=%d url=%d дата=%d будущая=%d "
-        "старше_since=%d тематика=%d дубли=%d",
+        "старше_since=%d тематика=%d дубли=%d нет_текста_статьи=%d ошибка_страницы=%d",
         log_name or source,
         stats["read"],
         len(result),
@@ -273,5 +292,41 @@ def collect_news(
         stats["skipped_old"],
         stats["skipped_topic"],
         stats["skipped_duplicate"],
+        stats["skipped_no_article_text"],
+        stats["skipped_article_error"],
     )
     return result
+
+
+def _attach_article_texts(
+    candidates: list[tuple[str, str, str, datetime]],
+    article_text: Callable[[str], str | None],
+    workers: int,
+    stats: Counter[str],
+) -> list[tuple[str, str, str, datetime]]:
+    """Загрузить тексты статей параллельно (ограниченно); вернуть записи с текстом."""
+
+    def load(url: str) -> tuple[str | None, bool]:
+        try:
+            return article_text(url), False
+        except ParserError as exc:
+            logger.warning("Статья %s не загружена: %s", url, exc)
+            return None, True
+
+    if not candidates:
+        return []
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        loaded = list(pool.map(load, [url for _, _, url, _ in candidates]))
+
+    if all(failed for _, failed in loaded):
+        raise ParserError(f"Не загрузилась ни одна из {len(candidates)} страниц статей")
+
+    kept: list[tuple[str, str, str, datetime]] = []
+    for (title, _, url, published_at), (text, failed) in zip(candidates, loaded, strict=True):
+        if failed:
+            stats["skipped_article_error"] += 1
+        elif not text or len(text) < MIN_ARTICLE_CHARS:
+            stats["skipped_no_article_text"] += 1
+        else:
+            kept.append((title, text, url, published_at))
+    return kept
