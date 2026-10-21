@@ -1,8 +1,9 @@
 # Альфа-Хак: backend
 
 Первый технический этап: FastAPI, SQLAlchemy 2, psycopg 3, PostgreSQL 17 и расширение
-pgvector. Python — **3.12**. Docker и Compose отложены по договорённости.
-Парсера, embeddings, векторных колонок и подключений к LLM/AI-сервисам нет.
+pgvector. Python — **3.12**. Для базы данных есть Docker Compose (раздел 2); контейнер приложения пока не создан.
+Есть парсеры «Коммерсанта» и «Ведомостей» с записью в БД ([docs/parser-sources.md](docs/parser-sources.md)).
+Embeddings, векторных колонок и подключений к LLM/AI-сервисам нет.
 
 Конечный MVP — персонализированная бизнес-аналитика для руководителей:
 контекст компании → Top-5 новостей → интерпретация с отдельной аналитикой
@@ -53,7 +54,56 @@ uv sync --locked
 запускаются через `uv run`. `uv.lock` фиксирует версии зависимостей.
 Не добавляйте `.env` в Git. Скрипт настройки ниже создаст его автоматически.
 
-## 2. PostgreSQL 17 без Docker
+## 2. PostgreSQL 17 в Docker (рекомендуется, Windows/macOS/Linux)
+
+Docker Compose поднимает PostgreSQL 17 с pgvector (`pgvector/pgvector:pg17`) на
+`127.0.0.1:5433`, создаёт базы `alpha_hack` и `alpha_hack_test` и включает расширение.
+Нужен только запущенный Docker Desktop. Установка PostgreSQL в систему не требуется.
+Контейнер предназначен для **локальной разработки**: пользователь `alpha_hack` в нём —
+суперпользователь, порт доступен только с вашего компьютера.
+
+1. Создайте `.env` из шаблона и **замените `change-me` одним и тем же паролем** в трёх
+   местах (`POSTGRES_PASSWORD`, `DATABASE_URL`, `TEST_DATABASE_URL`). Файл `.env`
+   в Git не попадает.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Запустите базу и дождитесь статуса `healthy`:
+
+   ```bash
+   docker compose up -d
+   docker compose ps
+   ```
+
+3. Примените миграции и запустите тесты вместе с интеграционными:
+
+   ```bash
+   uv run alembic upgrade head
+   uv run pytest
+   ```
+
+   Интеграционные тесты читают `TEST_DATABASE_URL` из окружения, а не из `.env`. Если они
+   пропущены (`skipped`), экспортируйте переменную перед `pytest`:
+
+   ```bash
+   export TEST_DATABASE_URL='postgresql+psycopg://alpha_hack:ВАШ_ПАРОЛЬ@localhost:5433/alpha_hack_test'
+   ```
+
+4. Соберите новости и запишите их в БД (повторный запуск ничего не дублирует):
+
+   ```bash
+   uv run python -m app.parser.ingest
+   ```
+
+Полезные команды: `docker compose stop` — остановить, `docker compose down` — удалить
+контейнер (данные сохраняются в томе `postgres_data`), `docker compose down -v` —
+удалить **вместе с данными**, `docker compose logs postgres` — журнал.
+Скрипты из `docker/postgres/init/` выполняются только при создании пустого тома.
+Если порт 5433 занят, измените его в `docker-compose.yml` и в URL в `.env`.
+
+## 2б. PostgreSQL 17 без Docker (macOS, Homebrew)
 
 PostgreSQL — отдельная программа, работающая в фоне. `psql` — только клиент
 для отправки ей команд. Поэтому `psql --version` может показывать 17, а
@@ -219,6 +269,6 @@ UUID генерируется SQLAlchemy; `users.context` по умолчани�
 не восстанавливаются откатом миграции.
 
 Планы RSS и границы следующего этапа — в [docs/next-stage.md](docs/next-stage.md).
-Папки parser/vector/agents, seed и Docker-файлы пока не создаются.
-Регистрация и настоящие push не входят в MVP. Docker отложен только для
-текущего локального этапа: официальный кейс требует его для финальной сдачи.
+Папки vector/agents и seed пока не создаются; Docker Compose есть только для PostgreSQL.
+Регистрация и настоящие push не входят в MVP. Docker пока покрывает только базу данных:
+официальный кейс требует для финальной сдачи единый запуск всего приложения.
