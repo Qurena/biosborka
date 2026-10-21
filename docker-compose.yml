@@ -1,0 +1,27 @@
+# Локальная разработка: PostgreSQL 17 + pgvector. API и парсер пока запускаются через uv.
+# Пароль берётся из .env (POSTGRES_PASSWORD), см. .env.example и README.
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: alpha_hack_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: alpha_hack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_DB: alpha_hack
+    ports:
+      # 5433 на хосте, как в остальной документации; только localhost.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Скрипты выполняются один раз, при создании пустого тома.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alpha_hack -d alpha_hack"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres_data:
