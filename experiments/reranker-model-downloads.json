@@ -1,0 +1,17 @@
+[
+  {
+    "folder":"qwen3-reranker-06b", "repository":"Qwen/Qwen3-Reranker-0.6B",
+    "revision":"e61197ed45024b0ed8a2d74b80b4d909f1255473", "filename":"model.safetensors",
+    "size":1191588280, "sha256":"27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b"
+  },
+  {
+    "folder":"e5-large-instruct", "repository":"intfloat/multilingual-e5-large-instruct",
+    "revision":"274baa43b0e13e37fafa6428dbc7938e62e5c439", "filename":"model.safetensors",
+    "size":1119825680, "sha256":"dd6b6e4f52db0a7aff83a13d10e6c5342ef9f6ab799bad3221f4b35ef390fa85"
+  },
+  {
+    "folder":"qwen3-embedding-8b-q8", "repository":"Qwen/Qwen3-Embedding-8B-GGUF",
+    "revision":"69d0e58a13e463cd99a9b83e3f5fee7c10265fab", "filename":"Qwen3-Embedding-8B-Q8_0.gguf",
+    "size":8047105824, "sha256":"d20ddc71e8a5c4344f2343481e242233a997dc5eaff442427a945836c97b4deb"
+  }
+]

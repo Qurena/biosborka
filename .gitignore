@@ -15,6 +15,7 @@ build/
 .idea/
 .vscode/
 data/
+.local-context/
 *.csv
 *.pdf
 *.pem

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "scope": "Exploratory author judgments for the fixed 80-news snapshot and six observed company profiles. Frozen before RoSBERTa/Qwen results; old E5/BGE outputs were already seen. Not independent expert labels or a held-out test.",
+  "rubric": {
+    "2": "Direct observed industry connection; still not proof of a realized financial effect.",
+    "1": "Plausible conditional sector, documented product, or foreign-trade exposure; a missing condition must be stated in the digest.",
+    "0": "No sufficiently specific connection using available profile facts. All snapshot documents absent from positive judgments receive zero.",
+    "warning": "Conditional labels are hypotheses about usefulness, not additional facts about the company. News about other firms must never become events at the recipient. No typed user requests are used. Repeated related stories can inflate recall; inspect event diversity separately."
+  },
+  "profiles": [
+    {"id":"U_14366","relevant":{"9043232":2,"9043196":1,"9043910":1},"rationale":"Lessor: leasing market directly; corporate funding and rate outlook conditional. Existing credit/lease products do not disclose balances or terms."},
+    {"id":"U_30404","relevant":{"9043169":1,"9043409":1,"9043108":1,"9043258":1,"9043910":1},"rationale":"Food wholesaler: downstream delivery/quality/consolidation signals, without asserting a contract with a named retailer or a specific assortment. Rate exposure conditional on existing credit terms."},
+    {"id":"U_182712","relevant":{"9043758":1,"9043168":1,"9042629":1,"9043910":1},"rationale":"Computer/peripheral/software wholesaler: memory supply in China is adjacent; marketplace channel is unconfirmed and must remain conditional. Leasing product supports only conditional rate sensitivity."},
+    {"id":"U_185947","relevant":{"9043244":1,"9043635":1,"9043700":1,"9044171":1,"9043910":1},"rationale":"Chemical wholesaler: polymers are an unconfirmed subcategory; observed outgoing financial link to agrochemical wholesale is small and not proof of supply. VAT scrutiny is a conditional wholesale compliance signal; rates conditional on credit terms."},
+    {"id":"U_190452","relevant":{"9043910":1},"rationale":"Thermal electricity producer with a leasing product: only conditional financing/rate signal in this snapshot. Nuclear expansion in China is not a supported local operating exposure. No direct industry event is available."},
+    {"id":"U_199017","relevant":{"9043071":2,"9043593":1,"9043270":1,"9044171":1,"9044241":1,"9044172":1,"9042856":1},"rationale":"Metal wholesaler: steel demand directly topical. Southern-port use, VAT exposure, and USD settlement are unconfirmed; foreign-trade country records support conditional checks only, never assumed routes/currencies."}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "status":"SCHEMA_FIXTURES_ONLY_NOT_REAL_CSV_COMPANIES",
+  "purpose":"Input-shape checks for proactive news selection. No user questions, invented recipient jobs, needs or company names. These are not jury demo profiles or a held-out quality set.",
+  "profiles":[
+    {"id":"fixture-steel","company":{"SYNTHETIC_U":"fixture-steel","MAINOKVED_NAME":"Производство чугуна, стали и ферросплавов","CityName":"Москва","REVENUE_COMPANY":"20000000000","CL_PRODUCT_LOA_MARK":"1"},"recipient":{"SYNTHETIC_F":"fixture-person-1"},"relevant":{"9043071":2}},
+    {"id":"fixture-polymers","company":{"SYNTHETIC_U":"fixture-polymers","MAINOKVED_NAME":"Производство пластмасс и синтетических смол в первичных формах","CityName":"Москва","REVENUE_COMPANY":"18000000000","CL_PRODUCT_DEP_MARK":"1"},"recipient":{},"relevant":{"9043244":2}},
+    {"id":"fixture-fertilizers","company":{"SYNTHETIC_U":"fixture-fertilizers","MAINOKVED_NAME":"Производство удобрений и азотных соединений","CityName":"Москва","REVENUE_COMPANY":"21000000000","CL_PRODUCT_LOA_MARK":"1"},"recipient":{},"relevant":{"9043635":2,"9043700":2}},
+    {"id":"fixture-food-retail","company":{"SYNTHETIC_U":"fixture-food-retail","MAINOKVED_NAME":"Торговля розничная преимущественно пищевыми продуктами в неспециализированных магазинах","CityName":"Москва","REVENUE_COMPANY":"30000000000","CL_PRODUCT_ZPP_MARK":"1"},"recipient":{},"relevant":{"9043409":2,"9043108":2,"9043169":2,"9043258":1,"9042629":1}},
+    {"id":"fixture-poultry","company":{"SYNTHETIC_U":"fixture-poultry","MAINOKVED_NAME":"Разведение сельскохозяйственной птицы","CityName":"Москва","REVENUE_COMPANY":"16000000000"},"recipient":{},"relevant":{"9043053":2,"9044064":1}},
+    {"id":"fixture-ports","company":{"SYNTHETIC_U":"fixture-ports","MAINOKVED_NAME":"Деятельность вспомогательная, связанная с водным транспортом","CityName":"Новороссийск","REVENUE_COMPANY":"17000000000"},"recipient":{},"relevant":{"9043593":2,"9043270":2,"9044073":1}}
+  ]
+}
