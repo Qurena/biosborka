@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.db.models import News
-from app.parser import SOURCES, ParserError, common, kommersant, parse_all
+from app.parser import ParserError, common, kommersant, parse_all
 from app.parser.common import (
     RawItem,
     clean_text,
@@ -210,6 +210,14 @@ def test_fetch_sends_wildcard_accept_header(monkeypatch):
     assert seen["accept"] == "*/*" and seen["agent"] == common.USER_AGENT
 
 
+@pytest.mark.parametrize(
+    "url", ["file:///etc/passwd", "ftp://example.test/rss", "example.test/rss"]
+)
+def test_fetch_refuses_non_http_schemes(url):
+    with pytest.raises(ParserError):
+        fetch_feed(url, sleep=lambda s: None)
+
+
 def test_fetch_http_error_is_parser_error(monkeypatch):
     def boom(request, timeout):
         raise urllib.error.HTTPError(request.full_url, 503, "unavailable", {}, None)
@@ -242,7 +250,8 @@ def test_parse_all_isolates_source_failure(monkeypatch):
     def failing(*, since=None):
         raise ParserError("down")
 
-    monkeypatch.setitem(SOURCES, "broken", failing)
-    monkeypatch.setitem(SOURCES, "kommersant", lambda *, since=None: [{"x": 1}])
+    monkeypatch.setattr(
+        "app.parser.SOURCES", {"broken": failing, "kommersant": lambda *, since=None: [{"x": 1}]}
+    )
     result = parse_all(since=SINCE)
     assert result["broken"] == [] and result["kommersant"] == [{"x": 1}]
