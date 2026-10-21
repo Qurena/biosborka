@@ -10,6 +10,7 @@ from datetime import datetime
 
 from app.parser.common import ParsedNews, ParserError
 from app.parser.kommersant import parse_kommersant_news
+from app.parser.storage import SaveResult, save_news
 from app.parser.vedomosti import parse_vedomosti_news
 
 ParserFunction = Callable[..., list[ParsedNews]]
@@ -24,8 +25,10 @@ __all__ = [
     "ParsedNews",
     "ParserError",
     "ParserFunction",
+    "SaveResult",
     "parse_kommersant_news",
     "parse_vedomosti_news",
+    "save_news",
 ]
 
 
