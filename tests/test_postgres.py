@@ -83,17 +83,19 @@ def test_migration_matches_models_and_can_be_reversed(migrated_connection):
 
 
 def test_models_roundtrip_defaults_jsonb_and_timezone(postgres_session):
-    news = make_news(raw_metadata={"tags": ["экономика"], "nested": {"value": 1}})
-    user = User(synthetic_company_id="company-001", display_name="Анна", role="analyst")
+    news = make_news()
+    user = User(
+        synthetic_company_id="company-001",
+        display_name="Анна",
+        role="analyst",
+        context={"industries": ["экономика"], "nested": {"value": 1}},
+    )
     postgres_session.add_all([news, user])
     postgres_session.commit()
     postgres_session.expire_all()
     assert isinstance(news.id, UUID)
-    assert news.content_kind == "summary"
-    assert news.fetched_at.tzinfo is not None
     assert news.published_at == datetime(2026, 10, 21, 12, tzinfo=UTC)
-    assert news.raw_metadata["nested"] == {"value": 1}
-    assert user.context == {}
+    assert user.context["nested"] == {"value": 1}
     assert isinstance(user.id, UUID)
 
 
@@ -106,14 +108,36 @@ def test_url_must_be_unique(postgres_session):
     postgres_session.rollback()
 
 
-def test_content_kind_constraint(postgres_session):
-    postgres_session.add(make_news(content_kind="invalid"))
-    with pytest.raises(IntegrityError):
-        postgres_session.commit()
-    postgres_session.rollback()
-    postgres_session.add(make_news(content_kind="fulltext"))
-    postgres_session.commit()
-    assert postgres_session.scalar(select(News.content_kind)) == "fulltext"
+def test_simplify_migration_preserves_news_and_can_restore_legacy_schema(migrated_connection):
+    connection, config = migrated_connection
+    command.downgrade(config, "0001")
+    item_id = uuid4()
+    connection.execute(
+        text(
+            "INSERT INTO news (id, title, text, source, url, published_at, content_kind) "
+            "VALUES (:id, 'Старая запись', 'Описание', 'synthetic', :url, now(), 'summary')"
+        ),
+        {"id": item_id, "url": f"https://example.test/{item_id}"},
+    )
+    connection.commit()
+    command.upgrade(config, "head")
+    assert {column["name"] for column in inspect(connection).get_columns("news")} == {
+        "id",
+        "title",
+        "text",
+        "source",
+        "url",
+        "published_at",
+    }
+    assert connection.scalar(select(News.title).where(News.id == item_id)) == "Старая запись"
+    connection.commit()
+    command.downgrade(config, "0001")
+    assert (
+        connection.scalar(text("SELECT content_kind FROM news WHERE id = :id"), {"id": item_id})
+        == "summary"
+    )
+    connection.commit()
+    command.upgrade(config, "head")
 
 
 def test_api_with_real_database(client, postgres_session):

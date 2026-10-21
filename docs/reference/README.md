@@ -13,6 +13,9 @@
 [корневом контексте](../../PROJECT_CONTEXT.md) и
 [отчёте сверки](../context-review.md).
 Исходный файл не переписывается при уточнении требований.
+В частности, старые поля `fetched_at`, `content_kind` и `raw_metadata`
+больше не входят в таблицу `news`; новый контракт — в
+[инструкции для парсера](../parser-handoff.md).
 
 Пути `02_ORIGINALS`, `03_CLEANED_CSV`, `04_QUARANTINE` и
 `05_BANK_ANALYTICS_EXTRACTED` внутри документов обозначают папки внешнего

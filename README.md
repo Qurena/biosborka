@@ -12,6 +12,7 @@ pgvector. Python — **3.12**. Docker и Compose отложены по дого�
 Требования и границы модулей: [актуальный контекст](PROJECT_CONTEXT.md).
 Проверенные отличия исходного handoff: [отчёт сверки](docs/context-review.md).
 Сторонние компоненты и данные: [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).
+Коллеге, который пишет RSS-функцию: [актуальный контракт парсера](docs/parser-handoff.md).
 
 **Для команды:** [пошаговая инструкция по запуску, запросам к API и тестам](docs/team-guide.md).
 В ней есть первый запуск другого участника, проверка через Swagger/curl,
@@ -207,13 +208,15 @@ docs/               # отложенные задачи
 scripts/            # автоматическая подготовка локальных баз и .env
 ```
 
-`news`: UUID, title, text, source, уникальный URL, published_at/fetched_at
-(TIMESTAMPTZ), content_kind (`summary`/`fulltext`), raw_metadata (JSONB).
+`news`: id (UUID), title, text, source, уникальный URL, published_at (TIMESTAMPTZ).
 `users`: UUID, synthetic_company_id (строковый внешний идентификатор),
 display_name, role, context (JSONB). Все поля NOT NULL.
-UUID генерируется SQLAlchemy; fetched_at — сервером БД. По умолчанию
-content_kind=`summary`, JSONB-поля — `{}` при вставке через ORM.
-При прямом SQL укажите UUID и content_kind явно.
+UUID генерируется SQLAlchemy; `users.context` по умолчанию `{}`.
+При прямом SQL укажите UUID явно. Поля `fetched_at`, `content_kind` и
+`raw_metadata` исключены решением команды, для существующих БД добавлена
+миграция `0002`: `uv run alembic upgrade head`. Она сохраняет основные
+данные новостей, но удаляет значения исключённых колонок. Старые значения
+не восстанавливаются откатом миграции.
 
 Планы RSS и границы следующего этапа — в [docs/next-stage.md](docs/next-stage.md).
 Папки parser/vector/agents, seed и Docker-файлы пока не создаются.

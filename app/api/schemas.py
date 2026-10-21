@@ -4,8 +4,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from app.db.models import ContentKind
-
 
 class NewsRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -16,9 +14,6 @@ class NewsRead(BaseModel):
     source: str
     url: str
     published_at: datetime
-    fetched_at: datetime
-    content_kind: ContentKind
-    raw_metadata: dict[str, Any]
 
 
 class UserRead(BaseModel):

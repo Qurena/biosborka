@@ -40,17 +40,13 @@ def test_news_serializes_postgres_fields(client, db_session):
         source="synthetic",
         url="https://example.test/news/1",
         published_at=datetime(2026, 10, 21, tzinfo=UTC),
-        fetched_at=datetime(2026, 10, 21, tzinfo=UTC),
-        content_kind="summary",
-        raw_metadata={"tags": ["экономика"]},
     )
     db_session.scalars.return_value.all.return_value = [item]
     response = client.get("/news?limit=1&offset=2")
     assert response.status_code == 200
     row = response.json()[0]
     assert row["id"] == str(item.id)
-    assert row["raw_metadata"] == {"tags": ["экономика"]}
-    assert row["content_kind"] == "summary"
+    assert set(row) == {"id", "title", "text", "source", "url", "published_at"}
     assert row["published_at"].endswith("Z")
 
 

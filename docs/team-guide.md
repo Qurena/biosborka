@@ -289,16 +289,14 @@ psql -h localhost -p 5433 -d alpha_hack
 
 ```sql
 INSERT INTO news (
-    id, title, text, source, url, published_at, content_kind, raw_metadata
+    id, title, text, source, url, published_at
 ) VALUES (
     'a1fa0000-0000-4000-8000-000000000001',
     'Демонстрационная новость',
     'Синтетическая запись для проверки API, не реальная новость.',
     'manual-demo',
     'https://example.test/alpha-hack/manual-demo',
-    CURRENT_TIMESTAMP,
-    'summary',
-    '{"demo": true}'::jsonb
+    CURRENT_TIMESTAMP
 ) ON CONFLICT DO NOTHING;
 
 INSERT INTO users (
@@ -313,7 +311,7 @@ INSERT INTO users (
 \quit
 ```
 
-`fetched_at` заполнится на стороне PostgreSQL. `ON CONFLICT DO NOTHING`
+UUID в этом SQL-примере задан явно. `ON CONFLICT DO NOTHING`
 позволяет повторить пример без создания тех же записей заново.
 Снова вызовите `/news` и `/dev/users`: теперь в массивах будут эти объекты.
 Перезапускать API после вставки не нужно.
@@ -379,7 +377,8 @@ uv run --env-file .env pytest -v
 1. Миграция создаёт структуру из моделей, откатывается и применяется снова.
 2. UUID, JSONB, даты и значения по умолчанию сохраняются и читаются правильно.
 3. PostgreSQL запрещает две новости с одинаковым URL.
-4. PostgreSQL запрещает неизвестный `content_kind`, но принимает `fulltext`.
+4. Миграция `0002` удаляет три исключённых поля, сохраняя основные данные
+   существующих новостей; также проверяется обратное восстановление структуры.
 5. API читает настоящие записи и правильно применяет сортировку и пагинацию.
 
 Только интеграционные тесты:
