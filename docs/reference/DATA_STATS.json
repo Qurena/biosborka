@@ -1,0 +1,77 @@
+{
+  "stats": {
+    "companies": {
+      "original_file": "df_Uid_data_hack.csv",
+      "clean_file": "df_Uid_data_hack_clean.csv",
+      "original_rows": 85525,
+      "clean_rows": 85513,
+      "quarantined_rows": 12,
+      "malformed_rows": 0,
+      "number_of_clean_companies_revenue_over_15bn_rub": 115
+    },
+    "payments": {
+      "original_file": "df_Uid_payment_hack (1).csv",
+      "clean_file": "df_Uid_payment_hack_clean.csv",
+      "original_rows": 1380585,
+      "clean_rows": 1380432,
+      "quarantined_rows": 153,
+      "malformed_rows": 0
+    },
+    "persons": {
+      "original_file": "df_Fid_Uid_link_hack.csv",
+      "clean_file": "df_Fid_Uid_link_hack_clean.csv",
+      "original_rows": 12514,
+      "clean_rows": 12514,
+      "quarantined_rows": 0,
+      "malformed_rows": 0
+    }
+  },
+  "bank_analytics_pdf_inventory": [
+    {
+      "file": "Inflation_tracker_02.pdf",
+      "pages": 3,
+      "extractable_text_characters": 0
+    },
+    {
+      "file": "ALFA-consumption.pdf",
+      "pages": 4,
+      "extractable_text_characters": 0
+    },
+    {
+      "file": "ALFA-macro_stat1H26.pdf",
+      "pages": 5,
+      "extractable_text_characters": 0
+    },
+    {
+      "file": "ALFA-Macro_Insights-Policy_Rate_11Sep.pdf",
+      "pages": 4,
+      "extractable_text_characters": 0
+    },
+    {
+      "file": "ALFA-7M26.pdf",
+      "pages": 4,
+      "extractable_text_characters": 0
+    },
+    {
+      "file": "Gold_digest_August26.pdf",
+      "pages": 8,
+      "extractable_text_characters": 0
+    },
+    {
+      "file": "Бонд_Бриф_14092026.pdf",
+      "pages": 5,
+      "extractable_text_characters": 0
+    },
+    {
+      "file": "ALFA_Russian_Steels_1К21PreviewUpdate_15Apr2021.pdf",
+      "pages": 4,
+      "extractable_text_characters": 0
+    },
+    {
+      "file": "FI_Strategy_3Q26_22072026.pdf",
+      "pages": 27,
+      "extractable_text_characters": 0
+    }
+  ],
+  "conflicting_id": "U_428697"
+}

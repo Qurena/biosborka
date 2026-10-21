@@ -1,8 +1,42 @@
 # Альфа-Хак: backend
 
-Первый этап: FastAPI, SQLAlchemy 2, psycopg 3, PostgreSQL 17 и расширение
+Первый технический этап: FastAPI, SQLAlchemy 2, psycopg 3, PostgreSQL 17 и расширение
 pgvector. Python — **3.12**. Docker и Compose отложены по договорённости.
 Парсера, embeddings, векторных колонок и подключений к LLM/AI-сервисам нет.
+
+Конечный MVP — персонализированная бизнес-аналитика для руководителей:
+контекст компании → Top-5 новостей → интерпретация с отдельной аналитикой
+банка → дайджест и автоматически созданный чат. Пока реализована только
+инфраструктура, а не вся продуктовая фаза 1.
+
+Требования и границы модулей: [актуальный контекст](PROJECT_CONTEXT.md).
+Проверенные отличия исходного handoff: [отчёт сверки](docs/context-review.md).
+Сторонние компоненты и данные: [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).
+
+**Для команды:** [пошаговая инструкция по запуску, запросам к API и тестам](docs/team-guide.md).
+В ней есть первый запуск другого участника, проверка через Swagger/curl,
+необязательные демонстрационные записи и разбор результатов pytest.
+
+## Быстрый запуск на уже настроенном компьютере
+
+Всё работает **локально на вашем Mac**. `alpha_hack` — название базы и её
+пользователя, а не сервер Альфа-Банка. Внешних подключений к банку нет.
+
+- PostgreSQL 17: `localhost:5433`.
+- База приложения: `alpha_hack`, таблицы `news` и `users`.
+- Отдельная база тестов: `alpha_hack_test`.
+- API: <http://127.0.0.1:8000/docs>.
+
+Если первоначальная настройка уже выполнена, достаточно:
+
+```bash
+brew services start postgresql@17
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+```
+
+Пароль уже записан в локальном `.env`. Не копируйте поверх него
+`.env.example`: в шаблоне вместо пароля находится заглушка `change-me`.
 
 ## 1. Python и зависимости
 
@@ -12,68 +46,79 @@ pgvector. Python — **3.12**. Docker и Compose отложены по дого�
 ```bash
 uv python install 3.12
 uv sync --locked
-cp .env.example .env
 ```
 
 `uv` создаст локальное окружение `.venv`. Активация не нужна: команды ниже
 запускаются через `uv run`. `uv.lock` фиксирует версии зависимостей.
-Не добавляйте `.env` в Git.
+Не добавляйте `.env` в Git. Скрипт настройки ниже создаст его автоматически.
 
 ## 2. PostgreSQL 17 без Docker
 
-Если уже установлен PostgreSQL 14, это другая версия. Не удаляйте его данные.
-При параллельном запуске версий используйте разные порты и укажите нужный
-порт в `DATABASE_URL`.
+PostgreSQL — отдельная программа, работающая в фоне. `psql` — только клиент
+для отправки ей команд. Поэтому `psql --version` может показывать 17, а
+`SHOW server_version` — 14: клиент подключился к старому серверу.
+
+Для этого проекта используем PostgreSQL 17 на порту **5433**. Старый сервер
+PostgreSQL 14 может продолжать работать на 5432; его данные не удаляются.
 
 На macOS с Homebrew:
 
 ```bash
 brew install postgresql@17 pgvector
-brew services start postgresql@17
+echo "port = '5433'" >> "$(brew --prefix)/var/postgresql@17/postgresql.auto.conf"
+brew services restart postgresql@17
 export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
-psql --version
+psql -h localhost -p 5433 -d postgres -c 'SHOW server_version;'
 ```
 
-Ожидается клиент версии 17. Подключитесь к локальному серверу под
-администратором (после установки Homebrew это обычно ваш пользователь macOS):
+Эти команды нужны при первоначальной настройке. Если сервер уже настроен,
+повторно устанавливать его и менять порт не нужно. Последняя команда должна
+показать **17.x** — это версия сервера, с которым мы действительно работаем.
+
+Теперь создайте базы автоматически, из обычного терминала в корне проекта:
 
 ```bash
-psql -d postgres
+uv run python scripts/setup_local_db.py
+uv run alembic upgrade head
 ```
 
-В консоли `psql` выполните:
+Скрипт рассчитан на локальный Homebrew PostgreSQL 17. Для первоначальной
+настройки он подключается под вашим пользователем macOS с правами
+администратора этого локального сервера. Он:
 
-```sql
-SHOW server_version; -- должна быть версия 17.x
-CREATE ROLE alpha_hack LOGIN;
-\password alpha_hack
-CREATE DATABASE alpha_hack OWNER alpha_hack;
-CREATE DATABASE alpha_hack_test OWNER alpha_hack;
-\connect alpha_hack
-CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
-\connect alpha_hack_test
-CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
-\quit
+1. Проверяет, что на `localhost:5433` работает PostgreSQL 17.
+2. Создаёт пользователя базы `alpha_hack` без прав суперпользователя.
+3. Сам генерирует случайный пароль и записывает его в `.env`.
+4. Создаёт базу приложения `alpha_hack` и отдельную `alpha_hack_test`.
+5. Включает pgvector в обеих базах.
+
+Следующая команда `alembic upgrade head` создаёт таблицы приложения.
+Придумывать, копировать или присылать пароль не требуется. `.env.example` —
+только образец формата; приложение читает настоящий `.env`.
+При повторном запуске скрипт использует пароль из `.env` и сохраняет данные.
+
+В прежней ручной инструкции `CREATE ROLE` создавал пользователя базы,
+`\password` задавал придуманный вами пароль, `CREATE DATABASE` создавал базы,
+`\connect` переключал подключение, а `CREATE EXTENSION` включал pgvector.
+Теперь эти действия выполняет скрипт, вводить их вручную не нужно.
+
+Проверить результат в терминале:
+
+```bash
+psql -h localhost -p 5433 -d alpha_hack -c 'SHOW server_version;'
+psql -h localhost -p 5433 -d alpha_hack -c '\dt'
 ```
 
-`\password` запросит придуманный вами пароль без записи его в SQL-команду.
-Роль `alpha_hack` не требует прав суперпользователя. Установку расширения
-выполняет администратор заранее; миграция содержит идемпотентный
-`CREATE EXTENSION IF NOT EXISTS vector`. Если расширение недоступно, проверьте,
-что pgvector установлен именно для PostgreSQL 17. На Linux/Windows установите
-PostgreSQL 17 и pgvector по [официальной инструкции](https://github.com/pgvector/pgvector#installation),
-затем выполните те же SQL-команды.
+Ожидаются версия 17.x и таблицы `news`, `users`, `alembic_version`.
+Последняя — служебная таблица Alembic с номером применённой миграции.
+Подключение без `-p 5433` может снова привести в PostgreSQL 14 на порту 5432.
 
-В `.env` замените `change-me` на заданный пароль:
+Переменные окружения имеют приоритет над `.env`. Если ранее экспортировали
+старые URL в терминале, сбросьте их перед запуском:
 
-```dotenv
-DATABASE_URL=postgresql+psycopg://alpha_hack:change-me@localhost:5432/alpha_hack
-APP_ENV=development
+```bash
+unset DATABASE_URL TEST_DATABASE_URL
 ```
-
-Если пароль содержит `@`, `:`, `/`, `#` и другие специальные символы,
-в URL нужна percent-encoding. Переменные окружения имеют приоритет над `.env`.
-URL без `+psycopg` не принимается, чтобы случайно не подключить psycopg2.
 
 ## 3. Миграции и запуск
 
@@ -131,11 +176,8 @@ uv run ruff format --check .
 
 Тесты моделей и миграций используют **настоящий PostgreSQL 17**, JSONB,
 TIMESTAMPTZ и ограничения БД. Для них нужна отдельная БД `alpha_hack_test`
-с pgvector (создана выше). Задайте в `.env`:
-
-```dotenv
-TEST_DATABASE_URL=postgresql+psycopg://alpha_hack:change-me@localhost:5432/alpha_hack_test
-```
+с pgvector. Скрипт настройки уже создаёт её и записывает `TEST_DATABASE_URL`
+в `.env`; вручную редактировать пароль не нужно.
 
 Загрузите `.env` для pytest; `--env-file` читает его без `source`:
 
@@ -162,6 +204,7 @@ app/
 migrations/         # Alembic
 tests/              # API, конфигурация, интеграция с PostgreSQL
 docs/               # отложенные задачи
+scripts/            # автоматическая подготовка локальных баз и .env
 ```
 
 `news`: UUID, title, text, source, уникальный URL, published_at/fetched_at
@@ -174,3 +217,5 @@ content_kind=`summary`, JSONB-поля — `{}` при вставке через
 
 Планы RSS и границы следующего этапа — в [docs/next-stage.md](docs/next-stage.md).
 Папки parser/vector/agents, seed и Docker-файлы пока не создаются.
+Регистрация и настоящие push не входят в MVP. Docker отложен только для
+текущего локального этапа: официальный кейс требует его для финальной сдачи.
