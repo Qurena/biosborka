@@ -1,7 +1,7 @@
 # Альфа-Хак: backend
 
 Первый технический этап: FastAPI, SQLAlchemy 2, psycopg 3, PostgreSQL 17 и расширение
-pgvector. Python — **3.12**. Для базы данных есть Docker Compose (раздел 2); контейнер приложения пока не создан.
+pgvector. Python — **3.12**. Весь стек (база, миграции, API, сбор новостей) запускается через Docker Compose (раздел 2).
 Есть парсеры «Коммерсанта» и «Ведомостей» с записью в БД ([docs/parser-sources.md](docs/parser-sources.md)).
 Embeddings, векторных колонок и подключений к LLM/AI-сервисам нет.
 
@@ -70,12 +70,19 @@ Docker Compose поднимает PostgreSQL 17 с pgvector (`pgvector/pgvector:
    cp .env.example .env
    ```
 
-2. Запустите базу и дождитесь статуса `healthy`:
+2. Запустите. Пароль в `.env` должен быть без спецсимволов URL (подойдут буквы и цифры).
 
    ```bash
-   docker compose up -d
+   docker compose up -d postgres      # только база, статус healthy через несколько секунд
+   docker compose up -d --build       # всё целиком: база, миграции, API и сбор новостей
    docker compose ps
    ```
+
+   Сервисы: `postgres` (PostgreSQL 17 + pgvector, `localhost:5433`), `migrate` (один раз
+   выполняет `alembic upgrade head` и завершается), `api` (<http://127.0.0.1:8000/docs>),
+   `ingest` (планировщик парсеров: сразу при старте и затем раз в
+   `INGEST_INTERVAL_MINUTES`, по умолчанию 360). Образ приложения не содержит `.env`,
+   тестов и данных. Журнал сбора: `docker compose logs -f ingest`.
 
 3. Примените миграции и запустите тесты вместе с интеграционными:
 
@@ -91,10 +98,20 @@ Docker Compose поднимает PostgreSQL 17 с pgvector (`pgvector/pgvector:
    export TEST_DATABASE_URL='postgresql+psycopg://alpha_hack:ВАШ_ПАРОЛЬ@localhost:5433/alpha_hack_test'
    ```
 
-4. Соберите новости и запишите их в БД (повторный запуск ничего не дублирует):
+4. Соберите новости и запишите их в БД (повторный запуск ничего не дублирует; при запуске
+   всех сервисов это делает контейнер `ingest`, вручную — так):
 
    ```bash
    uv run python -m app.parser.ingest
+   ```
+
+5. Импортируйте очищенные данные компаний и создайте демо-пользователей. Каталог
+   `03_CLEANED_CSV` лежит вне Git (внешний пакет `Alfa_Hack_full_handoff`); подробности —
+   в [docs/data-import.md](docs/data-import.md):
+
+   ```bash
+   uv run python -m app.data_import.csv_import --dir /путь/к/03_CLEANED_CSV
+   uv run python -m app.data_import.demo_users
    ```
 
 Полезные команды: `docker compose stop` — остановить, `docker compose down` — удалить
@@ -269,6 +286,6 @@ UUID генерируется SQLAlchemy; `users.context` по умолчани�
 не восстанавливаются откатом миграции.
 
 Планы RSS и границы следующего этапа — в [docs/next-stage.md](docs/next-stage.md).
-Папки vector/agents и seed пока не создаются; Docker Compose есть только для PostgreSQL.
-Регистрация и настоящие push не входят в MVP. Docker пока покрывает только базу данных:
-официальный кейс требует для финальной сдачи единый запуск всего приложения.
+Папки vector/agents пока не создаются; frontend, embeddings, Top-5 и агентная логика не реализованы.
+Регистрация и настоящие push не входят в MVP. Docker Compose запускает базу, API и сбор новостей; frontend, E2E-сценарий и
+THIRD_PARTY_NOTICES для финальной сдачи ещё предстоят.
