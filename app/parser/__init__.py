@@ -10,14 +10,23 @@ from datetime import datetime
 
 from app.parser.common import ParsedNews, ParserError
 from app.parser.kommersant import parse_kommersant_news
+from app.parser.vedomosti import parse_vedomosti_news
 
 ParserFunction = Callable[..., list[ParsedNews]]
 
 SOURCES: dict[str, ParserFunction] = {
     "kommersant": parse_kommersant_news,
+    "vedomosti": parse_vedomosti_news,
 }
 
-__all__ = ["SOURCES", "ParsedNews", "ParserError", "ParserFunction", "parse_kommersant_news"]
+__all__ = [
+    "SOURCES",
+    "ParsedNews",
+    "ParserError",
+    "ParserFunction",
+    "parse_kommersant_news",
+    "parse_vedomosti_news",
+]
 
 
 def parse_all(*, since: datetime | None = None) -> dict[str, list[ParsedNews]]:
