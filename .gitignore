@@ -16,6 +16,8 @@ build/
 .vscode/
 data/
 *.csv
+# Вымышленные демонстрационные данные для жюри (scripts/make_sample_data.py)
+!sample_data/*.csv
 *.pdf
 *.pem
 *.key
