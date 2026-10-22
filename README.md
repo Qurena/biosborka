@@ -5,6 +5,10 @@ pgvector. Python — **3.12**. Весь стек (база, миграции, AP
 Есть парсеры «Коммерсанта» и «Ведомостей» с записью в БД ([docs/parser-sources.md](docs/parser-sources.md)).
 Embeddings, векторных колонок и подключений к LLM/AI-сервисам нет.
 
+> **Для жюри:** пошаговая инструкция запуска через Docker, проверки API, демо-данных и тестов —
+> [docs/jury-guide.md](docs/jury-guide.md). Одна команда: `cp .env.example .env && docker compose up -d --build`,
+> затем <http://127.0.0.1:8000/docs>.
+
 Конечный MVP — персонализированная бизнес-аналитика для руководителей:
 контекст компании → Top-5 новостей → интерпретация с отдельной аналитикой
 банка → дайджест и автоматически созданный чат. Пока реализована только
@@ -269,10 +273,14 @@ app/
   config.py         # переменные окружения
   api/              # news, users, схемы ответов
   db/               # модели и сессии SQLAlchemy
-migrations/         # Alembic
-tests/              # API, конфигурация, интеграция с PostgreSQL
-docs/               # отложенные задачи
-scripts/            # автоматическая подготовка локальных баз и .env
+  parser/           # парсеры новостей, запись в БД, планировщик, выгрузка
+  data_import/      # импорт очищенных CSV и демо-пользователи
+migrations/         # Alembic (0001-0003)
+tests/              # API, парсеры, импорт, Docker-конфигурация, интеграция с PostgreSQL
+docs/               # документация (jury-guide, parser-sources, data-import, hackathon-context)
+sample_data/        # вымышленные демонстрационные CSV для проверки без закрытых данных
+scripts/            # подготовка локальных баз и .env, генератор sample_data
+docker/             # init-скрипт PostgreSQL; Dockerfile и docker-compose.yml в корне
 ```
 
 `news`: id (UUID), title, text, source, уникальный URL, published_at (TIMESTAMPTZ).
@@ -287,5 +295,6 @@ UUID генерируется SQLAlchemy; `users.context` по умолчани�
 
 Планы RSS и границы следующего этапа — в [docs/next-stage.md](docs/next-stage.md).
 Папки vector/agents пока не создаются; frontend, embeddings, Top-5 и агентная логика не реализованы.
-Регистрация и настоящие push не входят в MVP. Docker Compose запускает базу, API и сбор новостей; frontend, E2E-сценарий и
-THIRD_PARTY_NOTICES для финальной сдачи ещё предстоят.
+Регистрация и настоящие push не входят в MVP. Docker Compose запускает базу, миграции, API и сбор
+новостей; frontend, эмбеддинги, Top-5, генерация инсайтов и полный E2E-сценарий пока не реализованы.
+`THIRD_PARTY_NOTICES.md` актуален: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

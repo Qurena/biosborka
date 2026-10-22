@@ -157,7 +157,7 @@ uv run python -m app.parser.scheduler --once        # один запуск и �
 
 ## Проверено
 
-- `uv run pytest -m 'not integration'` — **147 passed** (21 тест каркаса + 126 тестов парсеров и записи),
+- `uv run pytest -m 'not integration'` — **147 passed** на момент написания раздела (с тех пор тесты добавлялись; актуальный итог по всему репозиторию — в [jury-guide.md](jury-guide.md)),
   выполняются около 1 с и не используют сеть.
 - `uv run ruff check .` и `uv run ruff format --check .` — без замечаний.
 - Покрытие `app/parser`: 99% (строки и ветки).
