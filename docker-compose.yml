@@ -1,0 +1,77 @@
+# Локальная разработка и демонстрация: PostgreSQL 17 + pgvector, миграции, API и планировщик
+# парсеров. Пароль берётся из .env (POSTGRES_PASSWORD), см. .env.example и README.
+# Только база:  docker compose up -d postgres
+# Всё целиком:  docker compose up -d --build
+x-app-environment: &app-environment
+  # Внутри сети Compose база доступна по имени сервиса и порту 5432 (не 5433 хоста).
+  DATABASE_URL: postgresql+psycopg://alpha_hack:${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}@postgres:5432/alpha_hack
+  APP_ENV: ${APP_ENV:-development}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: alpha_hack_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: alpha_hack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_DB: alpha_hack
+    ports:
+      # 5433 на хосте, как в остальной документации; только localhost.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Скрипты выполняются один раз, при создании пустого тома.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alpha_hack -d alpha_hack"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    build: .
+    image: alpha-hack-app
+    container_name: alpha_hack_migrate
+    command: ["alembic", "upgrade", "head"]
+    environment: *app-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    image: alpha-hack-app
+    container_name: alpha_hack_api
+    restart: unless-stopped
+    environment: *app-environment
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  ingest:
+    # Периодический сбор новостей: первый запуск сразу, затем раз в INGEST_INTERVAL_MINUTES.
+    build: .
+    image: alpha-hack-app
+    container_name: alpha_hack_ingest
+    restart: unless-stopped
+    command: ["python", "-m", "app.parser.scheduler"]
+    environment:
+      <<: *app-environment
+      INGEST_INTERVAL_MINUTES: ${INGEST_INTERVAL_MINUTES:-360}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:
