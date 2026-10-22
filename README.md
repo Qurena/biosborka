@@ -1,5 +1,11 @@
 # Альфа-Хак: backend
 
+Коллеге на Windows без Docker:
+[пошаговая настройка и запуск](docs/windows-development.md).
+
+Проверка обновлённой ветки 22 октября и задачи по участникам:
+[отчёт запуска и план команды](docs/verification-2026-10-22.md).
+
 Первый технический этап: FastAPI, SQLAlchemy 2, psycopg 3, PostgreSQL 17 и расширение
 pgvector. Python — **3.12**. Весь стек (база, миграции, API, сбор новостей) запускается через Docker Compose (раздел 2).
 Есть парсеры «Коммерсанта» и «Ведомостей» с записью в БД ([docs/parser-sources.md](docs/parser-sources.md)).

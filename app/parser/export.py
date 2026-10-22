@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import UTC
 from pathlib import Path
 
 from sqlalchemy import select
@@ -34,7 +35,7 @@ def export_news_jsonl(session: Session, path: Path) -> int:
                 "text": news.text,
                 "source": news.source,
                 "url": news.url,
-                "published_at": news.published_at.isoformat(),
+                "published_at": news.published_at.astimezone(UTC).isoformat(),
             }
             file.write(json.dumps(record, ensure_ascii=False) + "\n")
             count += 1

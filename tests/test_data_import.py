@@ -331,6 +331,7 @@ def seed_companies(session):
     add_company(session, "U_d", okved="45.31", revenue=big + 2)
     add_company(session, "U_e", okved="71.11", revenue=big + 1)  # пятая отрасль: вне выбора
     add_company(session, "U_prospect", okved="10.10", revenue=big * 10, cl_type="PROSPECT")
+    add_company(session, "U_closed", okved="11.10", revenue=big * 20, cl_type="CLOSE_CLIENT")
     add_company(session, "U_exactly15", okved="20.10", revenue=15_000_000_000)
     add_company(session, "U_small", okved="21.10", revenue=1_000_000)
 

@@ -62,7 +62,7 @@ def pick_demo_companies(session: Session, count: int = INDUSTRIES) -> list[DemoC
                 SELECT DISTINCT ON (left(mainokved_code, 2))
                        synthetic_u, mainokved_code, revenue_company
                 FROM companies
-                WHERE revenue_company > :threshold AND cl_type IN ('CLIENT', 'CLOSE_CLIENT')
+                WHERE revenue_company > :threshold AND cl_type = 'CLIENT'
                 ORDER BY left(mainokved_code, 2), revenue_company DESC, synthetic_u
             ) best
             ORDER BY revenue_company DESC, synthetic_u

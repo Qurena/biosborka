@@ -5,6 +5,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import text
 
 from app.parser import export
 from app.parser.export import export_news_jsonl
@@ -35,6 +36,7 @@ def read_lines(path):
 def test_export_roundtrip_keeps_text_cyrillic_newlines_and_order(postgres_session, tmp_path):
     save_news(postgres_session, [item(2), item(0), item(1)])
     postgres_session.commit()
+    postgres_session.execute(text("SET LOCAL TIME ZONE 'Europe/Moscow'"))
     path = tmp_path / "out" / "news.jsonl"  # каталог создаётся сам
     assert export_news_jsonl(postgres_session, path) == 3
     rows = read_lines(path)

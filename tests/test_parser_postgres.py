@@ -1,7 +1,7 @@
 # ruff: noqa: F811
 """Запись парсера в настоящий PostgreSQL 17 (нужен TEST_DATABASE_URL, иначе пропуск)."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import func, select
@@ -65,7 +65,7 @@ def test_batches_over_batch_size(postgres_session):
 
 
 def test_values_roundtrip_with_cyrillic_multiline_text_and_timezone(postgres_session):
-    msk = datetime(2026, 10, 21, 15, tzinfo=UTC)
+    msk = datetime(2026, 10, 21, 15, tzinfo=timezone(timedelta(hours=3)))
     save_news(
         postgres_session,
         [item(1, text="Первый абзац.\n\nВторой «абзац».", published_at=msk)],
@@ -74,7 +74,7 @@ def test_values_roundtrip_with_cyrillic_multiline_text_and_timezone(postgres_ses
     postgres_session.expire_all()
     row = postgres_session.scalars(select(News)).one()
     assert row.text == "Первый абзац.\n\nВторой «абзац»."
-    assert row.published_at == msk and row.published_at.utcoffset() == timedelta(0)
+    assert row.published_at == msk
     assert row.id is not None
 
 
