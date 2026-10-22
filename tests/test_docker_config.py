@@ -17,7 +17,9 @@ DOCKER = shutil.which("docker")
 needs_docker = pytest.mark.skipif(DOCKER is None, reason="docker CLI не установлен")
 
 
-def compose_config(env_extra: dict[str, str] | None, *, drop_password: bool = False):
+def compose_config(
+    env_extra: dict[str, str] | None, *, drop_password: bool = False, profile: str | None = None
+):
     env = {k: v for k, v in os.environ.items() if k != "POSTGRES_PASSWORD"}
     if not drop_password:
         env["POSTGRES_PASSWORD"] = "test-password"
@@ -27,7 +29,16 @@ def compose_config(env_extra: dict[str, str] | None, *, drop_password: bool = Fa
         empty_env = Path(directory) / "empty.env"
         empty_env.write_text("", encoding="utf-8")
         return subprocess.run(
-            [DOCKER, "compose", "--env-file", str(empty_env), "config", "--format", "json"],
+            [
+                DOCKER,
+                "compose",
+                *(["--profile", profile] if profile else []),
+                "--env-file",
+                str(empty_env),
+                "config",
+                "--format",
+                "json",
+            ],
             cwd=ROOT,
             env=env,
             capture_output=True,
@@ -153,9 +164,27 @@ def test_env_example_has_password_placeholders_not_real_secrets():
 
 
 def test_real_env_file_is_ignored_by_git():
-    if shutil.which("git") is None:
-        pytest.skip("git не установлен")
+    if shutil.which("git") is None or not (ROOT / ".git").exists():
+        pytest.skip("нет git или это не клон репозитория (например, архив без .git)")
     result = subprocess.run(
         ["git", "check-ignore", ".env"], cwd=ROOT, capture_output=True, text=True
     )
     assert result.returncode == 0
+
+
+@needs_docker
+def test_tools_service_is_opt_in_and_mounts_sample_data_read_only(config):
+    assert "tools" not in config["services"]  # без --profile tools не запускается и не мешает
+    tools = json.loads(compose_config(None, profile="tools").stdout)["services"]["tools"]
+    assert tools["image"] == "alpha-hack-app"
+    assert tools["depends_on"]["migrate"]["condition"] == "service_completed_successfully"
+    data = next(v for v in tools["volumes"] if v["target"] == "/data")
+    assert data["read_only"] is True
+    assert data["source"].replace("\\", "/").endswith("sample_data")
+
+
+@needs_docker
+def test_tools_data_directory_can_be_overridden():
+    custom = compose_config({"DATA_DIR": "/srv/real-data"}, profile="tools")
+    volumes = json.loads(custom.stdout)["services"]["tools"]["volumes"]
+    assert any(v["target"] == "/data" and "real-data" in v["source"] for v in volumes)

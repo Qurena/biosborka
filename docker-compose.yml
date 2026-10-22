@@ -73,5 +73,20 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  tools:
+    # Разовые команды в образе приложения (импорт данных, демо-пользователи, выгрузка новостей).
+    # Не запускается сам: docker compose run --rm tools <команда>. Каталог данных: DATA_DIR
+    # (по умолчанию вымышленные ./sample_data), внутри контейнера он доступен как /data.
+    build: .
+    image: alpha-hack-app
+    profiles: ["tools"]
+    environment: *app-environment
+    volumes:
+      - ${DATA_DIR:-./sample_data}:/data:ro
+      - ./exports:/exports
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   postgres_data:
