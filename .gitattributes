@@ -1,0 +1,4 @@
+# Данные и скрипты должны быть с окончаниями LF на любой ОС (импорт, сравнение с генератором)
+sample_data/*.csv text eol=lf
+*.sql text eol=lf
+*.sh text eol=lf

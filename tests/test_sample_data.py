@@ -87,7 +87,10 @@ def test_generator_reproduces_committed_files_byte_for_byte(tmp_path, monkeypatc
     monkeypatch.setattr(generator, "OUT", tmp_path)
     generator.main()
     for name in FILES:
-        assert (tmp_path / name).read_bytes() == (SAMPLE / name).read_bytes(), name
+        generated = (tmp_path / name).read_bytes()
+        # git autocrlf на Windows может превратить LF в CRLF
+        committed = (SAMPLE / name).read_bytes().replace(b"\r\n", b"\n")
+        assert generated == committed, name
 
 
 def test_sample_files_are_not_ignored_by_git():
