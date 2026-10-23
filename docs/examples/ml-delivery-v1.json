@@ -1,0 +1,30 @@
+{
+  "schema_version": "ml.delivery.v1",
+  "company_id": "TEST_COMPANY",
+  "recipient_role": "CFO",
+  "generated_at": "2026-10-24T00:01:00Z",
+  "status": "ready",
+  "items": [
+    {
+      "news_id": "00000000-0000-4000-8000-000000000001",
+      "rank": 1,
+      "title": "Тестовая новость, не реальное событие",
+      "source": "synthetic fixture",
+      "url": "https://example.test/news/1",
+      "published_at": "2026-10-24T00:00:00Z",
+      "analysis": {
+        "source_quote": "Тестовый текст, не реальное событие.",
+        "why_relevant": "Синтетическая карточка для проверки интерфейса.",
+        "risks": [],
+        "opportunities": [],
+        "checks": [
+          "Тестовый показатель"
+        ]
+      }
+    }
+  ],
+  "ai_generated": true,
+  "bank_position": null,
+  "bank_position_status": "unavailable",
+  "disclaimer": "Аналитика не является инвестиционной рекомендацией."
+}

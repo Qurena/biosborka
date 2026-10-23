@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "properties": {
+        "news_id": {
+          "format": "uuid",
+          "title": "News Id",
+          "type": "string"
+        },
+        "source_quote": {
+          "minLength": 1,
+          "title": "Source Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "news_id",
+        "source_quote"
+      ],
+      "title": "Citation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "ml.followup.v1",
+      "default": "ml.followup.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "company_id": {
+      "title": "Company Id",
+      "type": "string"
+    },
+    "recipient_role": {
+      "enum": [
+        "CEO",
+        "CFO",
+        "OWNER"
+      ],
+      "title": "Recipient Role",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "answered",
+        "insufficient_context"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "answer": {
+      "minLength": 1,
+      "title": "Answer",
+      "type": "string"
+    },
+    "citations": {
+      "items": {
+        "$ref": "#/$defs/Citation"
+      },
+      "title": "Citations",
+      "type": "array"
+    },
+    "ai_generated": {
+      "const": true,
+      "default": true,
+      "title": "Ai Generated",
+      "type": "boolean"
+    },
+    "bank_position": {
+      "const": null,
+      "default": null,
+      "title": "Bank Position",
+      "type": "null"
+    },
+    "bank_position_status": {
+      "const": "unavailable",
+      "default": "unavailable",
+      "title": "Bank Position Status",
+      "type": "string"
+    },
+    "disclaimer": {
+      "default": "Аналитика не является инвестиционной рекомендацией.",
+      "title": "Disclaimer",
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "recipient_role",
+    "status",
+    "answer",
+    "citations"
+  ],
+  "title": "FollowupResponse",
+  "type": "object"
+}

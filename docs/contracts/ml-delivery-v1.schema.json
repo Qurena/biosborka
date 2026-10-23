@@ -1,0 +1,180 @@
+{
+  "$defs": {
+    "Analysis": {
+      "additionalProperties": false,
+      "properties": {
+        "source_quote": {
+          "title": "Source Quote",
+          "type": "string"
+        },
+        "why_relevant": {
+          "title": "Why Relevant",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "opportunities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Opportunities",
+          "type": "array"
+        },
+        "checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_quote",
+        "why_relevant",
+        "risks",
+        "opportunities",
+        "checks"
+      ],
+      "title": "Analysis",
+      "type": "object"
+    },
+    "NewsItem": {
+      "additionalProperties": false,
+      "properties": {
+        "news_id": {
+          "format": "uuid",
+          "title": "News Id",
+          "type": "string"
+        },
+        "rank": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "analysis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Analysis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "news_id",
+        "rank",
+        "title",
+        "source",
+        "url",
+        "published_at",
+        "analysis"
+      ],
+      "title": "NewsItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "ml.delivery.v1",
+      "default": "ml.delivery.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "company_id": {
+      "title": "Company Id",
+      "type": "string"
+    },
+    "recipient_role": {
+      "enum": [
+        "CEO",
+        "CFO",
+        "OWNER"
+      ],
+      "title": "Recipient Role",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "no_supported_cards",
+        "no_candidates",
+        "retrieval_only"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/NewsItem"
+      },
+      "maxItems": 5,
+      "title": "Items",
+      "type": "array"
+    },
+    "ai_generated": {
+      "title": "Ai Generated",
+      "type": "boolean"
+    },
+    "bank_position": {
+      "const": null,
+      "default": null,
+      "title": "Bank Position",
+      "type": "null"
+    },
+    "bank_position_status": {
+      "const": "unavailable",
+      "default": "unavailable",
+      "title": "Bank Position Status",
+      "type": "string"
+    },
+    "disclaimer": {
+      "default": "Аналитика не является инвестиционной рекомендацией.",
+      "title": "Disclaimer",
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "recipient_role",
+    "generated_at",
+    "status",
+    "items",
+    "ai_generated"
+  ],
+  "title": "DigestResponse",
+  "type": "object"
+}

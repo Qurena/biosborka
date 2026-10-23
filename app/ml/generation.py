@@ -315,7 +315,14 @@ def complete_json(client, base_url, request, context_tokens):
     choice = payload["choices"][0]
     if choice.get("finish_reason") != "stop":
         raise ValueError("Incomplete model output; no digest published")
-    return json.loads(choice["message"]["content"]), payload.get("usage")
+    content = choice["message"]["content"]
+    try:
+        value = json.loads(content)
+    except (ValueError, TypeError) as error:
+        raise ModelOutputError(
+            "json", content, "Provider did not return a JSON document", payload.get("usage")
+        ) from error
+    return value, payload.get("usage")
 
 
 def generate(

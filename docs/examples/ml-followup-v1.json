@@ -1,0 +1,17 @@
+{
+  "schema_version": "ml.followup.v1",
+  "company_id": "TEST_COMPANY",
+  "recipient_role": "CFO",
+  "status": "answered",
+  "answer": "Тестовый ответ с источником, не реальный анализ.",
+  "citations": [
+    {
+      "news_id": "00000000-0000-4000-8000-000000000001",
+      "source_quote": "Тестовый текст, не реальное событие."
+    }
+  ],
+  "ai_generated": true,
+  "bank_position": null,
+  "bank_position_status": "unavailable",
+  "disclaimer": "Аналитика не является инвестиционной рекомендацией."
+}
