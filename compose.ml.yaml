@@ -1,0 +1,17 @@
+# ML component for the team's common deployment; identical code on every host.
+# Requires an existing prepared backend DB and pinned local embedding/reranker files.
+services:
+  pipeline:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.ml
+    env_file:
+      - ${RUNTIME_ENV_FILE:-.env}
+    volumes:
+      - ./data/models:/app/data/models:ro
+      - ./data/ml-index:/app/data/ml-index
+      - ./data/ml-results:/app/data/ml-results
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    init: true
+    command: ["--help"]

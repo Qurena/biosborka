@@ -2,7 +2,6 @@
 
 import copy
 import json
-import os
 import re
 from typing import Literal
 from uuid import UUID
@@ -11,15 +10,8 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from app.ml.backend import ROLES, fingerprint
+from app.ml.settings import MODELS, LLMSettings
 
-MODELS = {
-    "google/gemma-4-26b-a4b-it",
-    "z-ai/glm-5.3-flash",
-    "qwen/qwen3.6-35b-a3b",
-    "deepseek/deepseek-v4.1-flash",
-    "qwen/qwen3-vl-30b-a3b-instruct",
-    "moonshotai/kimi-k2.6",
-}
 LENSES = {
     "CEO": "Операционные последствия, устойчивость бизнеса и управленческие приоритеты.",
     "CFO": (
@@ -336,7 +328,18 @@ def generate(
     context_tokens=None,
     review=False,
 ):
-    model = model or os.environ.get("ALFA_LLM_MODEL", "google/gemma-4-26b-a4b-it")
+    overrides = {}
+    for name, value in (
+        ("model", model),
+        ("base_url", base_url),
+        ("api_key", api_key),
+        ("context_tokens", context_tokens),
+    ):
+        if value is not None:
+            overrides[name] = value
+    configuration = LLMSettings(**overrides)
+    model = configuration.model
+    context_tokens = configuration.context_tokens
     request = build_request(profile, retrieval, news, model)
     if not retrieval["items"]:
         return {
@@ -357,10 +360,8 @@ def generate(
             "type": "json_object",
             "schema": local_draft_schema(profile, retrieval, news),
         }
-    base_url = (
-        base_url or os.environ.get("ALFA_LLM_BASE_URL", "https://api.alfahack-gateway26.ru/v1")
-    ).rstrip("/")
-    key = api_key or os.environ.get("ALFA_LLM_API_KEY")
+    base_url = configuration.base_url
+    key = configuration.api_key.get_secret_value() if configuration.api_key else None
     if not key:
         raise ValueError("Set server-side ALFA_LLM_API_KEY; no key is hardcoded")
     timeout = 600 if context_tokens is not None else 180

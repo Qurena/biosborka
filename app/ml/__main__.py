@@ -1,7 +1,6 @@
 """Run the ML bridge against an existing backend DB or its six-field news export."""
 
 import argparse
-import gc
 import json
 import sys
 from datetime import UTC, datetime, timedelta
@@ -12,35 +11,57 @@ from sqlalchemy import create_engine, text
 
 from app.config import Settings
 from app.ml.backend import load_news, load_profile, read_news_jsonl
+from app.ml.pipeline import run_pipeline
+from app.ml.settings import PipelineSettings
 
 
 def main():
+    bootstrap = argparse.ArgumentParser(add_help=False)
+    bootstrap.add_argument("--env-file", type=Path, default=Path(".env"))
+    bootstrap_args, _ = bootstrap.parse_known_args()
+    # Container/process variables take precedence over an optional local env file.
+    load_dotenv(bootstrap_args.env_file, override=False)
+    defaults = PipelineSettings()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
     parser.add_argument("--company-id", required=True)
     parser.add_argument("--role", choices=["CEO", "CFO", "OWNER"], required=True)
-    parser.add_argument("--models-dir", type=Path, default=Path("data/models"))
-    parser.add_argument("--cache-dir", type=Path, default=Path("data/ml-index"))
+    parser.add_argument("--models-dir", type=Path, default=defaults.models_dir)
+    parser.add_argument("--cache-dir", type=Path, default=defaults.cache_dir)
     parser.add_argument("--news-jsonl", type=Path)
-    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument("--device", choices=["cpu", "cuda"], default=defaults.device)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--generate", action="store_true")
     parser.add_argument(
-        "--review", action="store_true", help="Optional experimental second LLM call"
+        "--generate", action=argparse.BooleanOptionalAction, default=defaults.generate
     )
-    parser.add_argument("--reranker", choices=["none", "reranker06", "reranker4b"], default="none")
-    parser.add_argument("--reranker-query-mode", choices=["facts", "activity"], default="activity")
     parser.add_argument(
-        "--candidate-count", type=int, help="Optional cosine shortlist; default all news"
+        "--review",
+        action=argparse.BooleanOptionalAction,
+        default=defaults.review,
+        help="Optional experimental second LLM call",
+    )
+    parser.add_argument(
+        "--reranker", choices=["none", "reranker06", "reranker4b"], default=defaults.reranker
+    )
+    parser.add_argument(
+        "--reranker-query-mode", choices=["facts", "activity"], default=defaults.reranker_query_mode
+    )
+    parser.add_argument(
+        "--candidate-count",
+        type=int,
+        default=defaults.candidate_count,
+        help="Optional cosine shortlist; default all news",
     )
     parser.add_argument("--local-context-tokens", type=int)
     parser.add_argument(
-        "--cache-only", action="store_true", help="Never load retrieval model weights"
+        "--cache-only",
+        action=argparse.BooleanOptionalAction,
+        default=defaults.cache_only,
+        help="Never load retrieval model weights",
     )
     args = parser.parse_args()
     if args.output.exists():
         raise ValueError("Output exists; use a fresh path to preserve the earlier result")
-    load_dotenv(args.env_file, override=True)
     settings = Settings(_env_file=None)
     engine = create_engine(settings.database_url, isolation_level="REPEATABLE READ")
     now = datetime.now(UTC)
@@ -53,55 +74,18 @@ def main():
             else load_news(connection, now - timedelta(hours=72), now)
         )
     engine.dispose()
-    from app.ml.embedding_cache import CachedEncoder
-    from app.ml.retriever import Encoder, retrieve
-
-    encoder = CachedEncoder(
-        Encoder(args.models_dir / "rosberta", args.device),
-        args.cache_dir / "embeddings",
-        allow_inference=not args.cache_only,
+    options = PipelineSettings(
+        **{name: getattr(args, name) for name in PipelineSettings.model_fields}
     )
-    retrieval = retrieve(
-        profile, news, encoder, args.cache_dir, candidate_count=args.candidate_count
-    )
-    encoding_runtime = {**encoder.stats, "weights_loaded": encoder.encoder.model is not None}
-    del encoder
-    gc.collect()
-    torch = sys.modules.get("torch")
-    if args.device == "cuda" and torch is not None:
-        torch.cuda.empty_cache()
-    result = {
-        "profile": profile,
-        "retrieval": retrieval,
-        "news": news,
-        "generated_at": now.isoformat(),
-        "encoding_runtime": encoding_runtime,
-    }
-    # Persist the complete inputs and retrieval even if generation subsequently fails.
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    if args.reranker != "none":
-        from app.ml.reranker import QwenScorer, rerank
-        from app.ml.score_cache import CachedScorer
 
-        scorer = QwenScorer(args.models_dir, args.reranker, args.device, args.reranker_query_mode)
-        scorer = CachedScorer(
-            scorer, args.cache_dir / "reranker-scores", allow_inference=not args.cache_only
-        )
-        retrieval = rerank(profile, retrieval, news, scorer)
-        result["retrieval"] = retrieval
-        gc.collect()
-        torch = sys.modules.get("torch")
-        if args.device == "cuda" and torch is not None:
-            torch.cuda.empty_cache()
+    def persist(result):
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    if args.generate:
-        from app.ml.generation import generate
 
-        result["digest"] = generate(
-            profile, retrieval, news, context_tokens=args.local_context_tokens, review=args.review
-        )
-        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    result = run_pipeline(
+        profile, news, options, on_progress=persist, context_tokens=args.local_context_tokens
+    )
+    retrieval = result["retrieval"]
     print(
         json.dumps(
             {
