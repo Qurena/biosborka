@@ -68,6 +68,11 @@ PostgreSQL и pgvector — PostgreSQL License; сопутствующие биб
 
 ## Локальные эксперименты RAG
 
+Связка `app/ml` использует те же перечисленные ниже RoSBERTa, Qwen Reranker
+и разрешённую генеративную модель. Дополнительные зависимости вынесены в
+`requirements-ml.txt`; обязательный CUDA wheel в backend не добавлен.
+Веса, кэши и исходные данные не распространяются вместе с кодом.
+
 `experiments/` отделён от производственного API. В нём используются PyTorch
 2.14.0+cu132 (BSD-3-Clause), Transformers 5.14.1 (Apache-2.0), NumPy 2.4.6
 и scikit-learn 1.9.1 (BSD-3-Clause), Hugging Face Hub 1.32.0 и Tokenizers 0.22.2 (Apache-2.0),

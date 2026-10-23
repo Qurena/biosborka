@@ -1,0 +1,75 @@
+{
+  "kind": "retrieval_result",
+  "schema_version": "ml.v1",
+  "request_id": "6979bdb1-71b7-5c5c-85e7-82944d3713f8",
+  "retrieval_id": "84553d60-a79c-5bb6-a2a6-f9a8278f3d35",
+  "status": "ready",
+  "reason": null,
+  "profile_hash": "32568da2fc12356b8f9910f8db8c557e3fdeeef3a4dec86f0b49695a7ec041ad",
+  "encoder_fingerprint": "d94e872d1825d2a1191706ae007ec1918b9bbddf04c9e8e20c7ff3bcbf48f6d1",
+  "pipeline_version": "historical-lab-rosberta-industry-2026-10-22",
+  "ranking_method": "cosine",
+  "items": [
+    {
+      "news_id": "d0292558-b0dd-4175-b08a-bc0ea4b428d1",
+      "rank": 1,
+      "cosine_score": 0.5543485283851624,
+      "reranker_score": null,
+      "matched_company_ids": [
+        "U_14366"
+      ],
+      "profile_evidence_paths": [
+        "/companies/0/industry"
+      ]
+    },
+    {
+      "news_id": "c61ab9d6-ac41-4a3b-9a8e-f73f6fc8be6f",
+      "rank": 2,
+      "cosine_score": 0.5226442217826843,
+      "reranker_score": null,
+      "matched_company_ids": [
+        "U_14366"
+      ],
+      "profile_evidence_paths": [
+        "/companies/0/industry"
+      ]
+    },
+    {
+      "news_id": "3c49cd02-831e-44ba-8a9f-abc66846df89",
+      "rank": 3,
+      "cosine_score": 0.5142277479171753,
+      "reranker_score": null,
+      "matched_company_ids": [
+        "U_14366"
+      ],
+      "profile_evidence_paths": [
+        "/companies/0/industry"
+      ]
+    },
+    {
+      "news_id": "1804d45a-1d88-4d99-b513-190ad7d42f77",
+      "rank": 4,
+      "cosine_score": 0.5090802907943726,
+      "reranker_score": null,
+      "matched_company_ids": [
+        "U_14366"
+      ],
+      "profile_evidence_paths": [
+        "/companies/0/industry"
+      ]
+    },
+    {
+      "news_id": "0a145992-d82c-4c9b-ba00-434e942bc329",
+      "rank": 5,
+      "cosine_score": 0.5082928538322449,
+      "reranker_score": null,
+      "matched_company_ids": [
+        "U_14366"
+      ],
+      "profile_evidence_paths": [
+        "/companies/0/industry"
+      ]
+    }
+  ],
+  "rejected": []
+}

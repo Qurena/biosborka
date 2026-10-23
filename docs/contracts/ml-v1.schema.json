@@ -1,0 +1,1680 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Предлагаемый контракт ML/backend v1",
+  "description": "Предложение wire-формата; API и миграции не реализуются этой схемой.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ProfileSnapshot"
+    },
+    {
+      "$ref": "#/$defs/IndexBatch"
+    },
+    {
+      "$ref": "#/$defs/RetrievalRequest"
+    },
+    {
+      "$ref": "#/$defs/RetrievalResult"
+    },
+    {
+      "$ref": "#/$defs/GenerationRequest"
+    },
+    {
+      "$ref": "#/$defs/DigestResult"
+    },
+    {
+      "$ref": "#/$defs/FollowupRequest"
+    },
+    {
+      "$ref": "#/$defs/FollowupResult"
+    },
+    {
+      "$ref": "#/$defs/Error"
+    },
+    {
+      "$ref": "#/$defs/TaskState"
+    }
+  ],
+  "$defs": {
+    "Geo": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "city",
+        "region"
+      ],
+      "additionalProperties": false
+    },
+    "Company": {
+      "type": "object",
+      "properties": {
+        "synthetic_u": {
+          "type": "string",
+          "pattern": "^U_[0-9]+$",
+          "not": {
+            "const": "U_428697"
+          }
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cl_type": {
+          "enum": [
+            "CLIENT",
+            "PROSPECT",
+            "CLOSE_CLIENT"
+          ]
+        },
+        "industry_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "industry": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revenue_2025_rub": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "registration": {
+          "$ref": "#/$defs/Geo"
+        },
+        "service_location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Geo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "products_present": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "RKO",
+              "GUARANTEE",
+              "LOAN",
+              "LEASING",
+              "DEPOSIT",
+              "PAYROLL",
+              "FACTORING"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "products_unknown": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "RKO",
+              "GUARANTEE",
+              "LOAN",
+              "LEASING",
+              "DEPOSIT",
+              "PAYROLL",
+              "FACTORING"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "customs_flag": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "customs_countries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "age_band": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "employee_band": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ownership_form": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "synthetic_u",
+        "group_id",
+        "cl_type",
+        "industry_code",
+        "industry",
+        "revenue_2025_rub",
+        "registration",
+        "service_location",
+        "products_present",
+        "products_unknown",
+        "customs_flag",
+        "customs_countries",
+        "age_band",
+        "employee_band",
+        "ownership_form"
+      ],
+      "additionalProperties": false
+    },
+    "RevenueSummary": {
+      "type": "object",
+      "properties": {
+        "known_sum_rub": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missing_company_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "aggregation": {
+          "const": "sum_of_known_entity_revenue_2025"
+        },
+        "large_business": {
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "known_sum_rub",
+        "missing_company_count",
+        "complete",
+        "aggregation",
+        "large_business"
+      ],
+      "additionalProperties": false
+    },
+    "GroupIndustry": {
+      "type": "object",
+      "properties": {
+        "industry_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "industry": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "company_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "known_revenue_rub": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "industry_code",
+        "industry",
+        "company_count",
+        "known_revenue_rub"
+      ],
+      "additionalProperties": false
+    },
+    "SectorFlow": {
+      "type": "object",
+      "properties": {
+        "industry_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount_rub": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+        },
+        "operation_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counterparty_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "industry_code",
+        "region",
+        "amount_rub",
+        "operation_count",
+        "counterparty_count"
+      ],
+      "additionalProperties": false
+    },
+    "Flow": {
+      "type": "object",
+      "properties": {
+        "amount_rub": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+        },
+        "operation_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counterparty_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown_counterparty_amount_rub": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+        },
+        "by_sector_region": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SectorFlow"
+          }
+        }
+      },
+      "required": [
+        "amount_rub",
+        "operation_count",
+        "counterparty_count",
+        "unknown_counterparty_amount_rub",
+        "by_sector_region"
+      ],
+      "additionalProperties": false
+    },
+    "PaymentSummary": {
+      "type": "object",
+      "properties": {
+        "period_label": {
+          "const": "since_1_january"
+        },
+        "period_year": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 2000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "external_incoming": {
+          "$ref": "#/$defs/Flow"
+        },
+        "external_outgoing": {
+          "$ref": "#/$defs/Flow"
+        },
+        "self_transfer_amount_rub": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+        },
+        "intragroup_amount_rub": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$"
+        },
+        "complete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "period_label",
+        "period_year",
+        "period_end",
+        "external_incoming",
+        "external_outgoing",
+        "self_transfer_amount_rub",
+        "intragroup_amount_rub",
+        "complete"
+      ],
+      "additionalProperties": false
+    },
+    "ProfileSnapshot": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "profile"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "profile_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "selected_company_id": {
+          "type": "string",
+          "pattern": "^U_[0-9]+$",
+          "not": {
+            "const": "U_428697"
+          }
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recipient": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "role": {
+              "enum": [
+                "CEO",
+                "CFO",
+                "OWNER"
+              ]
+            },
+            "role_source": {
+              "const": "explicit_demo_selection"
+            }
+          },
+          "required": [
+            "user_id",
+            "role",
+            "role_source"
+          ],
+          "additionalProperties": false
+        },
+        "companies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Company"
+          },
+          "minItems": 1
+        },
+        "members_complete": {
+          "type": "boolean"
+        },
+        "group_industries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroupIndustry"
+          }
+        },
+        "group_aggregates_complete": {
+          "type": "boolean"
+        },
+        "next_members_cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revenue": {
+          "$ref": "#/$defs/RevenueSummary"
+        },
+        "payments": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PaymentSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "snapshot_id",
+        "profile_hash",
+        "as_of",
+        "selected_company_id",
+        "group_id",
+        "recipient",
+        "companies",
+        "members_complete",
+        "group_industries",
+        "group_aggregates_complete",
+        "next_members_cursor",
+        "revenue",
+        "payments",
+        "limitations"
+      ],
+      "additionalProperties": false
+    },
+    "News": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "text",
+        "source",
+        "url",
+        "published_at"
+      ],
+      "additionalProperties": false
+    },
+    "IndexBatch": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "index_batch"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "encoder_fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "ingestion_manifest_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "news": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/News"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "encoder_fingerprint",
+        "ingestion_manifest_hash",
+        "news"
+      ],
+      "additionalProperties": false
+    },
+    "RetrievalRequest": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "retrieval_request"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "profile": {
+          "$ref": "#/$defs/ProfileSnapshot"
+        },
+        "window": {
+          "type": "object",
+          "properties": {
+            "since": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "until": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "since",
+            "until"
+          ],
+          "additionalProperties": false
+        },
+        "encoder_fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "pipeline_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "profile",
+        "window",
+        "encoder_fingerprint",
+        "pipeline_version",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "RankedNews": {
+      "type": "object",
+      "properties": {
+        "news_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "cosine_score": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "reranker_score": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "matched_company_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^U_[0-9]+$",
+            "not": {
+              "const": "U_428697"
+            }
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "profile_evidence_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "news_id",
+        "rank",
+        "cosine_score",
+        "reranker_score",
+        "matched_company_ids",
+        "profile_evidence_paths"
+      ],
+      "additionalProperties": false
+    },
+    "RetrievalResult": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "retrieval_result"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "retrieval_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": [
+            "ready",
+            "empty"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "NO_NEWS_IN_WINDOW",
+                "NO_SUPPORTED_CONNECTION"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "profile_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "encoder_fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "pipeline_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ranking_method": {
+          "enum": [
+            "cosine",
+            "reranker"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RankedNews"
+          },
+          "maxItems": 5
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "news_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "news_id",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "retrieval_id",
+        "status",
+        "reason",
+        "profile_hash",
+        "encoder_fingerprint",
+        "pipeline_version",
+        "ranking_method",
+        "items",
+        "rejected"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "empty"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "maxItems": 0
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "items": {
+                "minItems": 1
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ranking_method": {
+                "const": "reranker"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "items": {
+                "items": {
+                  "properties": {
+                    "reranker_score": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "items": {
+                "items": {
+                  "properties": {
+                    "reranker_score": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "NewsEvidence": {
+      "type": "object",
+      "properties": {
+        "news_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "news_id",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "BankEvidence": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "document_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "document_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "document_id",
+        "document_sha256",
+        "page",
+        "document_date",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "BankPosition": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "unavailable",
+            "supported",
+            "historical",
+            "conflict"
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BankEvidence"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "text",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "unavailable"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "null"
+              },
+              "evidence": {
+                "maxItems": 0
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Interpretation": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_evidence_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "minItems": 1
+        },
+        "news_evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NewsEvidence"
+          },
+          "minItems": 1
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "ai_generated": {
+          "const": true
+        }
+      },
+      "required": [
+        "text",
+        "profile_evidence_paths",
+        "news_evidence",
+        "conditions",
+        "ai_generated"
+      ],
+      "additionalProperties": false
+    },
+    "Card": {
+      "type": "object",
+      "properties": {
+        "news_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NewsEvidence"
+          },
+          "minItems": 1
+        },
+        "why_relevant": {
+          "$ref": "#/$defs/Interpretation"
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Interpretation"
+          }
+        },
+        "opportunities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Interpretation"
+          }
+        },
+        "possible_actions_or_questions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "bank_position": {
+          "$ref": "#/$defs/BankPosition"
+        }
+      },
+      "required": [
+        "news_id",
+        "facts",
+        "why_relevant",
+        "risks",
+        "opportunities",
+        "possible_actions_or_questions",
+        "bank_position"
+      ],
+      "additionalProperties": false
+    },
+    "GenerationRequest": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "generation_request"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "digest_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "profile": {
+          "$ref": "#/$defs/ProfileSnapshot"
+        },
+        "retrieval": {
+          "$ref": "#/$defs/RetrievalResult"
+        },
+        "news": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/News"
+          },
+          "maxItems": 5
+        },
+        "bank_evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BankEvidence"
+          }
+        },
+        "prompt_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generator_model": {
+          "enum": [
+            "google/gemma-4-26b-a4b-it",
+            "z-ai/glm-5.3-flash",
+            "qwen/qwen3.6-35b-a3b",
+            "deepseek/deepseek-v4.1-flash",
+            "qwen/qwen3-vl-30b-a3b-instruct",
+            "moonshotai/kimi-k2.6"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "digest_id",
+        "profile",
+        "retrieval",
+        "news",
+        "bank_evidence",
+        "prompt_version",
+        "generator_model"
+      ],
+      "additionalProperties": false
+    },
+    "DigestResult": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "digest_result"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "digest_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "profile_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "role": {
+          "enum": [
+            "CEO",
+            "CFO",
+            "OWNER"
+          ]
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "maxItems": 5
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "news_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "news_id",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "disclaimer": {
+          "const": "Аналитика не является инвестиционной рекомендацией."
+        },
+        "pipeline_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "digest_id",
+        "profile_hash",
+        "role",
+        "generated_at",
+        "cards",
+        "rejected",
+        "disclaimer",
+        "pipeline_version"
+      ],
+      "additionalProperties": false
+    },
+    "HistoryMessage": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "role",
+        "text",
+        "created_at"
+      ],
+      "additionalProperties": false
+    },
+    "FollowupRequest": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "followup_request"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "chat_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "digest_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "profile": {
+          "$ref": "#/$defs/ProfileSnapshot"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HistoryMessage"
+          }
+        },
+        "chat_expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "chat_id",
+        "digest_id",
+        "profile",
+        "question",
+        "history",
+        "chat_expires_at"
+      ],
+      "additionalProperties": false
+    },
+    "FollowupResult": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "followup_result"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "chat_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "digest_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "news_evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NewsEvidence"
+          }
+        },
+        "bank_position": {
+          "$ref": "#/$defs/BankPosition"
+        },
+        "profile_evidence_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "ai_generated": {
+          "const": true
+        },
+        "disclaimer": {
+          "const": "Аналитика не является инвестиционной рекомендацией."
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "chat_id",
+        "digest_id",
+        "answer",
+        "news_evidence",
+        "bank_position",
+        "profile_evidence_paths",
+        "limitations",
+        "ai_generated",
+        "disclaimer"
+      ],
+      "additionalProperties": false
+    },
+    "Failure": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "PROFILE_NOT_ELIGIBLE",
+            "PROFILE_INCOMPLETE",
+            "INDEX_NOT_READY",
+            "MODEL_UNAVAILABLE",
+            "CONTEXT_TOO_LARGE",
+            "LLM_TIMEOUT",
+            "BUDGET_EXCEEDED",
+            "EVIDENCE_VALIDATION_FAILED",
+            "CHAT_EXPIRED",
+            "INVALID_INPUT"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "stage": {
+          "enum": [
+            "profile",
+            "index",
+            "retrieve",
+            "generate",
+            "validate",
+            "followup"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "stage"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "error"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "error": {
+          "$ref": "#/$defs/Failure"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "TaskState": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "task_state"
+        },
+        "schema_version": {
+          "const": "ml.v1"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "task_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "stage": {
+          "enum": [
+            "profile",
+            "index",
+            "retrieve",
+            "generate",
+            "validate",
+            "followup"
+          ]
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "deadline_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "result_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Failure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "task_id",
+        "status",
+        "stage",
+        "updated_at",
+        "deadline_at",
+        "result_id",
+        "error"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "succeeded"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result_id": {
+                "type": "null"
+              },
+              "error": {
+                "$ref": "#/$defs/Failure"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

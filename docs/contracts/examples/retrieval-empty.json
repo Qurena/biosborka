@@ -1,0 +1,14 @@
+{
+  "kind": "retrieval_result",
+  "schema_version": "ml.v1",
+  "request_id": "cb7f5592-0cfb-5171-b342-7954bc2a6b6f",
+  "retrieval_id": "8ccb5350-2327-590b-9dc0-6a068c9d5012",
+  "status": "empty",
+  "reason": "NO_NEWS_IN_WINDOW",
+  "profile_hash": "32568da2fc12356b8f9910f8db8c557e3fdeeef3a4dec86f0b49695a7ec041ad",
+  "encoder_fingerprint": "d94e872d1825d2a1191706ae007ec1918b9bbddf04c9e8e20c7ff3bcbf48f6d1",
+  "pipeline_version": "historical-lab-rosberta-industry-2026-10-22",
+  "ranking_method": "cosine",
+  "items": [],
+  "rejected": []
+}

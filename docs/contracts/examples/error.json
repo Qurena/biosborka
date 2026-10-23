@@ -1,0 +1,11 @@
+{
+  "kind": "error",
+  "schema_version": "ml.v1",
+  "request_id": "ae545d5b-cb5c-5d86-b9bd-c164020d062d",
+  "error": {
+    "code": "INDEX_NOT_READY",
+    "message": "Индекс выбранной версии ещё не готов.",
+    "retryable": true,
+    "stage": "retrieve"
+  }
+}
