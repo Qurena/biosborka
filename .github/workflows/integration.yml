@@ -1,0 +1,84 @@
+name: Backend, parser and ML integration
+
+on:
+  push:
+    branches: [vlad]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Disposable runner database, never a team credential or case dataset.
+      POSTGRES_PASSWORD: ci-disposable-password
+      DATABASE_URL: postgresql+psycopg://alpha_hack:ci-disposable-password@localhost:5433/alpha_hack
+      TEST_DATABASE_URL: postgresql+psycopg://alpha_hack:ci-disposable-password@localhost:5433/alpha_hack_test
+      APP_ENV: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned uv
+        run: python -m pip install uv==0.12.17
+      - name: Build and start PostgreSQL, migrations, API and scheduler
+        run: docker compose up -d --build api ingest
+      - name: Wait for the API and verify live HTTP routes
+        run: |
+          python - <<'PY'
+          import json, time, urllib.request
+          for attempt in range(45):
+              try:
+                  with urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3) as r:
+                      assert json.load(r)['database'] == 'ok'
+                  break
+              except Exception:
+                  if attempt == 44:
+                      raise
+                  time.sleep(2)
+          for route in ['/news', '/dev/users', '/openapi.json']:
+              with urllib.request.urlopen('http://127.0.0.1:8000' + route, timeout=5) as r:
+                  assert r.status == 200
+                  json.load(r)
+          PY
+          docker compose exec -T api alembic current
+          docker compose exec -T api python -m app.parser.ingest --help
+          docker compose exec -T api python -m app.parser.export --help
+          docker compose ps
+      - name: All tests including PostgreSQL and Docker configuration
+        run: uv run --with numpy==2.4.6 --with jsonschema pytest -q
+      - name: Lint and formatting
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Validate combined ML Compose overlay
+        run: |
+          touch .env
+          docker compose -f docker-compose.yml -f compose.ml.yaml --profile ml config --quiet
+      - name: Container diagnostics
+        if: always()
+        run: docker compose logs --no-color --tail=80 migrate api ingest
+      - name: Stop disposable containers
+        if: always()
+        run: docker compose down
+
+  ml-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the same CPU pipeline used locally and on the server
+        run: docker build -f deploy/Dockerfile.ml -t alpha-hack-ml-check .
+      - name: Start without network, GPU, keys or private data
+        run: |
+          docker run --rm --network none alpha-hack-ml-check --help
+          docker run --rm --network none --entrypoint python alpha-hack-ml-check -c "import torch; from app.ml.bridge import run_for_company; from app.ml.delivery import DigestResponse; from app.ml.followup import answer_followup; assert torch.version.cuda is None; assert DigestResponse.model_json_schema(); print('CPU imports and delivery schema: OK')"

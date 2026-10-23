@@ -1,12 +1,18 @@
-# ML component for the team's common deployment; identical code on every host.
-# Requires an existing prepared backend DB and pinned local embedding/reranker files.
+# Overlay for docker-compose.yml; the ML component uses the same migrated DB.
+# docker compose -f docker-compose.yml -f compose.ml.yaml run --rm pipeline ...
 services:
   pipeline:
+    profiles: ["ml"]
     build:
       context: .
       dockerfile: deploy/Dockerfile.ml
     env_file:
       - ${RUNTIME_ENV_FILE:-.env}
+    environment:
+      DATABASE_URL: postgresql+psycopg://alpha_hack:${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}@postgres:5432/alpha_hack
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     volumes:
       - ./data/models:/app/data/models:ro
       - ./data/ml-index:/app/data/ml-index

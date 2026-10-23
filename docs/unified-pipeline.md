@@ -96,8 +96,9 @@ LLM без отдельного сравнения качества, време�
 
 ## Подготовка и запуск
 
-1. Нужна подготовленная БД коллег с миграцией `0003`, компаниями, платежами
-   и новостями. Текущие старые миграции `vlad` не создают её автоматически.
+1. Миграции `0001`–`0003`, парсеры и импорт из `feature/task-1` объединены
+   с `vlad`. Общий `docker-compose.yml` поднимает PostgreSQL, миграции, API
+   и планировщик; реальные очищенные CSV импортируются отдельно.
 2. Установить locked backend и зависимости `requirements-ml.txt`.
 3. Один раз подготовить закреплённые модели. Следующая команда проверяет
    SHA без загрузки весов в память; `--download` дополнительно скачивает
@@ -134,14 +135,14 @@ GPU-кэш не является обещанием попаданий для CP
 ## Контейнер того же кода
 
 `deploy/Dockerfile.ml` собирает CPU-зависимости и тот же пакет. Модели и
-данные исключены из build context. `compose.ml.yaml` описывает **ML-компонент**
-для подключения к общему Compose команды; он не притворяется готовым
-развёртыванием frontend, парсера, импорта и чатов.
+данные исключены из build context. `compose.ml.yaml` — overlay общего `docker-compose.yml`: ML-компонент
+подключается к той же БД после сервиса миграций. Данные, модели и ключи
+не входят в образ. Frontend и хранилище чатов остаются отдельной работой.
 
 ```powershell
 $env:RUNTIME_ENV_FILE = 'data/deployment/runtime.env'
-docker compose -f compose.ml.yaml build
-docker compose -f compose.ml.yaml run --rm pipeline `
+docker compose -f docker-compose.yml -f compose.ml.yaml build
+docker compose -f docker-compose.yml -f compose.ml.yaml run --rm pipeline `
   --company-id U_8318 --role CFO --output data/ml-results/fresh-container-result.json
 ```
 
@@ -150,13 +151,14 @@ docker compose -f compose.ml.yaml run --rm pipeline `
 Ключ не в Dockerfile и не в образе. Для проверки API тем же образом:
 
 ```powershell
-docker compose -f compose.ml.yaml run --rm --entrypoint python pipeline -m app.ml.check_llm
+docker compose -f docker-compose.yml -f compose.ml.yaml run --rm --entrypoint python pipeline -m app.ml.check_llm
 ```
 
 В текущем окружении Docker не установлен. Сборка Linux-образа и запуск Compose
 ещё не проверены; нельзя считать их успешными по одному наличию файлов.
-Первичную общую Compose-интеграцию и актуальную ветку backend уточняем у команды,
-чтобы не создавать конкурирующую сборку всего приложения.
+Общий Compose backend уже объединён с ML overlay. Реальная сборка и smoke-запуск
+проверяются workflow `.github/workflows/integration.yml` на Linux runner.
+Зелёный результат конкретного запуска требуется проверить отдельно.
 
 ## Границы результата
 

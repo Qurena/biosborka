@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Выдуманный fixture: структура повторяет news.xml Ведомостей, содержимое — не реальные публикации. -->
+<rss version="2.0">
+  <channel>
+    <title>"Ведомости". Ежедневная деловая газета</title>
+    <link>https://www.vedomosti.ru</link>
+    <description>"Ведомости". Новости, 21.10.2026</description>
+<item>
+  <title>Демо-новость про бизнес</title>
+  <link>https://www.vedomosti.ru/business/news/2026/10/21/1000001-demo-a</link>
+  <guid>https://www.vedomosti.ru/business/news/2026/10/21/1000001-demo-a</guid>
+  <pdalink>https://www.vedomosti.ru/business/news/2026/10/21/1000001-demo-a</pdalink>
+  <author>Демо Автор</author>
+  <category>Бизнес / ТЭК</category>
+  <enclosure url="https://cdn.example.test/a.jpg" type="image/jpeg"/>
+  <pubDate>Wed, 21 Oct 2026 21:11:26 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-новость международная</title>
+  <link>https://www.vedomosti.ru/politics/news/2026/10/21/1000002-demo-b</link>
+  <guid>https://www.vedomosti.ru/politics/news/2026/10/21/1000002-demo-b</guid>
+  <category>Политика / Международные отношения</category>
+  <pubDate>Wed, 21 Oct 2026 20:00:00 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-хроника общества</title>
+  <link>https://www.vedomosti.ru/society/news/2026/10/21/1000003-demo-c</link>
+  <category>Общество</category>
+  <pubDate>Wed, 21 Oct 2026 19:00:00 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-армия</title>
+  <link>https://www.vedomosti.ru/politics/news/2026/10/21/1000004-demo-d</link>
+  <category>Политика / Армия и спецслужбы</category>
+  <pubDate>Wed, 21 Oct 2026 18:00:00 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-платная статья</title>
+  <link>https://www.vedomosti.ru/business/articles/2026/10/21/1000005-demo-e</link>
+  <category>Бизнес</category>
+  <pubDate>Wed, 21 Oct 2026 17:00:00 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-страница без абзацев</title>
+  <link>https://www.vedomosti.ru/business/news/2026/10/21/1000006-demo-f</link>
+  <category>Бизнес</category>
+  <pubDate>Wed, 21 Oct 2026 16:00:00 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-страница не загружается</title>
+  <link>https://www.vedomosti.ru/business/news/2026/10/21/1000007-demo-g</link>
+  <category>Бизнес</category>
+  <pubDate>Wed, 21 Oct 2026 15:00:00 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-старая запись</title>
+  <link>https://www.vedomosti.ru/business/news/2026/10/12/1000008-demo-h</link>
+  <category>Бизнес</category>
+  <pubDate>Mon, 12 Oct 2026 10:00:00 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-дубль первой записи</title>
+  <link>https://www.vedomosti.ru/business/news/2026/10/21/1000001-demo-a?utm_source=rss</link>
+  <category>Бизнес</category>
+  <pubDate>Wed, 21 Oct 2026 14:00:00 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-чужой домен</title>
+  <link>https://evil.example.test/business/news/1000010</link>
+  <category>Бизнес</category>
+  <pubDate>Wed, 21 Oct 2026 13:00:00 +0300</pubDate>
+</item>
+<item>
+  <title>Демо-запись с анонсом в RSS</title>
+  <link>https://www.vedomosti.ru/finance/news/2026/10/21/1000011-demo-k</link>
+  <category>Финансы / Банки</category>
+  <pubDate>Wed, 21 Oct 2026 12:00:00 +0300</pubDate>
+  <description>Короткий анонс из RSS, который должен уступить тексту статьи.</description>
+</item>
+  </channel>
+</rss>

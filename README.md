@@ -9,8 +9,12 @@
 Каркас backend: FastAPI, SQLAlchemy 2, psycopg 3, PostgreSQL 17 и pgvector,
 Python **3.12**. HTTP-ручки дайджеста, очередь и хранение чатов подключаются
 командой backend. Банковские PDF пока не подключены, позиция банка недоступна.
-ML читает подготовленную БД коллег с миграцией `0003`; старые миграции
-этой ветки сами её не создают. Нижние инструкции описывают исходный каркас.
+Ветка объединена с `feature/task-1`: парсеры, импорт данных, миграция `0003`
+и общий Docker Compose находятся здесь же. Полный backend запускается командами ниже.
+
+[Парсеры и запись в БД](docs/parser-sources.md),
+[импорт данных](docs/data-import.md),
+[разработка на Windows без Docker](docs/windows-development.md).
 
 Требования и границы модулей: [актуальный контекст](PROJECT_CONTEXT.md).
 Проверенные отличия исходного handoff: [отчёт сверки](docs/context-review.md).
@@ -56,7 +60,73 @@ uv sync --locked
 запускаются через `uv run`. `uv.lock` фиксирует версии зависимостей.
 Не добавляйте `.env` в Git. Скрипт настройки ниже создаст его автоматически.
 
-## 2. PostgreSQL 17 без Docker
+## 2. PostgreSQL 17 в Docker (рекомендуется, Windows/macOS/Linux)
+
+Docker Compose поднимает PostgreSQL 17 с pgvector (`pgvector/pgvector:pg17`) на
+`127.0.0.1:5433`, создаёт базы `alpha_hack` и `alpha_hack_test` и включает расширение.
+Нужен только запущенный Docker Desktop. Установка PostgreSQL в систему не требуется.
+Контейнер предназначен для **локальной разработки**: пользователь `alpha_hack` в нём —
+суперпользователь, порт доступен только с вашего компьютера.
+
+1. Создайте `.env` из шаблона и **замените `change-me` одним и тем же паролем** в трёх
+   местах (`POSTGRES_PASSWORD`, `DATABASE_URL`, `TEST_DATABASE_URL`). Файл `.env`
+   в Git не попадает.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Запустите. Пароль в `.env` должен быть без спецсимволов URL (подойдут буквы и цифры).
+
+   ```bash
+   docker compose up -d postgres      # только база, статус healthy через несколько секунд
+   docker compose up -d --build       # всё целиком: база, миграции, API и сбор новостей
+   docker compose ps
+   ```
+
+   Сервисы: `postgres` (PostgreSQL 17 + pgvector, `localhost:5433`), `migrate` (один раз
+   выполняет `alembic upgrade head` и завершается), `api` (<http://127.0.0.1:8000/docs>),
+   `ingest` (планировщик парсеров: сразу при старте и затем раз в
+   `INGEST_INTERVAL_MINUTES`, по умолчанию 360). Образ приложения не содержит `.env`,
+   тестов и данных. Журнал сбора: `docker compose logs -f ingest`.
+
+3. Примените миграции и запустите тесты вместе с интеграционными:
+
+   ```bash
+   uv run alembic upgrade head
+   uv run pytest
+   ```
+
+   Интеграционные тесты читают `TEST_DATABASE_URL` из окружения, а не из `.env`. Если они
+   пропущены (`skipped`), экспортируйте переменную перед `pytest`:
+
+   ```bash
+   export TEST_DATABASE_URL='postgresql+psycopg://alpha_hack:ВАШ_ПАРОЛЬ@localhost:5433/alpha_hack_test'
+   ```
+
+4. Соберите новости и запишите их в БД (повторный запуск ничего не дублирует; при запуске
+   всех сервисов это делает контейнер `ingest`, вручную — так):
+
+   ```bash
+   uv run python -m app.parser.ingest
+   ```
+
+5. Импортируйте очищенные данные компаний и создайте демо-пользователей. Каталог
+   `03_CLEANED_CSV` лежит вне Git (внешний пакет `Alfa_Hack_full_handoff`); подробности —
+   в [docs/data-import.md](docs/data-import.md):
+
+   ```bash
+   uv run python -m app.data_import.csv_import --dir /путь/к/03_CLEANED_CSV
+   uv run python -m app.data_import.demo_users
+   ```
+
+Полезные команды: `docker compose stop` — остановить, `docker compose down` — удалить
+контейнер (данные сохраняются в томе `postgres_data`), `docker compose down -v` —
+удалить **вместе с данными**, `docker compose logs postgres` — журнал.
+Скрипты из `docker/postgres/init/` выполняются только при создании пустого тома.
+Если порт 5433 занят, измените его в `docker-compose.yml` и в URL в `.env`.
+
+## 2б. PostgreSQL 17 без Docker (macOS, Homebrew)
 
 PostgreSQL — отдельная программа, работающая в фоне. `psql` — только клиент
 для отправки ей команд. Поэтому `psql --version` может показывать 17, а
@@ -205,6 +275,9 @@ app/
   config.py         # переменные окружения
   api/              # news, users, схемы ответов
   db/               # модели и сессии SQLAlchemy
+  parser/           # RSS, статьи, запись в БД и планировщик
+  data_import/      # очищенные CSV и демопользователи
+  ml/               # общий pipeline, DTO и уточняющие ответы
 migrations/         # Alembic
 tests/              # API, конфигурация, интеграция с PostgreSQL
 docs/               # отложенные задачи
@@ -222,15 +295,16 @@ UUID генерируется SQLAlchemy; `users.context` по умолчани�
 не восстанавливаются откатом миграции.
 
 Планы RSS и границы следующего этапа — в [docs/next-stage.md](docs/next-stage.md).
-Промышленный parser/vector/agents и Docker пока не реализованы.
-Регистрация и настоящие push не входят в MVP. Docker отложен только для
-текущего локального этапа: официальный кейс требует его для финальной сдачи.
+Парсер, импорт и Docker Compose реализованы. Производственные HTTP-ручки
+дайджеста, очередь и хранение чатов ещё подключаются. Регистрация и настоящие
+push не входят в MVP. ML worker подключается через overlay `compose.ml.yaml`.
 
 ## Локальная песочница RAG на Windows
 
 [Единый запуск ML на localhost и сервере](docs/unified-pipeline.md):
 `run_pipeline`, конфигурация env, подготовка моделей, проверка API и
-CPU-контейнер того же кода. Полного общего Compose приложения пока нет.
+CPU-контейнер того же кода. Общий backend Compose и ML overlay объединены;
+проверки сборки и запуска находятся в `.github/workflows/integration.yml`.
 
 [Передача ML команде, 23 октября](docs/ml-handoff-2026-10-23.md): конкретный
 состав изменений, результаты сравнений, поля карточки, запуск и оставшиеся
