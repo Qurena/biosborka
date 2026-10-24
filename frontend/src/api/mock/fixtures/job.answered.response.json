@@ -1,0 +1,33 @@
+{
+  "job_id": "f92bb2f6-d56c-5ca5-a6fc-951a20d372ad",
+  "status": "succeeded",
+  "error": null,
+  "messages": [
+    {
+      "message_id": "fc13cab3-74fe-5bca-9b67-98c65b4d1a06",
+      "role": "assistant",
+      "kind": "followup",
+      "news_id": "00000000-0000-4000-8000-000000000003",
+      "intent": null,
+      "text": null,
+      "created_at": "2026-10-24T18:15:00+03:00",
+      "followup": {
+        "schema_version": "ml.followup.v1",
+        "company_id": "U_57706",
+        "recipient_role": "CEO",
+        "ai_generated": true,
+        "bank_position": null,
+        "bank_position_status": "unavailable",
+        "disclaimer": "Аналитика сгенерирована ИИ и не является инвестиционной рекомендацией или позицией Альфа‑Банка.",
+        "status": "answered",
+        "answer": "В первую очередь стоит проверить:\n1. Доля закупок на бирже против прямых договоров\n2. Аккредитация и лимиты на товарной бирже\n\nВозможность, если условия подтвердятся: доступ к дополнительным объёмам по биржевой цене.",
+        "citations": [
+          {
+            "news_id": "00000000-0000-4000-8000-000000000003",
+            "source_quote": "Норматив минимальной величины продаваемого на бирже дизельного топлива увеличивается с 1 декабря."
+          }
+        ]
+      }
+    }
+  ]
+}

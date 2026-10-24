@@ -1,0 +1,18 @@
+{
+  "messages": [
+    {
+      "message_id": "02750cff-b179-5969-858f-32cafc1d16cf",
+      "role": "user",
+      "kind": "question",
+      "news_id": null,
+      "intent": null,
+      "text": "Как это скажется на зарплатах?",
+      "created_at": "2026-10-24T18:16:00+03:00"
+    }
+  ],
+  "job": {
+    "job_id": "df301e7d-d79a-505c-9a5d-41b756df4f7a",
+    "status": "queued",
+    "error": null
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "company_id": "U_57706",
+  "window_hours": 72,
+  "issues": [
+    {
+      "issue_id": "bca06ff0-b2d3-5281-9c56-b4e234b88341",
+      "company_id": "U_57706",
+      "issue_date": "2026-10-24",
+      "recipient_role": "CEO",
+      "job": {
+        "status": "succeeded",
+        "error": null,
+        "job_id": "e4f8534d-223a-50c2-8db6-b00c0e655593"
+      },
+      "delivery_status": "ready",
+      "items_count": 5,
+      "chat": {
+        "chat_id": "b3a3d102-b53e-590b-8dfd-4e27047edd0f",
+        "created_at": "2026-10-24T09:02:00+03:00",
+        "expires_at": "2026-10-27T09:02:00+03:00",
+        "can_post": true
+      }
+    },
+    {
+      "issue_id": "bba032fd-27be-5b02-b6b5-0b9e5001ece8",
+      "company_id": "U_57706",
+      "issue_date": "2026-10-23",
+      "recipient_role": "CEO",
+      "job": {
+        "status": "succeeded",
+        "error": null,
+        "job_id": "dbd7ae7c-3388-55d3-bfbe-7125d6473e37"
+      },
+      "delivery_status": "ready",
+      "items_count": 5,
+      "chat": {
+        "chat_id": "5060820d-7727-573a-9f25-0aac1242fc3d",
+        "created_at": "2026-10-23T09:02:00+03:00",
+        "expires_at": "2026-10-26T09:02:00+03:00",
+        "can_post": false
+      }
+    },
+    {
+      "issue_id": "0c1e0348-5afc-5a4e-a70c-d751d1e8c614",
+      "company_id": "U_57706",
+      "issue_date": "2026-10-22",
+      "recipient_role": "CEO",
+      "job": {
+        "status": "succeeded",
+        "error": null,
+        "job_id": "bb7be631-9d93-556b-9380-a33b2b061f9a"
+      },
+      "delivery_status": "ready",
+      "items_count": 5,
+      "chat": {
+        "chat_id": "b45921e1-c5a4-54b0-a2f1-90472436a4fa",
+        "created_at": "2026-10-22T09:02:00+03:00",
+        "expires_at": "2026-10-25T09:02:00+03:00",
+        "can_post": false
+      }
+    }
+  ]
+}

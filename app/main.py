@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api import news, users
+from app.api.digest import router as digest_router
 from app.config import get_settings
 from app.db.session import DatabaseSession, get_engine
 
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Альфа-Хак API", version="0.1.0", lifespan=lifespan)
 app.include_router(news.router)
 app.include_router(users.router)
+app.include_router(digest_router)
 
 
 @app.exception_handler(SQLAlchemyError)

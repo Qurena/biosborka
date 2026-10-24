@@ -1,0 +1,28 @@
+{
+  "job_id": "df301e7d-d79a-505c-9a5d-41b756df4f7a",
+  "status": "succeeded",
+  "error": null,
+  "messages": [
+    {
+      "message_id": "041248de-92fc-5574-ab8a-92852952a149",
+      "role": "assistant",
+      "kind": "followup",
+      "news_id": null,
+      "intent": null,
+      "text": null,
+      "created_at": "2026-10-24T18:17:00+03:00",
+      "followup": {
+        "schema_version": "ml.followup.v1",
+        "company_id": "U_57706",
+        "recipient_role": "CEO",
+        "ai_generated": true,
+        "bank_position": null,
+        "bank_position_status": "unavailable",
+        "disclaimer": "Аналитика сгенерирована ИИ и не является инвестиционной рекомендацией или позицией Альфа‑Банка.",
+        "status": "insufficient_context",
+        "answer": "В материалах этого выпуска недостаточно данных, чтобы ответить на вопрос. Уточните, о какой новости из подборки идёт речь, — ответ строится только по ним.",
+        "citations": []
+      }
+    }
+  ]
+}

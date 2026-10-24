@@ -1,0 +1,610 @@
+{
+  "base_sha": "b19a56cb4a8411c4fa263cba34def30471ffa158",
+  "current_head": "b19a56cb4a8411c4fa263cba34def30471ffa158",
+  "branch": "dasha",
+  "committed_since_base": [],
+  "staged": [],
+  "unstaged": [
+    "M\t.dockerignore",
+    "M\tPROJECT_CONTEXT.md",
+    "M\tREADME.md",
+    "M\tapp/main.py",
+    "M\tmigrations/env.py",
+    "M\tpyproject.toml",
+    "M\tuv.lock"
+  ],
+  "working_tree": [
+    {
+      "status": " M",
+      "path": ".dockerignore",
+      "present_at_start": false
+    },
+    {
+      "status": " M",
+      "path": "PROJECT_CONTEXT.md",
+      "present_at_start": true
+    },
+    {
+      "status": " M",
+      "path": "README.md",
+      "present_at_start": true
+    },
+    {
+      "status": " M",
+      "path": "app/main.py",
+      "present_at_start": false
+    },
+    {
+      "status": " M",
+      "path": "migrations/env.py",
+      "present_at_start": false
+    },
+    {
+      "status": " M",
+      "path": "pyproject.toml",
+      "present_at_start": true
+    },
+    {
+      "status": " M",
+      "path": "uv.lock",
+      "present_at_start": true
+    },
+    {
+      "status": "??",
+      "path": ".github/workflows/frontend.yml",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "app/api/digest.py",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "app/db/digest_models.py",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "app/services/__init__.py",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "app/services/digest.py",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "app/services/digest_config.py",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "app/workers/__init__.py",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "app/workers/digest.py",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "compose.frontend.yaml",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "deploy/digest.env.example",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/API_CONTRACT.md",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/BACKEND_REQUESTS.md",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/BASELINE.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/CHANGES.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/IMPLEMENTATION_REPORT.md",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/RECON.md",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/RUNBOOK.md",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/screenshots/00-reference.png",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/screenshots/01-login.png",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/screenshots/02-digest.png",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/screenshots/03-chat.png",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/frontend/screenshots/04-summary.png",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "docs/reference/MERGED_STACK_CHECK_2026-10-24.md",
+      "present_at_start": true
+    },
+    {
+      "status": "??",
+      "path": "docs/reference/ML_AGENT_HANDOFF_VLAD_2026-10-23.md",
+      "present_at_start": true
+    },
+    {
+      "status": "??",
+      "path": "docs/verification-2026-10-24-merged-local.md",
+      "present_at_start": true
+    },
+    {
+      "status": "??",
+      "path": "docs/verification-2026-10-24-windows.md",
+      "present_at_start": true
+    },
+    {
+      "status": "??",
+      "path": "docs/windows-local-run.md",
+      "present_at_start": true
+    },
+    {
+      "status": "??",
+      "path": "frontend/.env.example",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/.gitignore",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/Dockerfile",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/Dockerfile.dockerignore",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/README.md",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/eslint.config.mjs",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/index.html",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/nginx.conf",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/package-lock.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/package.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/playwright.config.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/scripts/capture-reference.mjs",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/scripts/prepare-fixtures.py",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/App.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/Session.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/client.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/http/adapter.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/http/routes.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/index.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/log.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/adapter.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/README.md",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/auth.login.response.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/chat.messages.archive.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/chat.messages.today.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/chat.post.card.request.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/chat.post.card.response.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/chat.post.question.answered.response.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/chat.post.question.free-text.request.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/chat.post.question.insufficient.response.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/chat.post.question.request.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/companies.issues.U_57706.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/error.chat-read-only.403.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/issue.archive.U_57706.2026-10-23.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/issue.failed.U_57706.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/issue.no_candidates.U_57706.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/issue.no_supported_cards.U_57706.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/issue.ready.U_57706.4of5.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/issue.ready.U_8318.CFO.2of5.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/issue.retrieval_only.U_57706.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/issue.retry.response.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/issue.running.U_57706.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/job.answered.response.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/job.insufficient.response.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/me.multi-company.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/me.single-company.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/news-state.patch.request.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/news-state.patch.response.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/promo-event.request.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/promo-event.response.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/promos.chat_sidebar.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/mock/fixtures/promos.feed.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/api/types.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/components/Analysis.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/components/DevPanel.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/components/Icon.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/components/NewsCard.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/components/Shared.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/components/Shell.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/config.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/hooks.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/lib/format.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/main.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/pages/Chat.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/pages/Digest.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/pages/Login.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/pages/Summary.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/styles/app.css",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/styles/reference.css",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tests/e2e/http.spec.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tests/e2e/mock.spec.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tests/setup.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tests/unit/contracts.test.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tests/unit/contrast.test.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tests/unit/format.test.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tests/unit/http.test.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tests/unit/midnight.test.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tests/unit/render.test.tsx",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tsconfig.build.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/tsconfig.json",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "frontend/vite.config.ts",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "migrations/versions/0004_digest_integration.py",
+      "present_at_start": false
+    },
+    {
+      "status": "??",
+      "path": "scripts/start_windows.ps1",
+      "present_at_start": true
+    },
+    {
+      "status": "??",
+      "path": "tests/test_digest_integration.py",
+      "present_at_start": false
+    }
+  ],
+  "protected_file_count": 57,
+  "protected_files_changed": []
+}

@@ -1,0 +1,43 @@
+# Additive overlay; no changes to existing Compose files or data volumes.
+services:
+  api:
+    environment:
+      DIGEST_DEMO_ENABLED: ${DIGEST_DEMO_ENABLED:-true}
+      DIGEST_COOKIE_SECURE: ${DIGEST_COOKIE_SECURE:-false}
+      DIGEST_ALLOWED_ORIGINS: '${DIGEST_ALLOWED_ORIGINS:-["http://localhost:8080","http://127.0.0.1:8080"]}'
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_MODE: http
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  digest-worker:
+    profiles: ["digest"]
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.ml
+    # The existing ML image has a CLI ENTRYPOINT; overriding only command is insufficient.
+    entrypoint: ["python", "-m", "app.workers.digest"]
+    command: []
+    env_file:
+      - ${RUNTIME_ENV_FILE:-.env}
+    environment:
+      DATABASE_URL: postgresql+psycopg://alpha_hack:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/alpha_hack
+      ML_MODELS_DIR: data/models
+      ML_CACHE_DIR: data/ml-index
+    volumes:
+      - ./data/models:/app/data/models:ro
+      - ./data/ml-index:/app/data/ml-index
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    init: true
+    restart: unless-stopped

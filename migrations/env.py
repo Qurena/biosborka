@@ -1,5 +1,6 @@
 from alembic import context
 
+import app.db.digest_models  # noqa: F401 -- register additive integration metadata
 from app.db.models import Base
 from app.db.session import get_engine
 

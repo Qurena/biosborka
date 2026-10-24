@@ -1,0 +1,56 @@
+{
+  "chat": {
+    "chat_id": "5060820d-7727-573a-9f25-0aac1242fc3d",
+    "issue_id": "bba032fd-27be-5b02-b6b5-0b9e5001ece8",
+    "created_at": "2026-10-23T09:02:00+03:00",
+    "expires_at": "2026-10-26T09:02:00+03:00",
+    "can_post": false
+  },
+  "messages": [
+    {
+      "message_id": "6ff122a1-e2f0-562a-addb-1d3bfb29494d",
+      "role": "assistant",
+      "kind": "issue",
+      "news_id": null,
+      "intent": null,
+      "text": null,
+      "created_at": "2026-10-23T09:02:00+03:00"
+    },
+    {
+      "message_id": "85b70ec4-a539-5a5a-b511-d09695e81461",
+      "role": "user",
+      "kind": "question",
+      "news_id": "00000000-0000-4000-8000-000000000101",
+      "intent": "todo",
+      "text": "Что проверить или сделать по новости «ФНС напомнила о сроке уплаты НДС за III квартал — 28 октября»?",
+      "created_at": "2026-10-23T10:12:00+03:00"
+    },
+    {
+      "message_id": "dcccb3a1-5597-5233-92b9-d59cdaeec18b",
+      "role": "assistant",
+      "kind": "followup",
+      "news_id": "00000000-0000-4000-8000-000000000101",
+      "intent": null,
+      "text": null,
+      "created_at": "2026-10-23T10:12:00+03:00",
+      "followup": {
+        "schema_version": "ml.followup.v1",
+        "company_id": "U_57706",
+        "recipient_role": "CEO",
+        "ai_generated": true,
+        "bank_position": null,
+        "bank_position_status": "unavailable",
+        "disclaimer": "Аналитика сгенерирована ИИ и не является инвестиционной рекомендацией или позицией Альфа‑Банка.",
+        "status": "answered",
+        "answer": "В первую очередь стоит проверить:\n1. Сальдо ЕНС и сумма первой трети НДС\n2. Дата платежа с запасом в 1–2 дня",
+        "citations": [
+          {
+            "news_id": "00000000-0000-4000-8000-000000000101",
+            "source_quote": "Уплата налога производится равными долями не позднее 28-го числа каждого из трёх месяцев, следующих за истекшим налоговым периодом."
+          }
+        ]
+      }
+    }
+  ],
+  "jobs": []
+}

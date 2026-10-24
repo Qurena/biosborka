@@ -1,0 +1,23 @@
+# This Dockerfile-specific ignore file is applied with repository-root context.
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+.git
+.venv
+.env
+.env.*
+**/.env
+**/.env.*
+.local-context
+exports
+**/*.csv
+**/*.pdf
+**/*.zip
+**/*.pem
+**/*.key
+data
+docs
+tests
+**/__pycache__
+**/*.log

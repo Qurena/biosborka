@@ -1,0 +1,19 @@
+{
+  "issue": {
+    "issue_id": "bca06ff0-b2d3-5281-9c56-b4e234b88341",
+    "company_id": "U_57706",
+    "issue_date": "2026-10-24",
+    "recipient_role": "CEO",
+    "job": {
+      "status": "running",
+      "error": null,
+      "job_id": "e4f8534d-223a-50c2-8db6-b00c0e655593"
+    },
+    "delivery_status": null,
+    "items_count": null,
+    "chat": null
+  },
+  "delivery": null,
+  "news_meta": {},
+  "user_state": {}
+}

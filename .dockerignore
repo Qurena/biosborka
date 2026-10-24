@@ -26,3 +26,9 @@ docs
 **/*.log
 Dockerfile
 docker-compose.yml
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+frontend/.env
+frontend/.env.*
