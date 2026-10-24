@@ -1,3 +1,4 @@
+import { DemoPromo } from "./DemoPromo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Navigate,
@@ -5,6 +6,7 @@ import {
   useNavigate,
   useOutletContext,
   useParams,
+  useLocation,
 } from "react-router-dom";
 import { api } from "../api";
 import type { CompanyAccess } from "../api/types";
@@ -51,11 +53,18 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
     queryFn: ({ signal }) => api.issues(company.company_id, signal),
     retry: false,
   });
+  const location = useLocation();
   const page = location.pathname.endsWith("/summary")
     ? "summary"
-    : params.issueId
-      ? "chat"
-      : "digest";
+    : location.pathname.endsWith("/saved")
+      ? "saved"
+      : location.pathname.endsWith("/sources")
+        ? "sources"
+        : location.pathname.endsWith("/home")
+          ? "home"
+          : params.issueId
+            ? "chat"
+            : "digest";
   async function logout() {
     try {
       await api.logout();
@@ -84,7 +93,13 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
               ? "Чат выпуска"
               : page === "summary"
                 ? "Сводка"
-                : "Сегодня"}
+                : page === "saved"
+                  ? "Сохранённое"
+                  : page === "sources"
+                    ? "Источники"
+                    : page === "home"
+                      ? "Главная"
+                      : "Сегодня"}
           </span>
         </nav>
         <span className="sp" />
@@ -111,7 +126,10 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
       <div className="d-body">
         <aside className="d-side">
           <section>
-            <h2 className="side-h">Мои компании</h2>
+            <h2 className="side-h">
+              Мои компании{" "}
+              <span className="company-count">{me.companies.length}</span>
+            </h2>
             <div className="co-list">
               {me.companies.map((co) => (
                 <button
@@ -135,6 +153,15 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
           </section>
           <nav className="snav" aria-label="Разделы">
             <button
+              aria-current={page === "home" ? "page" : undefined}
+              onClick={() =>
+                navigate(`${companyPath(company.company_id)}/home`)
+              }
+            >
+              <Icon name="home" />
+              Главная
+            </button>
+            <button
               aria-current={page === "digest" ? "page" : undefined}
               onClick={() =>
                 navigate(`${companyPath(company.company_id)}/digest`)
@@ -151,6 +178,24 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
             >
               <Icon name="history" />
               Сводка за 3 дня
+            </button>
+            <button
+              aria-current={page === "saved" ? "page" : undefined}
+              onClick={() =>
+                navigate(`${companyPath(company.company_id)}/saved`)
+              }
+            >
+              <Icon name="bookmark" />
+              Сохранённое
+            </button>
+            <button
+              aria-current={page === "sources" ? "page" : undefined}
+              onClick={() =>
+                navigate(`${companyPath(company.company_id)}/sources`)
+              }
+            >
+              <Icon name="bell" />
+              Источники и подписки
             </button>
           </nav>
           <section>
@@ -182,6 +227,14 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
               )}
             </nav>
           </section>
+          <DemoPromo placement="left" />
+          <details className="reading-guide">
+            <summary>Как устроен разбор</summary>
+            <p>
+              Факт, материал банка и вывод ИИ разделены. Риски и возможности —
+              гипотезы, которые стоит проверить.
+            </p>
+          </details>
           <p className="side-foot">
             Один выпуск — один чат.
             <br />
@@ -191,43 +244,6 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
           </p>
         </aside>
         <Outlet context={company} />
-        <aside className="d-info">
-          <section className="panel">
-            <h3>
-              <Icon name="spark" />
-              Новости через призму бизнеса
-            </h3>
-            <p>До пяти новостей, отобранных для компании и вашей роли.</p>
-            <div className="legend">
-              <div>
-                <b className="ai">ИИ</b>Интерпретация, а не факт из источника
-              </div>
-              <div>
-                <Icon name="external" size={16} />
-                Первоисточник доступен по ссылке
-              </div>
-            </div>
-          </section>
-          <section className="panel">
-            <h3>Как читать дайджест</h3>
-            <ol className="rules">
-              <li>Посмотрите, почему новость касается компании.</li>
-              <li>Откройте разбор и проверьте цитату.</li>
-              <li>Уточните детали в чате сегодняшнего выпуска.</li>
-            </ol>
-          </section>
-          <section className="panel">
-            <h3>Позиция банка недоступна</h3>
-            <p>
-              Материалы банка пока не подключены. Аналитика ИИ не выражает
-              мнение Альфа-Банка.
-            </p>
-          </section>
-          <p className="note">
-            Состав выпуска фиксируется при первом запросе. Новые новости попадут
-            в следующий выпуск.
-          </p>
-        </aside>
       </div>
     </div>
   );

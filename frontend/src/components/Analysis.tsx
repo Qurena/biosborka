@@ -1,6 +1,8 @@
 import type { DeliveryItem, MlFollowupV1 } from "../api/types";
 import { dayLabel } from "../lib/format";
-import { BankPosition, SourceLink } from "./Shared";
+import { SourceLink } from "./Shared";
+import { BankContext } from "./BankContext";
+import { ManagerAction } from "./ManagerAction";
 
 export function Analysis({
   item,
@@ -18,18 +20,26 @@ export function Analysis({
         {item.source} · {dayLabel(item.published_at)} · ранг {item.rank}
       </p>
       <div className="blk">
-        <span className="lbl">Что сказано в источнике</span>
+        <span className="lbl">
+          <span className="content-label fact-label">ФАКТ ИЗ ИСТОЧНИКА</span>{" "}
+          Что сказано в публикации
+        </span>
         <blockquote className="plain-text">{analysis.source_quote}</blockquote>
         <div className="cite">
           <SourceLink url={item.url} />
         </div>
       </div>
-      <div className="blk">
+      <BankContext />
+      <div className="blk ai-conclusion">
         <span className="lbl">
-          Почему это касается компании <b className="ai">ИИ</b>
+          <span className="content-label ai-label">ВЫВОД ИИ</span> Почему это
+          касается компании
         </span>
         <p className="plain-text">{analysis.why_relevant}</p>
       </div>
+      <p className="scenario-caption">
+        Возможные последствия · гипотезы ИИ, требуют проверки
+      </p>
       <div className="rog">
         {(
           [
@@ -37,24 +47,26 @@ export function Analysis({
             ["Возможности", analysis.opportunities],
             ["Что проверить", analysis.checks],
           ] as const
-        ).map(([title, values]) => (
-          <div key={title}>
-            <span className="lbl">{title}</span>
-            {values.length ? (
-              <ul>
-                {values.map((value, i) => (
-                  <li className="plain-text" key={i}>
-                    {value}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="none">Не указаны</p>
-            )}
-          </div>
-        ))}
+        )
+          .filter(([, values]) => values.length > 0)
+          .map(([title, values]) => (
+            <div key={title}>
+              <span className="lbl">{title}</span>
+              {values.length ? (
+                <ul>
+                  {values.map((value, i) => (
+                    <li className="plain-text" key={i}>
+                      {value}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="none">Не указаны</p>
+              )}
+            </div>
+          ))}
       </div>
-      <BankPosition />
+      <ManagerAction title={item.title} />
       <p className="disc">{disclaimer}</p>
     </section>
   );
@@ -72,7 +84,7 @@ export function Followup({
       {followup.status === "insufficient_context" && (
         <span className="insuff">Недостаточно данных в выпуске</span>
       )}
-      <p className="plain-text">{followup.answer}</p>
+      <p className="plain-text ai-followup-answer">{followup.answer}</p>
       {followup.citations.map((citation, i) => {
         const item = items.find((news) => news.news_id === citation.news_id);
         return (
@@ -88,7 +100,10 @@ export function Followup({
           </div>
         );
       })}
-      <BankPosition />
+      <details className="followup-bank">
+        <summary>Материалы банка к этому разбору</summary>
+        <BankContext />
+      </details>
       <p className="disc">{followup.disclaimer}</p>
     </>
   );

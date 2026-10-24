@@ -1,3 +1,6 @@
+import { AlfaMark } from "../components/AlfaMark";
+import { NewsTools } from "../components/NewsTools";
+import { DemoPromo } from "../components/DemoPromo";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -246,272 +249,308 @@ function ChatContent({ issueId, chatId }: { issueId: string; chatId: string }) {
     );
   return (
     <main className="d-main is-chat">
-      <div className="d-col">
-        <button
-          className="btn btn-ghost back-link"
-          onClick={() => navigate(`${companyPath(company.company_id)}/digest`)}
-        >
-          <Icon name="back" size={18} />К дайджесту
-        </button>
-        <header
-          className={`chat-banner ${data && !data.chat.can_post ? "arch" : ""}`}
-        >
-          <Icon name={writable ? "chat" : "lock"} />
-          <div>
-            <b>Выпуск от {dayLabel(issue.issue.issue_date)}</b>
-            <p>
-              {writable
-                ? "Обсуждайте новости этого выпуска. Ответы опираются на сохранённый контекст."
-                : "Архив: доступен только для чтения."}
-            </p>
-          </div>
-          {data && (
-            <span className="ttl">
-              Ещё {remainingHours(data.chat.expires_at, me.server_time)} ч
-            </span>
-          )}
-        </header>
-        {query.isPending ? (
-          <Loading />
-        ) : query.error ? (
-          <ErrorState
-            error={query.error}
-            retry={
-              query.error instanceof Error &&
-              "status" in query.error &&
-              query.error.status === 410
-                ? undefined
-                : () => void query.refetch()
+      <div className="d-col chat-layout">
+        <div className="chat-fixed-head">
+          <button
+            className="btn btn-ghost back-link"
+            onClick={() =>
+              navigate(`${companyPath(company.company_id)}/digest`)
             }
-          />
-        ) : (
-          data && (
-            <>
-              <div className="daysep">
-                {dayLabel(issue.issue.issue_date)} · {company.short_name}
-              </div>
-              <div
-                className="msgs"
-                role="log"
-                aria-label="Сообщения чата"
-                aria-live="polite"
-              >
-                {data.messages.map((message) => {
-                  const item = items.find(
-                    (i) => i.news_id === message.news_id && i.analysis,
-                  );
-                  return (
-                    <article
-                      key={message.message_id}
-                      id={
-                        item && ["issue", "card"].includes(message.kind)
-                          ? `analysis-${item.news_id}`
-                          : undefined
-                      }
-                      className={`msg ${message.role === "user" ? "msg-u" : ""} ${selected === item?.news_id ? "hl" : ""}`}
-                    >
-                      <span
-                        className={`av ${message.role === "user" ? "user-av" : ""}`}
-                        aria-hidden="true"
+          >
+            <Icon name="back" size={18} />К дайджесту
+          </button>
+          <header
+            className={`chat-banner ${data && !data.chat.can_post ? "arch" : ""}`}
+          >
+            <Icon name={writable ? "chat" : "lock"} />
+            <div>
+              <b>Выпуск от {dayLabel(issue.issue.issue_date)}</b>
+              <p>
+                {writable
+                  ? "Обсуждайте новости этого выпуска. Ответы опираются на сохранённый контекст."
+                  : "Архив: доступен только для чтения."}
+              </p>
+            </div>
+            {data && (
+              <span className="ttl">
+                Ещё {remainingHours(data.chat.expires_at, me.server_time)} ч
+              </span>
+            )}
+          </header>
+        </div>
+        <div className="chat-scroll">
+          {query.isPending ? (
+            <Loading />
+          ) : query.error ? (
+            <ErrorState
+              error={query.error}
+              retry={
+                query.error instanceof Error &&
+                "status" in query.error &&
+                query.error.status === 410
+                  ? undefined
+                  : () => void query.refetch()
+              }
+            />
+          ) : (
+            data && (
+              <>
+                <div className="daysep">
+                  {dayLabel(issue.issue.issue_date)} · {company.short_name}
+                </div>
+                <div
+                  className="msgs"
+                  role="log"
+                  aria-label="Сообщения чата"
+                  aria-live="polite"
+                >
+                  {data.messages.map((message) => {
+                    const item = items.find(
+                      (i) => i.news_id === message.news_id && i.analysis,
+                    );
+                    return (
+                      <article
+                        key={message.message_id}
+                        id={
+                          item && ["issue", "card"].includes(message.kind)
+                            ? `analysis-${item.news_id}`
+                            : undefined
+                        }
+                        className={`msg ${message.role === "user" ? "msg-u" : ""} ${selected === item?.news_id ? "hl" : ""}`}
                       >
-                        {message.role === "user" ? me.user.initials : "А"}
+                        <span
+                          className={`av ${message.role === "user" ? "user-av" : ""}`}
+                          aria-hidden="true"
+                        >
+                          {message.role === "user" ? (
+                            me.user.initials
+                          ) : (
+                            <AlfaMark />
+                          )}
+                        </span>
+                        <div className="bubble">
+                          <div className="who">
+                            {message.role === "user"
+                              ? "Вы"
+                              : "Бизнес-ассистент"}
+                            <time dateTime={message.created_at}>
+                              {clockTime(message.created_at)}
+                            </time>
+                          </div>
+                          {message.kind === "issue" && (
+                            <>
+                              <p>
+                                <b>Ваш выпуск готов.</b> Для{" "}
+                                {items.filter((i) => i.analysis).length} из{" "}
+                                {items.length} новостей подготовлен разбор.
+                              </p>
+                              <ol className="dl">
+                                {items.map((news) => (
+                                  <li key={news.news_id}>
+                                    {news.analysis ? (
+                                      <button
+                                        className="dl-item"
+                                        onClick={() =>
+                                          setParams({ news: news.news_id })
+                                        }
+                                      >
+                                        <span className="n">{news.rank}</span>
+                                        {news.title}
+                                      </button>
+                                    ) : (
+                                      <div className="dl-item">
+                                        <span className="n">{news.rank}</span>
+                                        {news.title}
+                                        <span className="sc">Без разбора</span>
+                                      </div>
+                                    )}
+                                  </li>
+                                ))}
+                              </ol>
+                            </>
+                          )}
+                          {["issue", "card"].includes(message.kind) && item && (
+                            <>
+                              <Analysis
+                                item={item}
+                                disclaimer={issue.delivery!.disclaimer}
+                              />
+                              <NewsTools
+                                company={company}
+                                item={item}
+                                meta={issue.news_meta[item.news_id]}
+                              />
+                            </>
+                          )}
+                          {message.kind === "question" && (
+                            <>
+                              {item && (
+                                <p className="note">По новости: {item.title}</p>
+                              )}
+                              <p className="plain-text">{message.text}</p>
+                              {data.jobs
+                                .filter(
+                                  (job) =>
+                                    job.status === "failed" &&
+                                    job.job_id === message.job_id,
+                                )
+                                .map((job) => (
+                                  <FailedReply
+                                    key={job.job_id}
+                                    job={job}
+                                    canRetry={writable}
+                                    busy={retry.isPending || busy}
+                                    onRetry={(id) => retry.mutate(id)}
+                                  />
+                                ))}
+                            </>
+                          )}
+                          {message.kind === "followup" && message.followup && (
+                            <Followup
+                              followup={message.followup}
+                              items={items}
+                            />
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                  {showReadOnlyPreview && (
+                    <article
+                      className="msg"
+                      id={`analysis-${selectedItem.news_id}`}
+                    >
+                      <span className="av" aria-hidden="true">
+                        <AlfaMark />
                       </span>
                       <div className="bubble">
-                        <div className="who">
-                          {message.role === "user" ? "Вы" : "Бизнес-ассистент"}
-                          <time dateTime={message.created_at}>
-                            {clockTime(message.created_at)}
-                          </time>
-                        </div>
-                        {message.kind === "issue" && (
-                          <>
-                            <p>
-                              <b>Ваш выпуск готов.</b> Для{" "}
-                              {items.filter((i) => i.analysis).length} из{" "}
-                              {items.length} новостей подготовлен разбор.
-                            </p>
-                            <ol className="dl">
-                              {items.map((news) => (
-                                <li key={news.news_id}>
-                                  {news.analysis ? (
-                                    <button
-                                      className="dl-item"
-                                      onClick={() =>
-                                        setParams({ news: news.news_id })
-                                      }
-                                    >
-                                      <span className="n">{news.rank}</span>
-                                      {news.title}
-                                    </button>
-                                  ) : (
-                                    <div className="dl-item">
-                                      <span className="n">{news.rank}</span>
-                                      {news.title}
-                                      <span className="sc">Без разбора</span>
-                                    </div>
-                                  )}
-                                </li>
-                              ))}
-                            </ol>
-                          </>
-                        )}
-                        {["issue", "card"].includes(message.kind) && item && (
-                          <Analysis
-                            item={item}
-                            disclaimer={issue.delivery!.disclaimer}
-                          />
-                        )}
-                        {message.kind === "question" && (
-                          <>
-                            {item && (
-                              <p className="note">По новости: {item.title}</p>
-                            )}
-                            <p className="plain-text">{message.text}</p>
-                            {data.jobs
-                              .filter(
-                                (job) =>
-                                  job.status === "failed" &&
-                                  job.job_id === message.job_id,
-                              )
-                              .map((job) => (
-                                <FailedReply
-                                  key={job.job_id}
-                                  job={job}
-                                  canRetry={writable}
-                                  busy={retry.isPending || busy}
-                                  onRetry={(id) => retry.mutate(id)}
-                                />
-                              ))}
-                          </>
-                        )}
-                        {message.kind === "followup" && message.followup && (
-                          <Followup followup={message.followup} items={items} />
-                        )}
+                        <p className="note">
+                          Разбор из сохранённого выпуска · просмотр архива
+                        </p>
+                        <Analysis
+                          item={selectedItem}
+                          disclaimer={issue.delivery!.disclaimer}
+                        />
+                        <NewsTools
+                          company={company}
+                          item={selectedItem}
+                          meta={issue.news_meta[selectedItem.news_id]}
+                        />
                       </div>
                     </article>
-                  );
-                })}
-                {showReadOnlyPreview && (
-                  <article
-                    className="msg"
-                    id={`analysis-${selectedItem.news_id}`}
-                  >
-                    <span className="av" aria-hidden="true">
-                      А
-                    </span>
-                    <div className="bubble">
-                      <p className="note">
-                        Разбор из сохранённого выпуска · просмотр архива
-                      </p>
-                      <Analysis
-                        item={selectedItem}
-                        disclaimer={issue.delivery!.disclaimer}
-                      />
-                    </div>
-                  </article>
-                )}
-                {activeJobs.map((job) => (
-                  <JobWatcher
-                    key={job.job_id}
-                    scope={memoScope.current}
-                    chatId={chatId}
-                    job={job}
-                  />
-                ))}
-                {busy && (
-                  <div className="msg">
-                    <span className="av" aria-hidden="true">
-                      А
-                    </span>
-                    <div className="bubble" role="status">
-                      <div className="typing" aria-hidden="true">
-                        <span />
-                        <span />
-                        <span />
-                      </div>
-                      <p className="note">
-                        Готовим ответ по сохранённому выпуску…
-                      </p>
-                    </div>
-                  </div>
-                )}
-                {data.jobs
-                  .filter(
-                    (job) =>
-                      job.status === "failed" &&
-                      !data.messages.some(
-                        (message) => message.job_id === job.job_id,
-                      ),
-                  )
-                  .map((job) => (
-                    <FailedReply
+                  )}
+                  {activeJobs.map((job) => (
+                    <JobWatcher
                       key={job.job_id}
+                      scope={memoScope.current}
+                      chatId={chatId}
                       job={job}
-                      canRetry={writable}
-                      busy={retry.isPending || busy}
-                      onRetry={(id) => retry.mutate(id)}
                     />
                   ))}
-                <div ref={end} />
-              </div>
-              <div className="qwrap">
-                <p className="qhint">
-                  {selectedItem
-                    ? `Уточнить по новости № ${selectedItem.rank}`
-                    : "Уточнить по выпуску"}
-                </p>
-                <div className="qchips">
-                  {(
-                    [
-                      ["Почему это важно?", "why"],
-                      ["Что проверить?", "todo"],
-                      ["На чём основан вывод?", "source"],
-                    ] as const
-                  ).map(([label, intent]) => (
-                    <button
-                      className="qchip"
-                      key={intent}
-                      disabled={!writable || busy}
-                      onClick={() => ask(label, intent)}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                  {busy && (
+                    <div className="msg">
+                      <span className="av" aria-hidden="true">
+                        <AlfaMark />
+                      </span>
+                      <div className="bubble" role="status">
+                        <div className="typing" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                        </div>
+                        <p className="note">
+                          Готовим ответ по сохранённому выпуску…
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  {data.jobs
+                    .filter(
+                      (job) =>
+                        job.status === "failed" &&
+                        !data.messages.some(
+                          (message) => message.job_id === job.job_id,
+                        ),
+                    )
+                    .map((job) => (
+                      <FailedReply
+                        key={job.job_id}
+                        job={job}
+                        canRetry={writable}
+                        busy={retry.isPending || busy}
+                        onRetry={(id) => retry.mutate(id)}
+                      />
+                    ))}
+                  <div ref={end} />
                 </div>
-              </div>
-              <form
-                className="composer"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  ask(text);
-                }}
+                <div className="inline-promos chat-promos">
+                  <DemoPromo placement="right" />
+                  <DemoPromo placement="chat" />
+                </div>
+                <div className="qwrap">
+                  <p className="qhint">
+                    {selectedItem
+                      ? `Уточнить по новости № ${selectedItem.rank}`
+                      : "Уточнить по выпуску"}
+                  </p>
+                  <div className="qchips">
+                    {(
+                      [
+                        ["Почему это важно?", "why"],
+                        ["Что проверить?", "todo"],
+                        ["На чём основан вывод?", "source"],
+                      ] as const
+                    ).map(([label, intent]) => (
+                      <button
+                        className="qchip"
+                        key={intent}
+                        disabled={!writable || busy}
+                        onClick={() => ask(label, intent)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )
+          )}
+        </div>
+        {data && !query.error && (
+          <div className="chat-compose">
+            {" "}
+            <form
+              className="composer"
+              onSubmit={(e) => {
+                e.preventDefault();
+                ask(text);
+              }}
+            >
+              <label className="sr-only" htmlFor="question">
+                Ваш вопрос по выпуску
+              </label>
+              <input
+                id="question"
+                maxLength={4000}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                disabled={!writable || busy}
+                placeholder={
+                  writable
+                    ? "Задайте вопрос по выпуску…"
+                    : "Архив — только чтение"
+                }
+              />
+              <button
+                className="send"
+                type="submit"
+                aria-label="Отправить вопрос"
+                disabled={!writable || busy || !text.trim()}
               >
-                <label className="sr-only" htmlFor="question">
-                  Ваш вопрос по выпуску
-                </label>
-                <input
-                  id="question"
-                  maxLength={4000}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  disabled={!writable || busy}
-                  placeholder={
-                    writable
-                      ? "Задайте вопрос по выпуску…"
-                      : "Архив — только чтение"
-                  }
-                />
-                <button
-                  className="send"
-                  type="submit"
-                  aria-label="Отправить вопрос"
-                  disabled={!writable || busy || !text.trim()}
-                >
-                  <Icon name="send" />
-                </button>
-              </form>
-            </>
-          )
+                <Icon name="send" />
+              </button>
+            </form>
+          </div>
         )}
       </div>
     </main>

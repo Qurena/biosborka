@@ -5,6 +5,7 @@ import { useScope } from "../hooks";
 import { dayLabel, summaryNews } from "../lib/format";
 import { chatPath, useCompany } from "../components/Shell";
 import { ErrorState, Loading, SourceLink } from "../components/Shared";
+import { NewsTools } from "../components/NewsTools";
 import { Icon } from "../components/Icon";
 
 export function Summary() {
@@ -132,6 +133,7 @@ export function Summary() {
                     </button>
                   </div>
                 )}
+                <NewsTools company={company} item={item} />
               </article>
             ))}
           </>

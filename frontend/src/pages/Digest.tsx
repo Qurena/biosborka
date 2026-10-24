@@ -7,7 +7,8 @@ import { useSession } from "../Session";
 import { dayLabel, errorText, issueState, partitionNews } from "../lib/format";
 import { chatPath, useCompany } from "../components/Shell";
 import { ErrorState, Loading, useToast } from "../components/Shared";
-import { NewsCard, Sources } from "../components/NewsCard";
+import { NewsCard } from "../components/NewsCard";
+import { DemoPromo } from "../components/DemoPromo";
 import { Icon } from "../components/Icon";
 
 export function Digest() {
@@ -35,8 +36,6 @@ export function Digest() {
   const data = query.data;
   const parts = data ? partitionNews(data) : null;
   const state = data && issueState(data);
-  const analyzedCount =
-    data?.delivery?.items.filter((i) => i.analysis).length || 0;
   const chatId = data?.issue.chat?.chat_id;
   const companyId = company.company_id;
   const userId = me.user.user_id;
@@ -149,16 +148,6 @@ export function Digest() {
               )}
               {state === "ready" && (
                 <>
-                  <div className="feed-counter">
-                    <span className="dot" />
-                    <p>
-                      Для{" "}
-                      <b>
-                        {analyzedCount} из {data.delivery?.items.length || 0}
-                      </b>{" "}
-                      новостей ИИ подготовил разбор
-                    </p>
-                  </div>
                   {[
                     ...parts.analyzed.filter(
                       (item) => data.user_state[item.news_id]?.pinned,
@@ -184,11 +173,25 @@ export function Digest() {
                         primary={item.news_id === parts.primary?.news_id}
                         onOpen={() => open(item.news_id)}
                       />
+                      {index === 1 && (
+                        <div className="inline-promos feed-promos">
+                          <DemoPromo placement="right" />
+                        </div>
+                      )}
                     </Fragment>
                   ))}
                 </>
               )}
-              <Sources items={parts.sources} />
+              {parts.sources.map((item) => (
+                <NewsCard
+                  key={item.news_id}
+                  company={company}
+                  item={item}
+                  meta={data.news_meta[item.news_id]}
+                  state={data.user_state[item.news_id]}
+                  onOpen={() => undefined}
+                />
+              ))}
               {!!parts.hidden.length && (
                 <div className="hidden-note">
                   Скрыто новостей: {parts.hidden.length}
@@ -228,9 +231,7 @@ export function Digest() {
                 </div>
               )}
               {data.delivery?.ai_generated && (
-                <p className="foot-note">
-                  {data.delivery.disclaimer} Позиция Альфа-Банка недоступна.
-                </p>
+                <p className="foot-note">{data.delivery.disclaimer}</p>
               )}
             </>
           )

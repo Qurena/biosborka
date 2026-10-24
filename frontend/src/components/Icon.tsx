@@ -1,4 +1,15 @@
 const paths = {
+  more: "M5 12h.01 M12 12h.01 M19 12h.01",
+  document: "M6 3h8l4 4v14H6z M14 3v5h5 M9 12h6 M9 16h6",
+  home: "M3 11l9-8 9 8 M5 10v11h14V10 M9 21v-7h6v7",
+  bookmark: "M6 3h12v18l-6-4-6 4z",
+  bookmarkFilled: "M6 3h12v18l-6-4-6 4z M9 9l2 2 4-4",
+  bell: "M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 21h4 M12 2v2",
+  thumbUp: "M8 21H3V10h5 M8 19l4 2h6l3-10-1-2h-7l1-5-2-2-4 8z",
+  thumbDown: "M8 3H3v11h5 M8 5l4-2h6l3 10-1 2h-7l1 5-2 2-4-8z",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  eyeOff:
+    "M3 3l18 18 M10.6 5.1A12 12 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.2 4.2 M6.2 6.2A19 19 0 0 0 2 12s3.5 7 10 7a13 13 0 0 0 5.8-1.7 M10 10a2.8 2.8 0 0 0 4 4",
   news: "M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5",
   chat: "M4 4h16v12H9l-5 4z M8 8h8 M8 12h5",
   history: "M4 5h16v15H4z M8 2v6 M16 2v6 M4 10h16",

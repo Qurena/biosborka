@@ -23,6 +23,9 @@ describe("untrusted public strings", () => {
     expect(screen.getByText("<b>Текст</b>")).toBeInTheDocument();
     expect(container.querySelector("script,img")).toBeNull();
     expect(container.querySelector("a")).toBeNull();
-    expect(screen.getByText("Недоступна")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Аналитика Альфа-Банка" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Макет материала")).toBeInTheDocument();
   });
 });

@@ -28,6 +28,9 @@ import { Icon } from "./components/Icon";
 import { Login } from "./pages/Login";
 import { Digest } from "./pages/Digest";
 import { Chat } from "./pages/Chat";
+import { Saved } from "./pages/Saved";
+import { BusinessHome } from "./pages/BusinessHome";
+import { Subscriptions } from "./pages/Subscriptions";
 import { Summary } from "./pages/Summary";
 import { DevPanel } from "./components/DevPanel";
 
@@ -90,7 +93,7 @@ function Home() {
   const query = useMe();
   return query.data ? (
     <Navigate
-      to={`${companyPath(query.data.companies[0].company_id)}/digest`}
+      to={`${companyPath(query.data.companies[0].company_id)}/home`}
       replace
     />
   ) : (
@@ -224,6 +227,9 @@ export function App() {
                 />
                 <Route path="/" element={<Home />} />
                 <Route path="/companies/:companyId" element={<Shell />}>
+                  <Route path="home" element={<BusinessHome />} />
+                  <Route path="saved" element={<Saved />} />
+                  <Route path="sources" element={<Subscriptions />} />
                   <Route path="digest" element={<Digest />} />
                   <Route path="issues/:issueId/chat" element={<Chat />} />
                   <Route path="summary" element={<Summary />} />

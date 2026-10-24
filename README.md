@@ -15,6 +15,10 @@ docker compose -f docker-compose.yml -f compose.frontend.yaml --profile digest u
 контейнерные проверки выполняются в CI. Подбор для U_9250 требует исправления:
 текущий выпуск может завершиться без аналитических карточек и чата.
 
+Для текущей локальной `dasha` на Windows после обновления до `b19a56c`:
+[запуск и подключения](docs/windows-local-run.md),
+[локальная проверка обновления](docs/verification-2026-10-24-merged-local.md).
+
 Ветка `vlad`: [готовые вызовы ML и JSON для интерфейса](docs/ml-integration-ready.md),
 [единый запуск на CPU и через API](docs/unified-pipeline.md).
 Профиль компании → RoSBERTa → Qwen Reranker → разрешённая LLM → карточки;

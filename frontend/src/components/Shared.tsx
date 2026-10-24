@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 import { errorText, safeUrl } from "../lib/format";
+import { AlfaMark } from "./AlfaMark";
 
 export const ToastContext = createContext<
   (message: string, undo?: () => void) => void
@@ -10,9 +11,7 @@ export const useToast = () => useContext(ToastContext);
 export function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
     <div className={`logo ${inverse ? "inv" : ""}`}>
-      <span className="logo-m" aria-hidden="true">
-        А
-      </span>
+      <AlfaMark className="brand-symbol" />
       Альфа-Бизнес
     </div>
   );
@@ -45,9 +44,7 @@ export function BankPosition() {
   return (
     <div className="bank" role="note" aria-label="Позиция Альфа-Банка">
       <div className="bank-h">
-        <span className="logo-m bank-m" aria-hidden="true">
-          А
-        </span>
+        <AlfaMark className="bank-symbol" />
         <b>Позиция Альфа-Банка</b>
         <span className="bank-st">Недоступна</span>
       </div>
