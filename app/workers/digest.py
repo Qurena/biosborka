@@ -29,7 +29,9 @@ class LeaseLost(Exception):
     pass
 
 
-def claim_next(engine):
+def claim_next(engine, *, kind=None):
+    if kind not in {None, "issue", "followup"}:
+        raise ValueError("Unknown digest job kind")
     now = service.utcnow()
     with Session(engine) as db, db.begin():
         expired = db.scalars(
@@ -45,10 +47,11 @@ def claim_next(engine):
                 "retryable": False,
             }
             job.lease_token = job.lease_until = None
+        queued = select(DigestJob).where(DigestJob.status == "queued")
+        if kind is not None:
+            queued = queued.where(DigestJob.kind == kind)
         job = db.scalar(
-            select(DigestJob)
-            .where(DigestJob.status == "queued")
-            .order_by(DigestJob.created_at, DigestJob.id)
+            queued.order_by(DigestJob.created_at, DigestJob.id)
             .with_for_update(skip_locked=True)
             .limit(1)
         )
@@ -101,6 +104,18 @@ def heartbeat(engine, claim, stop):
             return
 
 
+def accepted_question(db, job, issue):
+    question = db.get(DigestMessage, job.question_message_id)
+    if (
+        question is None
+        or question.kind != "question"
+        or question.chat_id != job.chat_id
+        or question.created_at.astimezone(service.MOSCOW).date() != issue.issue_date
+    ):
+        raise service.DigestError("INVALID_QUESTION", 409)
+    return question
+
+
 def load_inputs(engine, claim):
     with Session(engine) as db, db.begin():
         job = db.get(DigestJob, claim.identifier)
@@ -114,10 +129,11 @@ def load_inputs(engine, claim):
             "cutoff": issue.cutoff,
         }
         if claim.kind == "followup":
-            service.get_chat(db, actor, job.chat_id, write=True)
+            # New posts are read-only after midnight, but accepted work can finish until TTL.
+            service.get_chat(db, actor, job.chat_id)
             if issue.private_snapshot is None:
                 raise service.DigestError("CONTEXT_EXPIRED", 410)
-            question = db.get(DigestMessage, job.question_message_id)
+            question = accepted_question(db, job, issue)
             history_rows = db.scalars(
                 select(DigestMessage)
                 .join(DigestJob, DigestMessage.job_id == DigestJob.id)
@@ -133,10 +149,18 @@ def load_inputs(engine, claim):
                 {
                     "role": row.role,
                     "content": row.text if row.kind == "question" else row.followup_json["answer"],
+                    **({"news_id": str(row.news_id)} if row.news_id else {}),
+                    **({"intent": row.intent} if row.intent else {}),
                 }
                 for row in history_rows
             ]
-            result.update(snapshot=issue.private_snapshot, question=question.text, history=history)
+            result.update(
+                snapshot=issue.private_snapshot,
+                question=question.text,
+                history=history,
+                news_id=question.news_id,
+                intent=question.intent,
+            )
         return result
 
 
@@ -148,10 +172,10 @@ def run_issue(engine, company_id, role, cutoff):
     return run_for_company(engine, company_id, role, PipelineSettings(), until=cutoff)
 
 
-def run_followup(snapshot, question, history):
+def run_followup(snapshot, question, history, *, news_id=None, intent=None):
     from app.ml.followup import answer_followup
 
-    return answer_followup(snapshot, question, history)
+    return answer_followup(snapshot, question, history, news_id=news_id, intent=intent)
 
 
 def safe_error(error, stage):
@@ -191,7 +215,7 @@ def publish(engine, claim, result):
         actor = service.actor_for_user(db, initial.owner_user_id)
         # Consistent lock order with HTTP: issue for issue jobs, chat for follow-ups.
         if claim.kind == "followup":
-            chat, issue = service.get_chat(db, actor, initial.chat_id, write=True, lock=True)
+            chat, issue = service.get_chat(db, actor, initial.chat_id, lock=True)
         else:
             issue = service.get_issue(db, actor, initial.issue_id, lock=True)
         job = db.scalar(
@@ -219,15 +243,15 @@ def publish(engine, claim, result):
             chat = service.ensure_chat(db, issue, actor)
             job.chat_id = chat.id if chat else None
         else:
-            # A row-lock wait can cross midnight or TTL even if the initial check passed.
-            service.get_chat(db, actor, job.chat_id, write=True)
+            # Recheck TTL after the lock wait; midnight alone must not discard accepted work.
+            service.get_chat(db, actor, job.chat_id)
             response = FollowupResponse.model_validate(result.model_dump(mode="json"))
             if (
                 response.company_id != issue.company_id
                 or response.recipient_role != issue.recipient_role
             ):
                 raise ValueError("Worker reply belongs to another scope")
-            question = db.get(DigestMessage, job.question_message_id)
+            question = accepted_question(db, job, issue)
             db.add(
                 DigestMessage(
                     chat_id=chat.id,
@@ -246,8 +270,8 @@ def publish(engine, claim, result):
         job.lease_token = job.lease_until = None
 
 
-def process_one(engine, *, issue_runner=None, followup_runner=None, with_heartbeat=True):
-    claim = claim_next(engine)
+def process_one(engine, *, issue_runner=None, followup_runner=None, with_heartbeat=True, kind=None):
+    claim = claim_next(engine, kind=kind)
     if claim is None:
         return False
     stop = threading.Event()
@@ -264,7 +288,11 @@ def process_one(engine, *, issue_runner=None, followup_runner=None, with_heartbe
             )
         else:
             result = (followup_runner or run_followup)(
-                data["snapshot"], data["question"], data["history"]
+                data["snapshot"],
+                data["question"],
+                data["history"],
+                news_id=data["news_id"],
+                intent=data["intent"],
             )
         stage = "publication"
         publish(engine, claim, result)
@@ -324,6 +352,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true")
     parser.add_argument("--cleanup-only", action="store_true")
+    parser.add_argument(
+        "--job-kind",
+        choices=["issue", "followup"],
+        help="Serve one queue kind; a follow-up worker avoids waiting behind indexing",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     engine = get_engine()
@@ -331,7 +364,7 @@ def main():
     try:
         while True:
             cleanup_expired(engine)
-            worked = False if args.cleanup_only else process_one(engine)
+            worked = False if args.cleanup_only else process_one(engine, kind=args.job_kind)
             if args.once or args.cleanup_only:
                 return
             if not worked:

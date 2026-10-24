@@ -26,7 +26,7 @@ npm.cmd run dev
 ## HTTP
 
 Нужны API с миграцией 0004 и отдельный worker. Подробная последовательность:
-[RUNBOOK.md](../docs/frontend/RUNBOOK.md). В frontend-терминале:
+[Проверка и запуск интерфейса](../docs/ui-end-to-end-check.md). В frontend-терминале:
 
 ```powershell
 $env:VITE_API_MODE = "http"
@@ -57,5 +57,5 @@ Playwright сам временно запускает frontend на 5175/5176 и
 
 Production: `npm run build`, результат `dist/`; `VITE_*` задаются при сборке.
 Для контейнера подготовлены Dockerfile и nginx SPA fallback. Docker-сборка
-на этом ноутбуке не выполнялась. Известные ограничения зависимостей указаны
-в [IMPLEMENTATION_REPORT.md](../docs/frontend/IMPLEMENTATION_REPORT.md).
+на этом ноутбуке не выполнялась. `npm audit` сообщает о двух moderate advisories
+в цепочке React Router; принудительное обновление зависимостей не выполнялось.

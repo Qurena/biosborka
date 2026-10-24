@@ -432,6 +432,7 @@ def next_sequence(db, chat_id):
 def message_value(message):
     result = {
         "message_id": str(message.id),
+        "job_id": str(message.job_id) if message.job_id else None,
         "role": message.role,
         "kind": message.kind,
         "news_id": str(message.news_id) if message.news_id else None,

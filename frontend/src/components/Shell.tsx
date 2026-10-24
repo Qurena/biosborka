@@ -178,7 +178,7 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
                   </button>
                 ))}
               {!list.data?.issues.some((i) => i.chat) && (
-                <p className="note">Чат появится у готового выпуска.</p>
+                <p className="note">Нет выпусков с доступным чатом.</p>
               )}
             </nav>
           </section>

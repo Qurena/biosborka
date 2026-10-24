@@ -46,6 +46,36 @@ function JobWatcher({
   }, [terminal, query.error, client, scope, chatId]);
   return null;
 }
+
+function FailedReply({
+  job,
+  canRetry,
+  busy,
+  onRetry,
+}: {
+  job: JobRef;
+  canRetry: boolean;
+  busy: boolean;
+  onRetry: (id: string) => void;
+}) {
+  return (
+    <div className="state err" role="alert">
+      <div>
+        <h2>Ответ не получен</h2>
+        <p>{errorText({ code: job.error?.code })}</p>
+        {canRetry && job.error?.retryable && (
+          <button
+            className="btn btn-secondary btn-sm"
+            disabled={busy}
+            onClick={() => onRetry(job.job_id)}
+          >
+            Повторить ответ
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 export function Chat() {
   const company = useCompany();
   const { issueId = "" } = useParams();
@@ -332,7 +362,27 @@ function ChatContent({ issueId, chatId }: { issueId: string; chatId: string }) {
                           />
                         )}
                         {message.kind === "question" && (
-                          <p className="plain-text">{message.text}</p>
+                          <>
+                            {item && (
+                              <p className="note">По новости: {item.title}</p>
+                            )}
+                            <p className="plain-text">{message.text}</p>
+                            {data.jobs
+                              .filter(
+                                (job) =>
+                                  job.status === "failed" &&
+                                  job.job_id === message.job_id,
+                              )
+                              .map((job) => (
+                                <FailedReply
+                                  key={job.job_id}
+                                  job={job}
+                                  canRetry={writable}
+                                  busy={retry.isPending || busy}
+                                  onRetry={(id) => retry.mutate(id)}
+                                />
+                              ))}
+                          </>
                         )}
                         {message.kind === "followup" && message.followup && (
                           <Followup followup={message.followup} items={items} />
@@ -386,23 +436,21 @@ function ChatContent({ issueId, chatId }: { issueId: string; chatId: string }) {
                   </div>
                 )}
                 {data.jobs
-                  .filter((job) => job.status === "failed")
+                  .filter(
+                    (job) =>
+                      job.status === "failed" &&
+                      !data.messages.some(
+                        (message) => message.job_id === job.job_id,
+                      ),
+                  )
                   .map((job) => (
-                    <div key={job.job_id} className="state err" role="alert">
-                      <div>
-                        <h2>Ответ не получен</h2>
-                        <p>{errorText({ code: job.error?.code })}</p>
-                        {writable && job.error?.retryable && (
-                          <button
-                            className="btn btn-secondary btn-sm"
-                            disabled={retry.isPending || busy}
-                            onClick={() => retry.mutate(job.job_id)}
-                          >
-                            Повторить ответ
-                          </button>
-                        )}
-                      </div>
-                    </div>
+                    <FailedReply
+                      key={job.job_id}
+                      job={job}
+                      canRetry={writable}
+                      busy={retry.isPending || busy}
+                      onRetry={(id) => retry.mutate(id)}
+                    />
                   ))}
                 <div ref={end} />
               </div>

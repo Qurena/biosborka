@@ -67,10 +67,12 @@ docker compose -f docker-compose.yml -f compose.frontend.yaml --profile digest c
 Будущий запуск согласованного обновления (изменяет работающий стек):
 
 ```powershell
-docker compose -f docker-compose.yml -f compose.frontend.yaml --profile digest up -d --build migrate api frontend digest-worker
+docker compose -f docker-compose.yml -f compose.frontend.yaml --profile digest up -d --build migrate api frontend digest-worker digest-followup-worker
 ```
 
-Overlay добавляет frontend на http://127.0.0.1:8080 и digest-worker. Оригинальные
+Overlay добавляет frontend на http://127.0.0.1:8080 и два процесса одного worker:
+`digest-worker --job-kind issue` и `digest-followup-worker --job-kind followup`.
+Подготовка поиска не задерживает обработку уточняющих вопросов. Оригинальные
 Compose-файлы не редактируются. API получает только дополнительные `DIGEST_*`.
 Worker переопределяет ENTRYPOINT на `python -m app.workers.digest`, ждёт миграции,
 читает веса `data/models:ro` и использует кэш `data/ml-index`. Его DATABASE_URL

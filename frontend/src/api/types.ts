@@ -127,6 +127,7 @@ export interface IssuesListResponse {
 export type ChipIntent = "why" | "todo" | "source";
 export interface ChatMessage {
   message_id: string;
+  job_id?: string | null;
   role: "user" | "assistant";
   kind: "issue" | "card" | "question" | "followup";
   news_id: string | null;

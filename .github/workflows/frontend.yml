@@ -1,5 +1,7 @@
 name: Digest frontend
 on:
+  push:
+    branches: [vlad, main]
   pull_request:
   workflow_dispatch:
 permissions:

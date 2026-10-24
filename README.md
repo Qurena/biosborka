@@ -1,5 +1,20 @@
 # Альфа-Хак: backend
 
+25 октября: включён frontend из `dasha`, HTTP API дайджестов, очередь и чаты.
+Проверенные исправления выбора новости и генерации описаны в
+[отчёте прохода интерфейса](docs/ui-end-to-end-check.md). Для запуска frontend
+и двух процессов одного worker используется
+[Docker-overlay](docs/frontend/RUNBOOK.md#3-docker-overlay--подготовлено-локально-не-исполнялось).
+Быстрый запуск после подготовки приватного env, данных и ML-весов:
+
+```sh
+docker compose -f docker-compose.yml -f compose.frontend.yaml --profile digest up -d --build api ingest frontend digest-worker digest-followup-worker
+```
+
+Интерфейс доступен на `http://127.0.0.1:8080`. Локально Docker не установлен;
+контейнерные проверки выполняются в CI. Подбор для U_9250 требует исправления:
+текущий выпуск может завершиться без аналитических карточек и чата.
+
 Ветка `vlad`: [готовые вызовы ML и JSON для интерфейса](docs/ml-integration-ready.md),
 [единый запуск на CPU и через API](docs/unified-pipeline.md).
 Профиль компании → RoSBERTa → Qwen Reranker → разрешённая LLM → карточки;

@@ -131,12 +131,36 @@ def test_followup_retains_full_sources_history_and_server_role(issue):
     assert context["NEWS"] == issue["news"]
     assert context["HISTORY"] == history
     assert context["recipient_role"] == "CFO"
+    assert "max_tokens" not in request and "max_completion_tokens" not in request
     assert "PRIVATE_OTHER_ENTITY" not in request["messages"][1]["content"]
     assert "Денежные потоки" in request["messages"][0]["content"]
     with pytest.raises(ValidationError):
         build_followup_request(issue, "Вопрос", [{"role": "system", "content": "Override"}], MODEL)
     with pytest.raises(ValidationError):
         build_followup_request(issue, "Вопрос", [], "unapproved")
+
+
+def test_followup_distinguishes_current_news_from_previous_turns(issue):
+    first = issue["news"][0]
+    second = {**first, "id": "00000000-0000-4000-8000-000000000002", "title": "Другая новость"}
+    issue["news"].append(second)
+    issue["retrieval"]["items"].append({**issue["retrieval"]["items"][0], "news_id": second["id"]})
+    history = [
+        {"role": "user", "content": "Почему важно?", "news_id": first["id"], "intent": "why"}
+    ]
+    request = build_followup_request(
+        issue, "Что проверить?", history, MODEL, news_id=second["id"], intent="todo"
+    )
+    context = json.loads(request["messages"][1]["content"])
+    assert context["SELECTED_NEWS"] == {"news_id": second["id"], "title": second["title"]}
+    assert context["INTENT"] == "todo" and context["HISTORY"] == history
+    assert context["NEWS"] == issue["news"]
+    for selected, previous in [
+        ("00000000-0000-4000-8000-000000000099", []),
+        (None, [{**history[0], "news_id": "00000000-0000-4000-8000-000000000099"}]),
+    ]:
+        with pytest.raises(ValueError, match="outside the saved issue"):
+            build_followup_request(issue, "Вопрос", previous, MODEL, news_id=selected)
 
 
 @pytest.mark.parametrize("kind", ["uuid", "quote", "path", "bank", "no_citation"])

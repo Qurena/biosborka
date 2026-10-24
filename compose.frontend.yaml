@@ -17,14 +17,14 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
-  digest-worker:
+  digest-worker: &digest-worker
     profiles: ["digest"]
     build:
       context: .
       dockerfile: deploy/Dockerfile.ml
     # The existing ML image has a CLI ENTRYPOINT; overriding only command is insufficient.
     entrypoint: ["python", "-m", "app.workers.digest"]
-    command: []
+    command: ["--job-kind", "issue"]
     env_file:
       - ${RUNTIME_ENV_FILE:-.env}
     environment:
@@ -41,3 +41,6 @@ services:
       - host.docker.internal:host-gateway
     init: true
     restart: unless-stopped
+  digest-followup-worker:
+    <<: *digest-worker
+    command: ["--job-kind", "followup"]

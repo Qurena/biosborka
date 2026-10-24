@@ -2,7 +2,7 @@ name: Backend, parser and ML integration
 
 on:
   push:
-    branches: [vlad]
+    branches: [vlad, main]
   pull_request:
   workflow_dispatch:
 

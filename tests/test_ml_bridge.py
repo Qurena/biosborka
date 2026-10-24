@@ -14,6 +14,7 @@ from app.ml.generation import (
     ModelOutputError,
     apply_review,
     build_request,
+    build_review_request,
     complete_json,
     generate,
     generation_input,
@@ -228,6 +229,39 @@ def test_local_context_overflow_prevents_completion_without_truncation():
         with pytest.raises(ValueError, match="15 tokens"):
             complete_json(client, "http://model.test/v1", request, context_tokens=14)
     assert paths == ["/apply-template", "/tokenize"]
+
+
+def test_generation_and_review_leave_output_budget_to_provider():
+    profile, retrieval, news, draft = generation_fixture()
+    request = build_request(profile, retrieval, news, "qwen/qwen3.6-35b-a3b")
+    review = build_review_request(request, draft)
+    for body in [request, review]:
+        assert "max_tokens" not in body and "max_completion_tokens" not in body
+
+
+def test_local_completion_without_output_limit_still_checks_full_input():
+    paths = []
+
+    def respond(request):
+        paths.append(request.url.path)
+        if request.url.path == "/apply-template":
+            return httpx.Response(200, json={"prompt": "full input"})
+        if request.url.path == "/tokenize":
+            return httpx.Response(200, json={"tokens": list(range(10))})
+        assert "max_tokens" not in json.loads(request.content)
+        return httpx.Response(
+            200, json={"choices": [{"finish_reason": "stop", "message": {"content": "{}"}}]}
+        )
+
+    request = {"messages": [{"role": "user", "content": "full input"}]}
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        assert complete_json(client, "http://model.test/v1", request, context_tokens=11) == (
+            {},
+            None,
+        )
+        with pytest.raises(ValueError, match="10 tokens"):
+            complete_json(client, "http://model.test/v1", request, context_tokens=10)
+    assert paths.count("/v1/chat/completions") == 1
 
 
 def test_review_can_keep_supported_card():

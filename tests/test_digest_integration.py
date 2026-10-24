@@ -150,8 +150,10 @@ def fake_issue(engine, company, role, cutoff):
     return SimpleNamespace(response=public, private_snapshot=snapshot)
 
 
-def fake_followup(snapshot, question, history):
-    source = snapshot["news"][0]
+def fake_followup(snapshot, question, history, *, news_id=None, intent=None):
+    source = next(
+        (row for row in snapshot["news"] if row["id"] == str(news_id)), snapshot["news"][0]
+    )
     return FollowupResponse(
         company_id=snapshot["profile"]["selected_company_id"],
         recipient_role=snapshot["profile"]["recipient_role"],
@@ -256,13 +258,14 @@ def test_cards_async_question_idempotency_and_completed_history(stack):
     assert client.get(f"/api/v1/jobs/{job}").json()["messages"] == []
     calls = []
 
-    def runner(snapshot, value, history):
+    def runner(snapshot, value, history, **focus):
         calls.append((value, history))
-        return fake_followup(snapshot, value, history)
+        return fake_followup(snapshot, value, history, **focus)
 
     worker.process_one(stack.engine, followup_runner=runner, with_heartbeat=False)
     completed = client.get(f"/api/v1/jobs/{job}").json()
     assert completed["status"] == "succeeded" and len(completed["messages"]) == 1
+    assert completed["messages"][0]["job_id"] == job
     assert calls == [("Что проверить?", [])]
     assert question(client, chat, key="second", value="Следующий вопрос").status_code == 202
     worker.process_one(stack.engine, followup_runner=runner, with_heartbeat=False)
@@ -275,7 +278,7 @@ def test_failure_retry_keeps_question_and_does_not_leak_details(stack):
     chat = result["issue"]["chat"]["chat_id"]
     job_id = question(client, chat).json()["job"]["job_id"]
 
-    def fail(*args):
+    def fail(*args, **kwargs):
         raise MLJobError("LLM_UNAVAILABLE", "generation", True) from ValueError(
             "PRIVATE_PROVIDER_KEY"
         )
@@ -291,6 +294,55 @@ def test_failure_retry_keeps_question_and_does_not_leak_details(stack):
         assert retry.status_code == 202
     worker.process_one(stack.engine, followup_runner=fake_followup, with_heartbeat=False)
     assert count(stack.engine, DigestMessage) == 3
+
+
+def test_selected_news_and_intent_reach_worker_and_survive_switching_cards(stack):
+    client, result = ready(stack)
+    chat = result["issue"]["chat"]["chat_id"]
+    first, second = [row["news_id"] for row in result["delivery"]["items"][:2]]
+    calls = []
+
+    def runner(snapshot, value, history, **focus):
+        calls.append((history, focus))
+        return fake_followup(snapshot, value, history, **focus)
+
+    for index, selected in enumerate([first, second]):
+        response = client.post(
+            f"/api/v1/chats/{chat}/messages",
+            json={
+                "kind": "question",
+                "text": "Что проверить?",
+                "news_id": selected,
+                "intent": "todo",
+            },
+            headers={**ORIGIN, "Idempotency-Key": f"selected-{index}"},
+        )
+        assert response.status_code == 202
+        worker.process_one(stack.engine, followup_runner=runner, with_heartbeat=False)
+        completed = client.get(f"/api/v1/jobs/{response.json()['job']['job_id']}").json()
+        assert completed["status"] == "succeeded"
+        assert completed["messages"][0]["news_id"] == selected
+    assert calls[0] == ([], {"news_id": UUID(first), "intent": "todo"})
+    assert calls[1][1] == {"news_id": UUID(second), "intent": "todo"}
+    assert [row["role"] for row in calls[1][0]] == ["user", "assistant"]
+    assert all(row["news_id"] == first and row["intent"] == "todo" for row in calls[1][0])
+
+
+def test_followup_worker_skips_earlier_issue_preparation(stack):
+    client, result = ready(stack)
+    chat = result["issue"]["chat"]["chat_id"]
+    login(stack, 1)  # Same company, CFO: a separate cold issue enters the queue first.
+    cold_issue = prepare(client, key="cold-cfo")["issue"]["job"]["job_id"]
+    login(stack, 0)
+    followup = question(client, chat, key="isolated-followup").json()["job"]["job_id"]
+    assert worker.process_one(
+        stack.engine, kind="followup", followup_runner=fake_followup, with_heartbeat=False
+    )
+    assert client.get(f"/api/v1/jobs/{followup}").json()["status"] == "succeeded"
+    with Session(stack.engine) as db:
+        assert db.get(DigestJob, UUID(cold_issue)).status == "queued"
+    assert worker.claim_next(stack.engine, kind="followup") is None
+    assert worker.claim_next(stack.engine, kind="issue").identifier == UUID(cold_issue)
 
 
 def test_archive_ttl_owner_checks_and_cleanup_tombstones(stack, monkeypatch):
@@ -408,23 +460,46 @@ def test_simultaneous_followups_are_serialized_by_chat(stack):
     assert count(stack.engine, DigestMessage) == 2
 
 
-def test_followup_cannot_publish_after_moscow_midnight(stack, monkeypatch):
+@pytest.mark.parametrize("start_in_archive", [False, True])
+def test_accepted_followup_finishes_after_midnight_but_new_posts_stay_read_only(
+    stack, monkeypatch, start_in_archive
+):
     _, result = ready(stack)
     current = [NOW + timedelta(hours=11, minutes=59, seconds=55)]
     monkeypatch.setattr(service, "utcnow", lambda: current[0])
     client = login(stack)
     chat = result["issue"]["chat"]["chat_id"]
     job = question(client, chat).json()["job"]["job_id"]
-
-    def reply(snapshot, value, history):
+    if start_in_archive:
         current[0] += timedelta(seconds=10)
-        return fake_followup(snapshot, value, history)
+
+    def reply(snapshot, value, history, **focus):
+        current[0] += timedelta(seconds=10)
+        return fake_followup(snapshot, value, history, **focus)
 
     worker.process_one(stack.engine, followup_runner=reply, with_heartbeat=False)
     value = client.get(f"/api/v1/jobs/{job}").json()
-    assert value["status"] == "failed"
-    assert value["error"]["code"] == "CHAT_READ_ONLY"
-    assert value["messages"] == [] and count(stack.engine, DigestMessage) == 2
+    assert value["status"] == "succeeded"
+    assert len(value["messages"]) == 1 and count(stack.engine, DigestMessage) == 3
+    assert question(client, chat, key="new-day").json()["code"] == "CHAT_READ_ONLY"
+
+
+def test_accepted_followup_still_cannot_publish_after_ttl(stack, monkeypatch):
+    client, result = ready(stack)
+    chat = result["issue"]["chat"]["chat_id"]
+    job = question(client, chat).json()["job"]["job_id"]
+    current = [NOW + timedelta(hours=72) - timedelta(seconds=5)]
+    monkeypatch.setattr(service, "utcnow", lambda: current[0])
+
+    def reply(snapshot, value, history, **focus):
+        current[0] += timedelta(seconds=10)
+        return fake_followup(snapshot, value, history, **focus)
+
+    worker.process_one(stack.engine, followup_runner=reply, with_heartbeat=False)
+    with Session(stack.engine) as db:
+        failed = db.get(DigestJob, UUID(job))
+        assert failed.status == "failed" and failed.error_json["code"] == "CHAT_EXPIRED"
+    assert count(stack.engine, DigestMessage) == 2
 
 
 def test_snapshot_cleanup_keeps_context_for_other_live_owner(stack, monkeypatch):
