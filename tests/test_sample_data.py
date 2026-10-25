@@ -131,7 +131,7 @@ def test_sample_imports_and_seeds_demo_users(migrated_connection):
         assert {u.synthetic_company_id for u in users} == {
             "U_90001",
             "U_90003",
-            "U_90004",
+            "U_90005",
             "U_90006",
         }
         assert session.scalar(select(func.count()).select_from(User)) == 5
