@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -174,13 +174,13 @@ def job_ref(job):
     return {"job_id": str(job.id), "status": job.status, "error": job.error_json}
 
 
-def chat_meta(chat, issue, now=None):
+def chat_meta(chat, now=None):
     now = now or utcnow()
     return {
         "chat_id": str(chat.id),
         "created_at": chat.created_at,
         "expires_at": chat.expires_at,
-        "can_post": now < chat.expires_at and issue.issue_date == now.astimezone(MOSCOW).date(),
+        "can_post": now < chat.expires_at,
     }
 
 
@@ -254,7 +254,7 @@ def issue_meta(db, actor, issue):
         "job": job_ref(job),
         "delivery_status": delivery["status"] if delivery else None,
         "items_count": len(delivery["items"]) if delivery else None,
-        "chat": chat_meta(chat, issue) if chat else None,
+        "chat": chat_meta(chat) if chat else None,
     }
 
 
@@ -368,13 +368,21 @@ def prepare_issue(db, actor, company_id, key):
 
 def list_issues(db, actor, company_id):
     check_company(actor, company_id)
-    cutoff = utcnow() - timedelta(hours=72)
+    now = utcnow()
+    cutoff = now - timedelta(hours=72)
+    live_owned_chat = exists(
+        select(DigestChat.id).where(
+            DigestChat.issue_id == DigestIssue.id,
+            DigestChat.owner_user_id == actor.user_id,
+            DigestChat.expires_at > now,
+        )
+    )
     rows = db.scalars(
         select(DigestIssue)
         .where(
             DigestIssue.company_id == company_id,
             DigestIssue.recipient_role == actor.role,
-            DigestIssue.cutoff >= cutoff,
+            (DigestIssue.cutoff >= cutoff) | live_owned_chat,
         )
         .order_by(DigestIssue.issue_date.desc())
     ).all()
@@ -406,7 +414,7 @@ def retry_issue(db, actor, identifier, key):
     return issue
 
 
-def get_chat(db, actor, identifier, *, write=False, lock=False):
+def get_chat(db, actor, identifier, *, lock=False):
     stmt = select(DigestChat).where(
         DigestChat.id == identifier, DigestChat.owner_user_id == actor.user_id
     )
@@ -416,8 +424,6 @@ def get_chat(db, actor, identifier, *, write=False, lock=False):
     issue = get_issue(db, actor, chat.issue_id)
     if chat.expires_at <= utcnow():
         raise DigestError("CHAT_EXPIRED", 410)
-    if write and not chat_meta(chat, issue)["can_post"]:
-        raise DigestError("CHAT_READ_ONLY", 403)
     return chat, issue
 
 
@@ -458,14 +464,14 @@ def chat_response(db, actor, identifier):
         .order_by(DigestJob.created_at)
     ).all()
     return {
-        "chat": {**chat_meta(chat, issue), "issue_id": str(issue.id)},
+        "chat": {**chat_meta(chat), "issue_id": str(issue.id)},
         "messages": [message_value(m) for m in messages],
         "jobs": [job_ref(j) for j in jobs],
     }
 
 
 def post_message(db, actor, identifier, body, key):
-    chat, issue = get_chat(db, actor, identifier, write=True, lock=True)
+    chat, issue = get_chat(db, actor, identifier, lock=True)
     if issue.delivery_json is None or issue.private_snapshot is None:
         raise DigestError("CONTEXT_EXPIRED", 410)
     item = next(
@@ -577,7 +583,7 @@ def retry_followup(db, actor, identifier, key):
     initial = get_job(db, actor, identifier)
     if initial.kind != "followup":
         raise DigestError("USE_ISSUE_RETRY")
-    get_chat(db, actor, initial.chat_id, write=True, lock=True)
+    get_chat(db, actor, initial.chat_id, lock=True)
     idem = idempotency(db, actor, f"retry-followup:{identifier}", key, {})
     job = get_job(db, actor, identifier, lock=True)
     if not idem.resource_id:

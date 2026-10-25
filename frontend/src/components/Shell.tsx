@@ -216,9 +216,11 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
                     <Icon name={issue.chat?.can_post ? "chat" : "lock"} />
                     {dayLabel(issue.issue_date)}
                     {issue.chat?.can_post ? (
-                      <span className="live">Сегодня</span>
+                      <span className="live">
+                        {issue.issue_date === me.today ? "Сегодня" : "Доступен"}
+                      </span>
                     ) : (
-                      <span className="cnt">Архив</span>
+                      <span className="cnt">Срок истёк</span>
                     )}
                   </button>
                 ))}
@@ -238,9 +240,7 @@ function CompanyShell({ company }: { company: CompanyAccess }) {
           <p className="side-foot">
             Один выпуск — один чат.
             <br />
-            История доступна 72 часа.
-            <br />
-            Со следующего дня — только чтение.
+            Читать и писать можно 72 часа с создания чата.
           </p>
         </aside>
         <Outlet context={company} />

@@ -32,6 +32,10 @@ IssueResponse = {issue,delivery,news_meta,user_state}.
 IssueMeta = {issue_id,company_id,issue_date,recipient_role,job,delivery_status,items_count,chat}.
 JobRef = {job_id,status:queued|running|succeeded|failed,error:null|{code,stage,retryable}}.
 ChatMeta = {chat_id,created_at,expires_at,can_post}; ChatResponse.chat также issue_id.
+`can_post` зависит от `expires_at`: читать и отправлять сообщения можно все 72 часа
+с создания чата, независимо от даты выпуска и смены дня. Истёкший чат возвращает 410.
+Список выпусков также сохраняет собственный живой чат, если выпуск был создан раньше
+обычного 72-часового окна подборки.
 ChatMessage = {message_id,role,kind,news_id,intent,text,created_at,followup?}.
 NewsUserState = {pinned,hidden,feedback,updated_at}.
 feedback = Полезно | Не про мой бизнес | Неточный разбор | Уже знал(а) | null.
@@ -42,7 +46,7 @@ ML JSON хранится без изменений: ml.delivery.v1 / ml.followup
 Приватный snapshot, профиль/платежи, промпты и исключения не выдаются через API.
 
 Ошибки новых маршрутов: {code,message?}. 401 нет сессии; 404 чужой ресурс;
-403 CHAT_READ_ONLY для своего архива; 410 CHAT_EXPIRED; 409 конфликт состояния,
+403 запрещённый Origin; 410 CHAT_EXPIRED; 409 конфликт состояния,
 идемпотентности или параллельного вопроса; 422 INVALID_INPUT. Старые detail
 не меняются. Клиент не смешивает http с mock при ошибках.
 503 DATABASE_UNAVAILABLE и 500 INTEGRATION_ERROR также содержат только code,

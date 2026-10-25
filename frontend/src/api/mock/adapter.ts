@@ -115,14 +115,13 @@ function accessibleIssue(id: string) {
     throw new ApiError("NOT_FOUND", 404);
   return issue;
 }
-function chat(id: string, writable = false) {
+function chat(id: string) {
   const value = state.chats[id];
   if (!value) throw new ApiError("NOT_FOUND", 404);
   accessibleIssue(value.chat.issue_id);
   if (Date.parse(value.chat.expires_at) <= Date.parse(me.server_time))
     throw new ApiError("CHAT_EXPIRED", 410);
-  if (writable && !value.chat.can_post)
-    throw new ApiError("CHAT_READ_ONLY", 403);
+  value.chat.can_post = true;
   return value;
 }
 const jobRef = (status: JobRef["status"] = "succeeded"): JobRef => ({
@@ -212,6 +211,9 @@ function populate(companyId: string) {
 }
 function withStates(issue: IssueResponse) {
   const value = copy(issue);
+  if (value.issue.chat)
+    value.issue.chat.can_post =
+      Date.parse(value.issue.chat.expires_at) > Date.parse(me.server_time);
   for (const item of value.delivery?.items || []) {
     const saved =
       state.states[`${actor()}:${value.issue.company_id}:${item.news_id}`];
@@ -247,7 +249,7 @@ function advance() {
     }
     const issue = accessibleIssue(pending.issueId);
     if (pending.chatId) {
-      const value = chat(pending.chatId, true);
+      const value = chat(pending.chatId);
       const question = value.messages.find(
         (m) => m.message_id === pending.questionId,
       )!;
@@ -369,7 +371,7 @@ export function createMockApi(): DigestApi {
           window_hours: 72 as const,
           issues: Object.values(state.issues)
             .filter((i) => i.issue.company_id === id)
-            .map((i) => i.issue)
+            .map((i) => withStates(i).issue)
             .sort((a, b) => b.issue_date.localeCompare(a.issue_date)),
         };
       }, signal),
@@ -406,7 +408,7 @@ export function createMockApi(): DigestApi {
       }, signal),
     post: (id, body: PostMessageRequest, key) =>
       call(() => {
-        const value = chat(id, true);
+        const value = chat(id);
         const issue = accessibleIssue(value.chat.issue_id);
         if (
           body.news_id &&
@@ -493,7 +495,7 @@ export function createMockApi(): DigestApi {
         idempotent(`retry-job:${id}`, key, {}, () => {
           const pending = state.jobs[id];
           if (!pending?.chatId) throw new ApiError("NOT_FOUND", 404);
-          chat(pending.chatId, true);
+          chat(pending.chatId);
           if (!pending.ref.error?.retryable)
             throw new ApiError("RETRY_NOT_ALLOWED", 409);
           pending.ref.status = "queued";

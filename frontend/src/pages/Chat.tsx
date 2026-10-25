@@ -268,7 +268,7 @@ function ChatContent({ issueId, chatId }: { issueId: string; chatId: string }) {
               <p>
                 {writable
                   ? "Обсуждайте новости этого выпуска. Ответы опираются на сохранённый контекст."
-                  : "Архив: доступен только для чтения."}
+                  : "Срок жизни чата истёк."}
               </p>
             </div>
             {data && (
@@ -426,7 +426,7 @@ function ChatContent({ issueId, chatId }: { issueId: string; chatId: string }) {
                       </span>
                       <div className="bubble">
                         <p className="note">
-                          Разбор из сохранённого выпуска · просмотр архива
+                          Разбор из сохранённого выпуска
                         </p>
                         <Analysis
                           item={selectedItem}
@@ -539,7 +539,7 @@ function ChatContent({ issueId, chatId }: { issueId: string; chatId: string }) {
                 placeholder={
                   writable
                     ? "Задайте вопрос по выпуску…"
-                    : "Архив — только чтение"
+                    : "Срок жизни чата истёк"
                 }
               />
               <button

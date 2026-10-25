@@ -145,19 +145,29 @@ test("question, polling, reload recovery, insufficient context and no duplicate 
     page.getByText("Недостаточно данных в выпуске", { exact: true }),
   ).toBeVisible();
 });
-test("archive is readable and all question controls are disabled", async ({
+test("previous-day issue accepts questions and preserves answers after reload", async ({
   page,
 }) => {
   await login(page);
-  await page.getByRole("button", { name: /23 октября.*Архив/ }).click();
+  await page.getByRole("button", { name: /23 октября.*Доступен/ }).click();
   await expect(
-    page.getByText("Архив: доступен только для чтения.", { exact: true }),
+    page.getByText(
+      "Обсуждайте новости этого выпуска. Ответы опираются на сохранённый контекст.",
+      { exact: true },
+    ),
   ).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Ваш вопрос по выпуску" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   for (const button of await page.locator(".qchip").all())
-    await expect(button).toBeDisabled();
+    await expect(button).toBeEnabled();
+  await page
+    .getByRole("textbox", { name: "Ваш вопрос по выпуску" })
+    .fill("Что проверить по вчерашнему выпуску?");
+  await page.getByRole("button", { name: "Отправить вопрос" }).click();
+  await expect(page.locator(".ai-followup-answer")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator(".ai-followup-answer")).toHaveCount(1);
 });
 test("company switch isolates role and data, logout clears previous session", async ({
   page,

@@ -15,7 +15,7 @@
       "chat_id": "5060820d-7727-573a-9f25-0aac1242fc3d",
       "created_at": "2026-10-23T09:02:00+03:00",
       "expires_at": "2026-10-26T09:02:00+03:00",
-      "can_post": false
+      "can_post": true
     }
   },
   "delivery": {

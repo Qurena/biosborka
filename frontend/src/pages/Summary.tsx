@@ -68,7 +68,7 @@ export function Summary() {
                       {issue.chat?.can_post
                         ? "Чат доступен"
                         : issue.chat
-                          ? "Архив · только чтение"
+                          ? "Срок чата истёк"
                           : "Без чата"}
                     </small>
                   </div>

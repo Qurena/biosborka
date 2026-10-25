@@ -104,13 +104,13 @@ def heartbeat(engine, claim, stop):
             return
 
 
-def accepted_question(db, job, issue):
+def accepted_question(db, job):
     question = db.get(DigestMessage, job.question_message_id)
     if (
         question is None
         or question.kind != "question"
         or question.chat_id != job.chat_id
-        or question.created_at.astimezone(service.MOSCOW).date() != issue.issue_date
+        or question.job_id != job.id
     ):
         raise service.DigestError("INVALID_QUESTION", 409)
     return question
@@ -129,11 +129,11 @@ def load_inputs(engine, claim):
             "cutoff": issue.cutoff,
         }
         if claim.kind == "followup":
-            # New posts are read-only after midnight, but accepted work can finish until TTL.
+            # Follow-ups may start and finish on any day while this chat's TTL is live.
             service.get_chat(db, actor, job.chat_id)
             if issue.private_snapshot is None:
                 raise service.DigestError("CONTEXT_EXPIRED", 410)
-            question = accepted_question(db, job, issue)
+            question = accepted_question(db, job)
             history_rows = db.scalars(
                 select(DigestMessage)
                 .join(DigestJob, DigestMessage.job_id == DigestJob.id)
@@ -243,7 +243,7 @@ def publish(engine, claim, result):
             chat = service.ensure_chat(db, issue, actor)
             job.chat_id = chat.id if chat else None
         else:
-            # Recheck TTL after the lock wait; midnight alone must not discard accepted work.
+            # Recheck the chat's exact expiry after waiting for the lock.
             service.get_chat(db, actor, job.chat_id)
             response = FollowupResponse.model_validate(result.model_dump(mode="json"))
             if (
@@ -251,7 +251,7 @@ def publish(engine, claim, result):
                 or response.recipient_role != issue.recipient_role
             ):
                 raise ValueError("Worker reply belongs to another scope")
-            question = accepted_question(db, job, issue)
+            question = accepted_question(db, job)
             db.add(
                 DigestMessage(
                     chat_id=chat.id,

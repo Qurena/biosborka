@@ -352,11 +352,14 @@ def test_archive_ttl_owner_checks_and_cleanup_tombstones(stack, monkeypatch):
     monkeypatch.setattr(service, "utcnow", lambda: NOW + timedelta(hours=13))
     assert client.get(f"/api/v1/chats/{chat_id}/messages").status_code == 401  # session expired
     login(stack)
-    assert client.get(f"/api/v1/chats/{chat_id}/messages").json()["chat"]["can_post"] is False
-    assert question(client, chat_id).json()["code"] == "CHAT_READ_ONLY"
-    monkeypatch.setattr(service, "utcnow", lambda: NOW + timedelta(hours=73))
+    assert client.get(f"/api/v1/chats/{chat_id}/messages").json()["chat"]["can_post"] is True
+    assert question(client, chat_id).status_code == 202
+    worker.process_one(stack.engine, followup_runner=fake_followup, with_heartbeat=False)
+    monkeypatch.setattr(service, "utcnow", lambda: NOW + timedelta(hours=72))
     login(stack)
     assert client.get(f"/api/v1/chats/{chat_id}/messages").status_code == 410
+    assert client.get(f"/api/v1/issues/{issue_id}").json()["issue"]["chat"]["can_post"] is False
+    assert question(client, chat_id, key="expired-post").json()["code"] == "CHAT_EXPIRED"
     worker.cleanup_expired(stack.engine)
     assert count(stack.engine, DigestMessage) == 0 and count(stack.engine, DigestChat) == 1
     assert client.get(f"/api/v1/issues/{issue_id}").json()["issue"]["chat"]["chat_id"] == chat_id
@@ -461,9 +464,7 @@ def test_simultaneous_followups_are_serialized_by_chat(stack):
 
 
 @pytest.mark.parametrize("start_in_archive", [False, True])
-def test_accepted_followup_finishes_after_midnight_but_new_posts_stay_read_only(
-    stack, monkeypatch, start_in_archive
-):
+def test_followup_and_next_question_both_work_after_midnight(stack, monkeypatch, start_in_archive):
     _, result = ready(stack)
     current = [NOW + timedelta(hours=11, minutes=59, seconds=55)]
     monkeypatch.setattr(service, "utcnow", lambda: current[0])
@@ -481,7 +482,52 @@ def test_accepted_followup_finishes_after_midnight_but_new_posts_stay_read_only(
     value = client.get(f"/api/v1/jobs/{job}").json()
     assert value["status"] == "succeeded"
     assert len(value["messages"]) == 1 and count(stack.engine, DigestMessage) == 3
-    assert question(client, chat, key="new-day").json()["code"] == "CHAT_READ_ONLY"
+    assert client.get(f"/api/v1/chats/{chat}/messages").json()["chat"]["can_post"] is True
+    assert question(client, chat, key="new-day").status_code == 202
+    worker.process_one(stack.engine, followup_runner=fake_followup, with_heartbeat=False)
+    assert count(stack.engine, DigestMessage) == 5
+
+
+@pytest.mark.parametrize(
+    "age",
+    [timedelta(hours=24), timedelta(hours=48), timedelta(hours=72) - timedelta(microseconds=1)],
+)
+def test_chat_accepts_new_question_on_every_live_day(stack, monkeypatch, age):
+    _, result = ready(stack)
+    chat = result["issue"]["chat"]["chat_id"]
+    monkeypatch.setattr(service, "utcnow", lambda: NOW + age)
+    client = login(stack)
+    assert client.get(f"/api/v1/chats/{chat}/messages").json()["chat"]["can_post"] is True
+    response = question(client, chat)
+    assert response.status_code == 202
+    worker.process_one(stack.engine, followup_runner=fake_followup, with_heartbeat=False)
+    assert (
+        client.get(f"/api/v1/jobs/{response.json()['job']['job_id']}").json()["status"]
+        == "succeeded"
+    )
+
+
+def test_later_created_chat_remains_listed_until_its_own_expiry(stack, monkeypatch):
+    _, result = ready(stack)
+    issue_id = result["issue"]["issue_id"]
+    monkeypatch.setattr(service, "utcnow", lambda: NOW + timedelta(hours=1))
+    client = login(stack, 3)
+    chat = client.get(f"/api/v1/issues/{issue_id}").json()["issue"]["chat"]["chat_id"]
+    monkeypatch.setattr(service, "utcnow", lambda: NOW + timedelta(hours=72, minutes=30))
+    worker.cleanup_expired(stack.engine)
+    client = login(stack, 3)
+    issues = client.get("/api/v1/companies/U_test/issues").json()["issues"]
+    assert [i["issue_id"] for i in issues] == [issue_id]
+    assert issues[0]["chat"]["can_post"] is True
+    submitted = question(client, chat)
+    assert submitted.status_code == 202
+    worker.process_one(stack.engine, followup_runner=fake_followup, with_heartbeat=False)
+    assert (
+        client.get(f"/api/v1/jobs/{submitted.json()['job']['job_id']}").json()["status"]
+        == "succeeded"
+    )
+    login(stack, 0)
+    assert client.get("/api/v1/companies/U_test/issues").json()["issues"] == []
 
 
 def test_accepted_followup_still_cannot_publish_after_ttl(stack, monkeypatch):

@@ -4,7 +4,7 @@
     "issue_id": "bba032fd-27be-5b02-b6b5-0b9e5001ece8",
     "created_at": "2026-10-23T09:02:00+03:00",
     "expires_at": "2026-10-26T09:02:00+03:00",
-    "can_post": false
+    "can_post": true
   },
   "messages": [
     {
