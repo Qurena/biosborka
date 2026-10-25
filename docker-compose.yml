@@ -1,11 +1,33 @@
-# Локальная разработка и демонстрация: PostgreSQL 17 + pgvector, миграции, API и планировщик
-# парсеров. Пароль берётся из .env (POSTGRES_PASSWORD), см. .env.example и README.
-# Только база:  docker compose up -d postgres
-# Всё целиком:  docker compose up -d --build
+# Весь проект одной командой (раздел «Запуск для жюри» в README и docs/jury-guide.md):
+#   cp .env.example .env     # задайте POSTGRES_PASSWORD и ALFA_LLM_API_KEY
+#   docker compose up -d --build
+# Интерфейс: http://127.0.0.1:8080, API: http://127.0.0.1:8000/docs.
+# Только база: docker compose up -d postgres. Проверка API без ML: docker compose up -d --build api ingest.
 x-app-environment: &app-environment
   # Внутри сети Compose база доступна по имени сервиса и порту 5432 (не 5433 хоста).
   DATABASE_URL: postgresql+psycopg://alpha_hack:${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}@postgres:5432/alpha_hack
   APP_ENV: ${APP_ENV:-development}
+
+x-ml-service: &ml-service
+  # Один образ для воркеров, подготовки весов и разовых запусков конвейера.
+  build:
+    context: .
+    dockerfile: deploy/Dockerfile.ml
+  image: alpha-hack-ml
+  env_file:
+    # Ключ LLM и настройки ML берутся из .env (или из файла RUNTIME_ENV_FILE); файл не обязателен.
+    - path: ${RUNTIME_ENV_FILE:-.env}
+      required: false
+  environment:
+    DATABASE_URL: postgresql+psycopg://alpha_hack:${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}@postgres:5432/alpha_hack
+    ML_MODELS_DIR: data/models
+    ML_CACHE_DIR: data/ml-index
+  volumes:
+    - ./data/models:/app/data/models
+    - ./data/ml-index:/app/data/ml-index
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  init: true
 
 services:
   postgres:
@@ -41,12 +63,35 @@ services:
         condition: service_healthy
     restart: "no"
 
+  seed:
+    # Загрузка компаний, платежей и связей из DATA_DIR (по умолчанию вымышленные ./sample_data)
+    # и создание демо-пользователей. Повторный запуск ничего не дублирует. Для настоящих очищенных
+    # данных: DATA_DIR=/путь/к/03_CLEANED_CSV в .env.
+    build: .
+    image: alpha-hack-app
+    container_name: alpha_hack_seed
+    command:
+      - sh
+      - -c
+      - python -m app.data_import.csv_import --dir /data && python -m app.data_import.demo_users
+    environment: *app-environment
+    volumes:
+      - ${DATA_DIR:-./sample_data}:/data:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
   api:
     build: .
     image: alpha-hack-app
     container_name: alpha_hack_api
     restart: unless-stopped
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      DIGEST_DEMO_ENABLED: ${DIGEST_DEMO_ENABLED:-true}
+      DIGEST_COOKIE_SECURE: ${DIGEST_COOKIE_SECURE:-false}
+      DIGEST_ALLOWED_ORIGINS: '${DIGEST_ALLOWED_ORIGINS:-["http://localhost:${WEB_PORT:-8080}","http://127.0.0.1:${WEB_PORT:-8080}"]}'
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -69,6 +114,118 @@ services:
     environment:
       <<: *app-environment
       INGEST_INTERVAL_MINUTES: ${INGEST_INTERVAL_MINUTES:-360}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_MODE: http
+    image: alpha-hack-frontend
+    container_name: alpha_hack_frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  models:
+    # Подготовка весов (RoSBERTa и реранкер, около 2,6 ГБ): сначала проверка контрольных сумм,
+    # скачивание только если файлов нет или они повреждены. Выполняется один раз и завершается.
+    <<: *ml-service
+    container_name: alpha_hack_models
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-mxbai_base}" ||
+        python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-mxbai_base}" --download
+    environment:
+      DATABASE_URL: postgresql+psycopg://alpha_hack:${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}@postgres:5432/alpha_hack
+      ML_MODELS_DIR: data/models
+      ML_CACHE_DIR: data/ml-index
+      # В образе включён офлайн-режим; для скачивания весов он снимается только здесь.
+      HF_HUB_OFFLINE: "0"
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://huggingface.co}
+    restart: "no"
+
+  digest-worker:
+    # Подготовка выпусков: поиск по профилю компании, реранкер, генерация разбора через LLM API.
+    <<: *ml-service
+    container_name: alpha_hack_digest_worker
+    entrypoint: ["python", "-m", "app.workers.digest"]
+    command: ["--job-kind", "issue"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      models:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  digest-followup-worker:
+    # Ответы на уточняющие вопросы не ждут подготовки выпусков.
+    <<: *ml-service
+    container_name: alpha_hack_digest_followup_worker
+    entrypoint: ["python", "-m", "app.workers.digest"]
+    command: ["--job-kind", "followup"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      models:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  warmup:
+    # Необязательный прогрев: считает и кэширует эмбеддинги всех новостей, чтобы первый выпуск в
+    # интерфейсе не ждал. Запуск: docker compose run --rm warmup (после первого сбора новостей).
+    <<: *ml-service
+    profiles: ["warmup"]
+    entrypoint:
+      - python
+      - -m
+      - app.ml
+    command:
+      - --company-id
+      - ${WARMUP_COMPANY_ID:-U_90001}
+      - --role
+      - CEO
+      - --no-generate
+      - --output
+      - /tmp/warmup.json
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      models:
+        condition: service_completed_successfully
+
+  pipeline:
+    # Ручной запуск ML-конвейера из командной строки (диагностика, сравнение настроек):
+    #   docker compose run --rm pipeline --company-id U_90001 --role CFO --output /tmp/result.json
+    <<: *ml-service
+    profiles: ["ml"]
+    entrypoint: ["python", "-m", "app.ml"]
+    command: ["--help"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      models:
+        condition: service_completed_successfully
+
+  tools:
+    # Разовые команды в образе приложения (импорт данных, демо-пользователи, выгрузка новостей).
+    # Не запускается сам: docker compose run --rm tools <команда>. Каталог данных: DATA_DIR
+    # (по умолчанию вымышленные ./sample_data), внутри контейнера он доступен как /data.
+    build: .
+    image: alpha-hack-app
+    profiles: ["tools"]
+    environment: *app-environment
+    volumes:
+      - ${DATA_DIR:-./sample_data}:/data:ro
+      - ./exports:/exports
     depends_on:
       migrate:
         condition: service_completed_successfully
