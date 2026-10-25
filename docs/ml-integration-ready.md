@@ -11,6 +11,10 @@
 `ML_GENERATION_CANDIDATE_COUNT` и `ML_GENERATION_CANDIDATE_ORDER` задают тот же
 общий pipeline локально и на сервере. [Результаты проверки](broader-pool-and-exploratory-prompt-2026-10-25.md).
 
+После [парного сравнения чата](chat-deepseek-kimi-comparison-2026-10-25.md)
+в env-шаблоне обе стадии используют DeepSeek V4.1 Flash. Контракты и история
+сохранены; отдельная модель чата по-прежнему задаётся `ALFA_LLM_FOLLOWUP_MODEL`.
+
 ## Backend: две функции
 
 Профиль, новости и промпты собирает ML. Backend не нужно писать их повторно.
@@ -24,7 +28,7 @@ from app.ml.settings import PipelineSettings
 
 # DATABASE_URL и ALFA_LLM_* поступают в окружение процесса, а не из браузера.
 engine = create_engine(database_url)
-options = PipelineSettings(generate=True, device="cpu", reranker="reranker06")
+options = PipelineSettings(generate=True, device="cpu")  # Mixedbread/business по умолчанию.
 
 # До вызова: проверить, что пользователь имеет доступ к company_id и выбранной роли.
 try:

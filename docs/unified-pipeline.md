@@ -63,7 +63,7 @@ result = run_pipeline(profile, news, PipelineSettings())
 | `DATABASE_URL` | Уже подготовленная БД backend, psycopg |
 | `ALFA_LLM_BASE_URL` | Основной API, альтернативный API либо localhost |
 | `ALFA_LLM_MODEL` | Модель разбора новостей; в шаблоне DeepSeek V4.1 Flash |
-| `ALFA_LLM_FOLLOWUP_MODEL` | Модель вопросов по выпуску; в шаблоне Kimi K2.6. Если не задана, используется `ALFA_LLM_MODEL` |
+| `ALFA_LLM_FOLLOWUP_MODEL` | Модель вопросов по выпуску; в шаблоне DeepSeek V4.1 Flash. Если не задана, используется `ALFA_LLM_MODEL`; Kimi остаётся доступной альтернативой |
 | `ALFA_LLM_API_KEY` | Ключ среды запуска; жюри подставляет свой |
 | `ALFA_LLM_CONTEXT_TOKENS` | Только для llama.cpp: измеренное окно полного запроса |
 | `ML_DEVICE` | `cpu` для проверки, `cuda` для доступного GPU |
