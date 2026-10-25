@@ -66,6 +66,18 @@ def test_no_secrets_or_keys_in_notices():
     assert "api_key" not in NOTICES.lower()
 
 
-def test_document_states_that_application_has_no_llm_and_data_stay_out_of_git():
-    assert "В приложении не используются" in NOTICES and "LLM" in NOTICES
+def test_document_lists_every_allowed_llm_and_pinned_model_revision():
+    from app.ml.retriever import REPOSITORY, REVISION
+    from app.ml.settings import MODELS
+
+    for model in MODELS:
+        assert f"`{model}`" in NOTICES, model
+    assert REPOSITORY in NOTICES and REVISION in NOTICES
+
+
+def test_document_states_where_the_key_lives_and_that_data_stay_out_of_git():
+    assert (
+        "Ключ API выдан организаторами, в репозитории, образах и браузерном коде его нет" in NOTICES
+    )
     assert "в Git не" in NOTICES
+    assert "mxbai-rerank-base-v2" in NOTICES
