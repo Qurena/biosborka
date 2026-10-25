@@ -159,6 +159,10 @@ services:
     container_name: alpha_hack_digest_worker
     entrypoint: ["python", "-m", "app.workers.digest"]
     command: ["--job-kind", "issue"]
+    volumes: &worker-volumes
+      # Воркеру веса нужны только для чтения; кэш эмбеддингов он дополняет.
+      - ./data/models:/app/data/models:ro
+      - ./data/ml-index:/app/data/ml-index
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -172,6 +176,7 @@ services:
     container_name: alpha_hack_digest_followup_worker
     entrypoint: ["python", "-m", "app.workers.digest"]
     command: ["--job-kind", "followup"]
+    volumes: *worker-volumes
     depends_on:
       migrate:
         condition: service_completed_successfully

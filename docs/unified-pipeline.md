@@ -147,27 +147,27 @@ GPU-кэш не является обещанием попаданий для CP
 ## Контейнер того же кода
 
 `deploy/Dockerfile.ml` собирает CPU-зависимости и тот же пакет. Модели и
-данные исключены из build context. `compose.ml.yaml` — overlay общего `docker-compose.yml`: ML-компонент
-подключается к той же БД после сервиса миграций. Данные, модели и ключи
+данные исключены из build context. Сервисы ML входят в общий `docker-compose.yml` и
+подключаются к той же БД после сервиса миграций. Данные, модели и ключи
 не входят в образ. Frontend и хранилище чатов остаются отдельной работой.
 
 ```powershell
 $env:RUNTIME_ENV_FILE = 'data/deployment/runtime.env'
-docker compose -f docker-compose.yml -f compose.ml.yaml build
-docker compose -f docker-compose.yml -f compose.ml.yaml run --rm pipeline `
+docker compose --profile ml build pipeline
+docker compose --profile ml run --rm pipeline `
   --company-id U_8318 --role CFO --output data/ml-results/fresh-container-result.json
 ```
 
 В контейнерном env имя/адрес БД должно быть достижимо из контейнера.
-Каталоги `data/models` монтируются read-only, кэши и результаты — отдельно.
+Каталог `data/models` воркеры монтируют только для чтения; веса скачивает одноразовый сервис `models`.
 Ключ не в Dockerfile и не в образе. Для проверки API тем же образом:
 
 ```powershell
-docker compose -f docker-compose.yml -f compose.ml.yaml run --rm --entrypoint python pipeline -m app.ml.check_llm
+docker compose --profile ml run --rm --entrypoint python pipeline -m app.ml.check_llm
 ```
 
-В текущем окружении Docker не установлен. Сборка Linux-образа и запуск Compose
-ещё не проверены; нельзя считать их успешными по одному наличию файлов.
+Сборка образов и запуск всего Compose проверены 25 октября на чистом клоне: см.
+[docs/jury-guide.md](jury-guide.md).
 Общий Compose backend уже объединён с ML overlay. Реальная сборка и smoke-запуск
 проверяются workflow `.github/workflows/integration.yml` на Linux runner.
 Зелёный результат конкретного запуска требуется проверить отдельно.
