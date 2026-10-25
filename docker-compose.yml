@@ -141,9 +141,13 @@ services:
     entrypoint:
       - sh
       - -c
-      - >-
-        python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-mxbai_base}" ||
-        python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-mxbai_base}" --download
+      - |
+        if python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-mxbai_base}" > /dev/null 2>&1; then
+          echo "Веса моделей на месте, контрольные суммы совпали."
+        else
+          echo "Весов нет или они повреждены: скачиваю (около 2,6 ГБ, несколько минут)."
+          python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-mxbai_base}" --download
+        fi
     environment:
       DATABASE_URL: postgresql+psycopg://alpha_hack:${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}@postgres:5432/alpha_hack
       ML_MODELS_DIR: data/models
