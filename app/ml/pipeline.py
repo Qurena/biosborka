@@ -23,9 +23,13 @@ def run_pipeline(profile, news, options: PipelineSettings, on_progress=None, con
         options.cache_dir / "embeddings",
         allow_inference=not options.cache_only,
     )
-    retrieval = retrieve(
-        profile, news, encoder, options.cache_dir, candidate_count=options.candidate_count
-    )
+    candidate_count = options.candidate_count
+    if options.generate:
+        candidate_count = min(
+            candidate_count or options.generation_candidate_count,
+            options.generation_candidate_count,
+        )
+    retrieval = retrieve(profile, news, encoder, options.cache_dir, candidate_count=candidate_count)
     encoding_runtime = {**encoder.stats, "weights_loaded": encoder.encoder.model is not None}
     del encoder
     release_memory(options.device)
@@ -43,11 +47,11 @@ def run_pipeline(profile, news, options: PipelineSettings, on_progress=None, con
 
     publish_progress()
     if options.reranker != "none":
-        from app.ml.reranker import QwenScorer, rerank
+        from app.ml.reranker import make_scorer, rerank
         from app.ml.score_cache import CachedScorer
 
         scorer = CachedScorer(
-            QwenScorer(
+            make_scorer(
                 options.models_dir,
                 options.reranker,
                 options.device,
@@ -62,9 +66,18 @@ def run_pipeline(profile, news, options: PipelineSettings, on_progress=None, con
         publish_progress()
     if options.generate:
         from app.ml.generation import generate
+        from app.ml.selection import finalize_selection, generation_pool
 
+        pool = generation_pool(
+            result["retrieval"],
+            options.generation_candidate_count,
+            options.generation_candidate_order,
+        )
         result["digest"] = generate(
-            profile, result["retrieval"], news, review=options.review, context_tokens=context_tokens
+            profile, pool, news, review=options.review, context_tokens=context_tokens
+        )
+        result["retrieval"] = finalize_selection(
+            profile, result["retrieval"], pool, news, result["digest"]
         )
         publish_progress()
     return result

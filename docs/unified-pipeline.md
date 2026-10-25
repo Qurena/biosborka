@@ -23,8 +23,8 @@
 
 Для проверяемого запуска используем CPU embeddings/reranker и генерацию
 через разрешённый API. Локальный llama.cpp — другой адрес того же клиента,
-а не второй pipeline. CPU-ориентированный пример выбирает reranker 0.6B;
-4B остаётся явной настройкой для более тяжёлого запуска.
+а не второй pipeline. CPU-ориентированный пример выбирает Mixedbread base v2;
+Qwen 0.6B/4B остаются явными вариантами для сравнения.
 
 ## Единственная точка выполнения
 
@@ -42,6 +42,11 @@ result = run_pipeline(profile, news, PipelineSettings())
 Существование диагностического JSON не означает, что генерация завершилась.
 
 Генерация использует `LLMSettings`. Политика моделей едина для API и localhost.
+После парного сравнения ответ чата снова генерируется в JSON; обязательным
+является только непустой текст `answer`. Ошибки служебных полей не блокируют
+его публикацию. Точные цитаты сохраняются, некорректные пропускаются; при их
+отсутствии UI показывает источники контекста. HTTP DTO остаётся `ml.followup.v1`.
+Карточки дайджеста сохраняют свой отдельный контракт JSON.
 Ключ представлен `SecretStr`, не включается в результаты и не выводится
 проверкой доступности. Адрес с ключом в URL, query или userinfo отклоняется.
 
@@ -57,16 +62,23 @@ result = run_pipeline(profile, news, PipelineSettings())
 | --- | --- |
 | `DATABASE_URL` | Уже подготовленная БД backend, psycopg |
 | `ALFA_LLM_BASE_URL` | Основной API, альтернативный API либо localhost |
-| `ALFA_LLM_MODEL` | Одна из шести разрешённых генеративных моделей |
+| `ALFA_LLM_MODEL` | Модель разбора новостей; в шаблоне DeepSeek V4.1 Flash |
+| `ALFA_LLM_FOLLOWUP_MODEL` | Модель вопросов по выпуску; в шаблоне Kimi K2.6. Если не задана, используется `ALFA_LLM_MODEL` |
 | `ALFA_LLM_API_KEY` | Ключ среды запуска; жюри подставляет свой |
 | `ALFA_LLM_CONTEXT_TOKENS` | Только для llama.cpp: измеренное окно полного запроса |
 | `ML_DEVICE` | `cpu` для проверки, `cuda` для доступного GPU |
 | `ML_MODELS_DIR`, `ML_CACHE_DIR` | Каталоги моделей и изменяемых кэшей |
-| `ML_RERANKER` | `none`, `reranker06` или `reranker4b` |
-| `ML_RERANKER_QUERY_MODE` | `activity` по умолчанию; `facts` для сравнений |
+| `ML_RERANKER` | `mxbai_base` по умолчанию; `bge_m3`, `reranker06`, `reranker4b`, `none` для сравнений |
+| `ML_RERANKER_QUERY_MODE` | `business` по умолчанию; `activity` и `facts` для сравнений |
 | `ML_GENERATE`, `ML_REVIEW` | Генерация; необязательная модельная самопроверка |
 | `ML_CACHE_ONLY` | Запрет запуска моделей при отсутствии кэша |
 | `ML_CANDIDATE_COUNT` | Только явное ограничение; отсутствует по умолчанию |
+| `ML_GENERATION_CANDIDATE_COUNT` | 30 cosine-кандидатов для генерации; реранкер работает внутри этого пула |
+| `ML_GENERATION_CANDIDATE_ORDER` | `reranker` по умолчанию; `cosine` для сравнения |
+
+Генератор выбирает итоговые пять новостей из более широкого пула. Чат получает
+сохранённую итоговую пятёрку, разбор и историю. Статьи и ответы не обрезаются
+по произвольному числу токенов. [Сравнение 15/30/50 и промптов](broader-pool-and-exploratory-prompt-2026-10-25.md).
 
 Основной Base URL: `https://api.alfahack-gateway26.ru/v1`.
 Альтернатива: `https://changellenge.up.railway.app/v1`.
@@ -105,7 +117,7 @@ LLM без отдельного сравнения качества, време�
    фиксированные ревизии из Hugging Face:
 
 ```powershell
-python -m app.ml.prepare_models --reranker reranker06 --download
+python -m app.ml.prepare_models --reranker mxbai_base --download
 ```
 
 4. Заполнить реальный env и выполнить проверку API. Она делает только

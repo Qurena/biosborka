@@ -30,11 +30,14 @@ def check_endpoint(configuration, client):
         identifiers = {item["id"] for item in response.json()["data"]}
     except (ValueError, KeyError, TypeError):
         return {"status": "unavailable", "reason": "INVALID_MODEL_CATALOG"}
-    present = configuration.model in identifiers
+    required = {configuration.model, configuration.followup_model or configuration.model}
+    present = required <= identifiers
     return {
         "status": "ready" if present else "unavailable",
         "reason": None if present else "MODEL_NOT_AVAILABLE",
         "model": configuration.model,
+        "followup_model": configuration.followup_model or configuration.model,
+        "missing_models": sorted(required - identifiers),
     }
 
 

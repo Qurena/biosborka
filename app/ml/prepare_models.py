@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from app.ml.reranker import QwenScorer
+from app.ml.reranker import RERANKER_KEYS, make_scorer
 from app.ml.retriever import REPOSITORY, REVISION, Encoder
 from app.ml.settings import PipelineSettings
 
@@ -28,7 +28,14 @@ def prepare(directory, repository, revision, expected, download):
             repo_id=repository,
             revision=revision,
             local_dir=directory,
-            allow_patterns=["*.json", "*.safetensors", "*.model", "vocab.txt", "merges.txt"],
+            allow_patterns=[
+                "*.json",
+                "*.safetensors",
+                "*.model",
+                "*.jinja",
+                "vocab.txt",
+                "merges.txt",
+            ],
         )
     verify(directory, expected)
 
@@ -37,9 +44,7 @@ def main():
     defaults = PipelineSettings()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models-dir", type=Path, default=defaults.models_dir)
-    parser.add_argument(
-        "--reranker", choices=["none", "reranker06", "reranker4b"], default="reranker06"
-    )
+    parser.add_argument("--reranker", choices=["none", *RERANKER_KEYS], default=defaults.reranker)
     parser.add_argument("--download", action="store_true")
     args = parser.parse_args()
     encoder = Encoder(args.models_dir / "rosberta")
@@ -51,7 +56,7 @@ def main():
         args.download,
     )
     if args.reranker != "none":
-        scorer = QwenScorer(args.models_dir, args.reranker)
+        scorer = make_scorer(args.models_dir, args.reranker)
         prepare(
             scorer.directory,
             scorer.configuration["repository"],

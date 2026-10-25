@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import PositiveInt, SecretStr, field_validator
+from pydantic import Field, PositiveInt, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MODELS = {
@@ -25,12 +25,13 @@ class LLMSettings(BaseSettings):
     base_url: str = "https://api.alfahack-gateway26.ru/v1"
     api_key: SecretStr | None = None
     model: str = "google/gemma-4-26b-a4b-it"
+    followup_model: str | None = None
     context_tokens: PositiveInt | None = None
 
-    @field_validator("model")
+    @field_validator("model", "followup_model")
     @classmethod
     def require_allowed_model(cls, value):
-        if value not in MODELS:
+        if value is not None and value not in MODELS:
             raise ValueError("Select an approved generative model")
         return value
 
@@ -56,9 +57,11 @@ class PipelineSettings(BaseSettings):
     models_dir: Path = Path("data/models")
     cache_dir: Path = Path("data/ml-index")
     device: Literal["cpu", "cuda"] = "cpu"
-    reranker: Literal["none", "reranker06", "reranker4b"] = "none"
-    reranker_query_mode: Literal["facts", "activity"] = "activity"
+    reranker: Literal["none", "reranker06", "reranker4b", "bge_m3", "mxbai_base"] = "mxbai_base"
+    reranker_query_mode: Literal["facts", "activity", "business"] = "business"
     candidate_count: PositiveInt | None = None
+    generation_candidate_count: int = Field(default=30, ge=5)
+    generation_candidate_order: Literal["cosine", "reranker"] = "reranker"
     cache_only: bool = False
     generate: bool = False
     review: bool = False

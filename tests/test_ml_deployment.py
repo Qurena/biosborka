@@ -26,6 +26,30 @@ def test_endpoint_changes_do_not_change_model_or_expose_secrets(monkeypatch):
         LLMSettings(base_url="https://user:secret@example.test/v1")
     with pytest.raises(ValidationError):
         LLMSettings(model="unapproved-generative-model")
+    with pytest.raises(ValidationError):
+        LLMSettings(followup_model="unapproved-generative-model")
+
+
+def test_preflight_requires_both_configured_models():
+    configuration = LLMSettings(
+        model="deepseek/deepseek-v4.1-flash",
+        followup_model="moonshotai/kimi-k2.6",
+        api_key="fixture-secret",
+    )
+    for available, expected in [
+        ([configuration.model], "unavailable"),
+        ([configuration.model, configuration.followup_model], "ready"),
+    ]:
+        with httpx.Client(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json={"data": [{"id": x} for x in available]})
+            )
+        ) as client:
+            result = check_endpoint(configuration, client)
+        assert result["status"] == expected
+        assert result["missing_models"] == (
+            [configuration.followup_model] if expected == "unavailable" else []
+        )
 
 
 def test_api_preflight_authenticates_without_sending_news():

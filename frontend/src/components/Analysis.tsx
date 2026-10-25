@@ -74,9 +74,11 @@ export function Analysis({
 export function Followup({
   followup,
   items,
+  selectedNewsId,
 }: {
   followup: MlFollowupV1;
   items: DeliveryItem[];
+  selectedNewsId?: string | null;
 }) {
   return (
     <>
@@ -85,6 +87,24 @@ export function Followup({
         <span className="insuff">Недостаточно данных в выпуске</span>
       )}
       <p className="plain-text ai-followup-answer">{followup.answer}</p>
+      {followup.citations.length === 0 && (
+        <div className="cite context-sources">
+          <p>Источники контекста</p>
+          <ul>
+            {items
+              .filter(
+                (item) => !selectedNewsId || item.news_id === selectedNewsId,
+              )
+              .map((item) => (
+                <li key={item.news_id}>
+                  <SourceLink url={item.url}>
+                    {item.title} · {item.source}
+                  </SourceLink>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
       {followup.citations.map((citation, i) => {
         const item = items.find((news) => news.news_id === citation.news_id);
         return (

@@ -1,4 +1,4 @@
-"""Role-aware follow-up grounded in the saved daily issue, without a new retriever."""
+"""Role-aware JSON chat; optional model metadata never blocks a valid answer."""
 
 import json
 from typing import Literal
@@ -32,12 +32,14 @@ source — на чём основан вывод. Учитывай текст QU
 В DIGEST и HISTORY возможны ошибки прежнего анализа: сверяй их с NEWS.
 Если предыдущий разбор перепутал адресата меры или роль компании, прямо исправь
 эту ошибку в ответе, а не продолжай ошибочный сценарий.
-Не раскрывай сырые поля профиля, платежные связи, идентификаторы других компаний.
-Начни с границ применимости: относится ли новость прямо к этому виду деятельности
-или только к соседнему звену отрасли, какая связь неизвестна. Нельзя называть
-автопроизводителей или любых участников новости контрагентами получателя, если
-данные этого не подтверждают. Сначала предложи проверить наличие такой связи
-по собственным договорам компании; дальнейшие проверки обусловь её наличием.
+Не раскрывай сырые поля профиля, суммы и состав платежных связей, JSON paths,
+служебные имена полей или идентификаторы других компаний.
+Начни с понятной связи новости с деятельностью или возможным направлением развития.
+Допустима гипотеза через смежный спрос, материал, технологию или новый рынок без
+существующего договора. Явно назови её гипотезой, объясни механизм и что проверить.
+Существующие операции и новые возможности анализируй отдельно: отсутствие текущего
+контракта не закрывает обсуждение перспектив. Участников новости можно считать
+потенциальным направлением поиска, но не известными контрагентами получателя.
 Не предлагай как обязательную проверку чужих остатков денежных средств или иной
 недоступной внутренней отчётности. Нужны доступные самой компании показатели.
 Отвечай именно на уточнение пользователя. Если он просит, что проверить, перечисли
@@ -52,6 +54,11 @@ source — на чём основан вывод. Учитывай текст QU
 риск без понятного механизма: отсрочка сбора сама по себе не доказывает падение
 закупок или изменение операционного цикла. Можно прямо сказать, что направление
 эффекта неизвестно. Не заполняй разделы общими или натянутыми сценариями.
+Отсрочка оплаты поставщику и отсрочка оплаты покупателем действуют на денежный
+разрыв в противоположных направлениях. При прочих равных более поздняя оплата
+поставщику откладывает отток денег, а более поздняя оплата покупателем откладывает
+приток. Не утверждай, что сама по себе более длинная отсрочка поставщику усиливает
+потребность в оборотном капитале; дополнительные издержки требуют отдельного условия.
 Общеотраслевой контекст допустим, последствия для компании формулируй условно;
 не требуй доказанного эффекта, но не выдумывай экспозицию, цены, сроки и числа.
 Если данных недостаточно или вопрос о другом выпуске/компании, явно скажи, что
@@ -75,14 +82,6 @@ class Focus(WireModel):
 class Turn(Focus):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1)
-
-
-class Answer(WireModel):
-    status: Literal["answered", "insufficient_context"]
-    answer: str = Field(min_length=1)
-    citations: list[Citation]
-    profile_evidence_paths: list[str]
-    bank_position: Literal[None]
 
 
 def build_followup_request(snapshot, question, history, model, *, news_id=None, intent=None):
@@ -119,7 +118,14 @@ def build_followup_request(snapshot, question, history, model, *, news_id=None, 
                 + "\n"
                 + SOURCE_SCOPE_RULES
                 + "\n"
-                + LENSES[digest.recipient_role],
+                + LENSES[digest.recipient_role]
+                + "\nprofile_evidence_paths: копируй выбранные строки дословно из списка ниже. "
+                "Не соединяй части разных путей, не меняй индексы и не добавляй вложенные поля. "
+                "Если подходящего пути нет, верни пустой массив. Полный допустимый список: "
+                + json.dumps(context["ALLOWED_PROFILE_PATHS"], ensure_ascii=False)
+                + "\nОтвет целиком — один JSON-объект указанного выше формата, без внешнего "
+                "текста и блоков ```json. В строке answer используй обычный текст и переносы "
+                "строк; не используй Markdown-разметку **жирного текста** или заголовков.",
             },
             {"role": "user", "content": json.dumps(context, ensure_ascii=False, sort_keys=True)},
         ],
@@ -128,24 +134,49 @@ def build_followup_request(snapshot, question, history, model, *, news_id=None, 
     }
 
 
-def validate_answer(value, snapshot):
-    answer = Answer.model_validate(value)
+def json_response(value, snapshot):
+    """Require the answer only; scope is server-owned and citations are optional.
+
+    Unknown profile paths and other model metadata are not published or trusted.
+    Invalid citations are omitted without discarding useful answer text.
+    """
+    if (
+        not isinstance(value, dict)
+        or not isinstance(value.get("answer"), str)
+        or not value["answer"].strip()
+    ):
+        raise ValueError("A nonempty answer text is required")
+    digest = digest_response(snapshot)
     context = generation_input(snapshot["profile"], snapshot["retrieval"], snapshot["news"])
     sources = {row["id"]: row for row in context["NEWS"]}
-    for citation in answer.citations:
+    citations = []
+    seen = set()
+    provided = value.get("citations")
+    for raw in provided if isinstance(provided, list) else []:
+        try:
+            citation = Citation.model_validate(raw)
+        except ValueError:
+            continue
         source = sources.get(str(citation.news_id))
         if source is None or not any(
             citation.source_quote in source[key] for key in ("title", "text")
         ):
-            raise ValueError("Follow-up citation is outside the saved issue or quote was changed")
-    if set(answer.profile_evidence_paths) - set(context["ALLOWED_PROFILE_PATHS"]):
-        raise ValueError("Follow-up references another company or an unknown profile field")
-    if answer.status == "answered" and not answer.citations:
-        raise ValueError("A grounded answer requires a source citation")
+            continue
+        key = (citation.news_id, citation.source_quote)
+        if key not in seen:
+            citations.append(citation)
+            seen.add(key)
+    status = value.get("status")
     return FollowupResponse(
-        company_id=context["selected_company_id"],
-        recipient_role=context["recipient_role"],
-        **{key: getattr(answer, key) for key in ("status", "answer", "citations")},
+        company_id=digest.company_id,
+        recipient_role=digest.recipient_role,
+        status=(
+            status
+            if isinstance(status, str) and status in {"answered", "insufficient_context"}
+            else "answered"
+        ),
+        answer=value["answer"],
+        citations=citations,
     )
 
 
@@ -157,7 +188,10 @@ def answer_followup(
     Full texts and history are retained. Native context errors fail, never clip.
     The response contains no private profile paths or provider diagnostics.
     """
-    configuration = configuration if configuration is not None else LLMSettings()
+    if configuration is None:
+        configuration = LLMSettings()
+        if configuration.followup_model is not None:
+            configuration = configuration.model_copy(update={"model": configuration.followup_model})
     request = build_followup_request(
         snapshot, question, history, configuration.model, news_id=news_id, intent=intent
     )
@@ -172,6 +206,6 @@ def answer_followup(
             client, configuration.base_url, request, configuration.context_tokens
         )
     try:
-        return validate_answer(value, snapshot)
+        return json_response(value, snapshot)
     except ValueError as error:
         raise ModelOutputError("followup", value, error, usage) from error

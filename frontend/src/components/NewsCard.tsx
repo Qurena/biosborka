@@ -81,9 +81,15 @@ export function NewsCard({
         </details>
       </div>
       <h2 className="c-title">
-        <button className="title-button" onClick={onOpen}>
-          {item.title}
-        </button>
+        {item.analysis ? (
+          <button className="title-button" onClick={onOpen}>
+            {item.title}
+          </button>
+        ) : (
+          <SourceLink url={item.url} className="title-button">
+            {item.title}
+          </SourceLink>
+        )}
       </h2>
       <div className="clean-relevance">
         <span>{item.analysis ? "Для вашей компании" : "Первоисточник"}</span>

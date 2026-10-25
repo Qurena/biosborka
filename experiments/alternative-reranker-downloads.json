@@ -1,0 +1,16 @@
+[
+  {
+    "repository": "BAAI/bge-reranker-v2-m3",
+    "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+    "folder": "bge-reranker-v2-m3",
+    "filename": "model.safetensors",
+    "sha256": "d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286"
+  },
+  {
+    "repository": "mixedbread-ai/mxbai-rerank-base-v2",
+    "revision": "3ea9d4dffa7d12a4f366be8e275c349de9fc9865",
+    "folder": "mxbai-rerank-base-v2",
+    "filename": "model.safetensors",
+    "sha256": "c01649fe56b3fe32e52da43c69e084dff7c2252cf231a38c56d5a291a674338f"
+  }
+]

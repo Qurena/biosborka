@@ -127,6 +127,16 @@ Safetensors 0.8.0 (Apache-2.0), SentencePiece 0.2.2 (Apache-2.0).
   Windows Vulkan, commit `620d2225c`. SHA-256 скачанного ZIP:
   `2c07574e7bde71321cb785282b20cc821e951132149eeceeea32ddebdbf0598e`.
 
+- [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3), Apache-2.0,
+  revision `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e`, 567,8M параметров.
+  Native XLM-R sequence classifier; sigmoid одного logit, без генерации текста.
+- [mixedbread-ai/mxbai-rerank-base-v2](https://huggingface.co/mixedbread-ai/mxbai-rerank-base-v2),
+  Apache-2.0, revision `3ea9d4dffa7d12a4f366be8e275c349de9fc9865`, 494M параметров.
+  Native chat template для пары query/document, решение по logits токенов 0/1;
+  двухлогитная проекция сверяется с полной LM head. Свободная генерация не используется.
+  Полные SHA-256 обоих новых весов сохранены в
+  `experiments/alternative-reranker-downloads.json`.
+
 Модели, DLL, вектора и исходные RSS не распространяются в Git. Тестовые профили
 в `experiments/profile_fixtures.json` искусственные и не подменяют данные кейса.
 

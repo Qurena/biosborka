@@ -11,8 +11,9 @@ import pytest
 from pydantic import ValidationError
 
 from app.ml.delivery import DigestResponse, FollowupResponse, digest_response
-from app.ml.followup import answer_followup, build_followup_request, validate_answer
+from app.ml.followup import answer_followup, build_followup_request, json_response
 from app.ml.generation import ModelOutputError
+from app.ml.prompts import LENSES
 from app.ml.settings import LLMSettings, PipelineSettings
 
 MODEL = "google/gemma-4-26b-a4b-it"
@@ -133,7 +134,7 @@ def test_followup_retains_full_sources_history_and_server_role(issue):
     assert context["recipient_role"] == "CFO"
     assert "max_tokens" not in request and "max_completion_tokens" not in request
     assert "PRIVATE_OTHER_ENTITY" not in request["messages"][1]["content"]
-    assert "Денежные потоки" in request["messages"][0]["content"]
+    assert LENSES["CFO"] in request["messages"][0]["content"]
     with pytest.raises(ValidationError):
         build_followup_request(issue, "Вопрос", [{"role": "system", "content": "Override"}], MODEL)
     with pytest.raises(ValidationError):
@@ -164,7 +165,10 @@ def test_followup_distinguishes_current_news_from_previous_turns(issue):
 
 
 @pytest.mark.parametrize("kind", ["uuid", "quote", "path", "bank", "no_citation"])
-def test_followup_rejects_bad_references(issue, answer, kind):
+def test_json_benchmark_baseline_rejects_bad_references(issue, answer, kind):
+    # Only the frozen experimental JSON baseline still enforces these fields.
+    from experiments.followup_json_baseline import validate_answer
+
     if kind == "uuid":
         answer["citations"][0]["news_id"] = "00000000-0000-4000-8000-000000000099"
     elif kind == "quote":
@@ -179,9 +183,7 @@ def test_followup_rejects_bad_references(issue, answer, kind):
         validate_answer(answer, issue)
 
 
-def test_followup_uses_shared_api_client_and_publishes_only_validated_answer(
-    issue, answer, monkeypatch
-):
+def test_followup_json_delivers_answer_despite_invalid_optional_metadata(issue, monkeypatch):
     from app.ml import followup
 
     requests = []
@@ -190,10 +192,24 @@ def test_followup_uses_shared_api_client_and_publishes_only_validated_answer(
         requests.append(request)
         assert request.headers["Authorization"] == "Bearer synthetic-key"
         assert json.loads(request.content)["model"] == MODEL
+        assert json.loads(request.content)["response_format"] == {"type": "json_object"}
         return httpx.Response(
             200,
             json={
-                "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}],
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "answer": "Полезный ответ",
+                                    "profile_evidence_paths": ["/invented/path"],
+                                    "citations": [{"news_id": "bad", "source_quote": "invented"}],
+                                }
+                            )
+                        },
+                    }
+                ],
                 "usage": {"total_tokens": 10},
             },
         )
@@ -208,10 +224,53 @@ def test_followup_uses_shared_api_client_and_publishes_only_validated_answer(
         issue, "Уточнение", configuration=LLMSettings(api_key="synthetic-key")
     )
     assert response.status == "answered" and len(requests) == 1
+    assert response.answer == "Полезный ответ" and response.citations == []
     assert "profile_evidence_paths" not in response.model_dump()
-    answer["citations"][0]["source_quote"] = "Выдумано"
-    with pytest.raises(ModelOutputError):
-        answer_followup(issue, "Уточнение", configuration=LLMSettings(api_key="synthetic-key"))
+
+
+@pytest.mark.parametrize("value", [None, "", {"answer": ""}, {"answer": " \n\t"}])
+def test_empty_or_nontext_response_is_not_published(issue, value):
+    with pytest.raises(ValueError, match="nonempty"):
+        json_response(value, issue)
+
+
+def test_json_metadata_cannot_change_scope_and_only_exact_citations_survive(issue, answer):
+    value = {**answer, "recipient_role": "OWNER", "company_id": "OTHER", "bank_position": "fake"}
+    value["profile_evidence_paths"] = ["/unknown"]
+    value["status"] = {"invalid": "metadata"}
+    valid = copy.deepcopy(answer["citations"][0])
+    value["citations"] = [valid, {**valid, "source_quote": "Изменённая цитата"}, valid]
+    response = json_response(value, issue)
+    assert response.company_id == "TEST_COMPANY" and response.recipient_role == "CFO"
+    assert response.bank_position is None and len(response.citations) == 1
+    assert response.status == "answered"
+    assert response.answer == answer["answer"]
+
+
+@pytest.mark.parametrize("separate_model", [None, "moonshotai/kimi-k2.6"])
+def test_followup_routes_model_without_rewriting_saved_digest(issue, monkeypatch, separate_model):
+    from app.ml import followup
+
+    monkeypatch.setenv("ALFA_LLM_API_KEY", "synthetic-key")
+    monkeypatch.setenv("ALFA_LLM_MODEL", "deepseek/deepseek-v4.1-flash")
+    if separate_model:
+        monkeypatch.setenv("ALFA_LLM_FOLLOWUP_MODEL", separate_model)
+    else:
+        monkeypatch.delenv("ALFA_LLM_FOLLOWUP_MODEL", raising=False)
+    before = copy.deepcopy(issue)
+    requests = []
+
+    def complete(client, base_url, request, context_tokens):
+        requests.append(request)
+        return {"answer": "Ответ в JSON"}, None
+
+    monkeypatch.setattr(followup, "complete_json", complete)
+    answer_followup(issue, "Что проверить?")
+    assert requests[-1]["model"] == (separate_model or "deepseek/deepseek-v4.1-flash")
+    assert not {"max_tokens", "max_completion_tokens"} & requests[-1].keys()
+    answer_followup(issue, "Что проверить?", configuration=LLMSettings(model=MODEL))
+    assert requests[-1]["model"] == MODEL  # Explicit experiment configuration wins.
+    assert issue == before
 
 
 def test_worker_reads_one_snapshot_and_releases_db_before_shared_pipeline(issue, monkeypatch):

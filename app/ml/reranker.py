@@ -11,6 +11,7 @@ from app.ml.backend import fingerprint
 from experiments.reranker_protocol import PREFIX, RERANKERS, SUFFIX, TASKS
 
 CONTEXT_TOKENS = 32768  # Published supported context, rather than the model-card 8192 example.
+RERANKER_KEYS = [*RERANKERS, "bge_m3", "mxbai_base"]
 SCOPE = (
     "The selected legal entity and the matched group members are distinct. "
     "A third party's license, export permit or contract is not this group's permission. "
@@ -19,9 +20,9 @@ SCOPE = (
 )
 
 
-def build_pairs(profile, retrieval, news, query_mode="facts"):
-    if query_mode not in {"facts", "activity"}:
-        raise ValueError("Select facts or activity representation")
+def build_pairs(profile, retrieval, news, query_mode="facts", *, pair_formatter=None):
+    if query_mode not in {"facts", "activity", "business"}:
+        raise ValueError("Select facts, activity or business representation")
     if retrieval["profile_hash"] != profile["profile_hash"]:
         raise ValueError("Retrieval uses a different business profile")
     by_id = {row["id"]: row for row in news}
@@ -57,20 +58,26 @@ def build_pairs(profile, retrieval, news, query_mode="facts"):
                 "The input is a business profile, not a question. " + SCOPE
             ),
         }
-        query_text = (
-            selected["industry"]
-            if query_mode == "activity"
-            else json.dumps(query, ensure_ascii=False, sort_keys=True)
-        )
-        instruction = TASKS["industry"] if query_mode == "activity" else TASKS["facts"]
+        if query_mode == "business":
+            query_text = (
+                "Деловые новости для компании. Вид деятельности: «"
+                + selected["industry"]
+                + "». Связь новости с работой предприятия и его отраслью."
+            )
+        elif query_mode == "activity":
+            query_text = selected["industry"]
+        else:
+            query_text = json.dumps(query, ensure_ascii=False, sort_keys=True)
+        instruction = TASKS["facts"] if query_mode == "facts" else TASKS["industry"]
+        document = source["title"] + "\n" + source["text"]
         pairs.append(
-            PREFIX
+            pair_formatter(query_text, document)
+            if pair_formatter is not None
+            else PREFIX
             + f"<Instruct>: {instruction}\n<Query>: "
             + query_text
             + "\n<Document>: "
-            + source["title"]
-            + "\n"
-            + source["text"]
+            + document
             + SUFFIX
         )
     return pairs
@@ -103,8 +110,8 @@ class QwenScorer:
         if not self.files or any(entry["revision"] != revision for entry in self.files):
             raise ValueError("Reranker download manifest differs from the pinned revision")
         self.device = device
-        if query_mode not in {"facts", "activity"}:
-            raise ValueError("Select facts or activity representation")
+        if query_mode not in {"facts", "activity", "business"}:
+            raise ValueError("Select facts, activity or business representation")
         self.query_mode = query_mode
         self.configuration = {
             "repository": repository,
@@ -116,7 +123,7 @@ class QwenScorer:
             },
             "dtype": "float32" if device == "cpu" else "bfloat16",
             "supported_context_tokens": CONTEXT_TOKENS,
-            "instruction": TASKS["industry"] if query_mode == "activity" else TASKS["facts"],
+            "instruction": TASKS["facts"] if query_mode == "facts" else TASKS["industry"],
             "query_mode": query_mode,
             "scope": SCOPE,
             "relevance_scope": "selected_company",
@@ -200,8 +207,21 @@ class QwenScorer:
         }
 
 
+def make_scorer(models_directory, model_key, device="cpu", query_mode="activity"):
+    if model_key in RERANKERS:
+        return QwenScorer(models_directory, model_key, device, query_mode)
+    from app.ml.alternative_rerankers import AlternativeScorer
+
+    return AlternativeScorer(models_directory, model_key, device, query_mode)
+
+
 def rerank(profile, retrieval, news, scorer):
-    pairs = build_pairs(profile, retrieval, news, getattr(scorer, "query_mode", "facts"))
+    builder = getattr(scorer, "build_pairs", None)
+    pairs = (
+        builder(profile, retrieval, news)
+        if builder is not None
+        else build_pairs(profile, retrieval, news, getattr(scorer, "query_mode", "facts"))
+    )
     if not pairs:
         return {**retrieval, "reranker": {"status": "not_needed", "pair_count": 0}}
     scores, metadata = scorer.score(pairs)
@@ -232,7 +252,7 @@ def rerank(profile, retrieval, news, scorer):
     candidates = [{**item, "rank": rank} for rank, item in enumerate(candidates, 1)]
     return {
         **retrieval,
-        "ranking_method": "cosine_then_qwen_reranker",
+        "ranking_method": getattr(scorer, "ranking_method", "cosine_then_qwen_reranker"),
         "candidates": candidates,
         "items": candidates[:5],
         "reranker": {**metadata, "fingerprint": scorer.fingerprint},
@@ -244,10 +264,12 @@ def main():
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--models-dir", type=Path, default=Path("data/models"))
-    parser.add_argument("--model", choices=list(RERANKERS), default="reranker4b")
+    parser.add_argument("--model", choices=RERANKER_KEYS, default="reranker4b")
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     parser.add_argument("--plan-only", action="store_true")
-    parser.add_argument("--query-mode", choices=["facts", "activity"], default="activity")
+    parser.add_argument(
+        "--query-mode", choices=["facts", "activity", "business"], default="activity"
+    )
     parser.add_argument(
         "--score-cache-dir", type=Path, default=Path("data/ml-index/reranker-scores")
     )
@@ -256,11 +278,17 @@ def main():
     if args.output.exists():
         raise ValueError("Output exists; select a fresh file")
     source = json.loads(args.input.read_text(encoding="utf-8"))
-    scorer = QwenScorer(args.models_dir, args.model, args.device, args.query_mode)
+    scorer = make_scorer(args.models_dir, args.model, args.device, args.query_mode)
     if args.plan_only:
-        output = scorer.plan(
-            build_pairs(source["profile"], source["retrieval"], source["news"], args.query_mode)
+        builder = getattr(scorer, "build_pairs", None)
+        pairs = (
+            builder(source["profile"], source["retrieval"], source["news"])
+            if builder is not None
+            else build_pairs(
+                source["profile"], source["retrieval"], source["news"], args.query_mode
+            )
         )
+        output = scorer.plan(pairs)
     else:
         from app.ml.score_cache import CachedScorer
 

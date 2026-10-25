@@ -12,6 +12,7 @@ from sqlalchemy import create_engine, text
 from app.config import Settings
 from app.ml.backend import load_news, load_profile, read_news_jsonl
 from app.ml.pipeline import run_pipeline
+from app.ml.reranker import RERANKER_KEYS
 from app.ml.settings import PipelineSettings
 
 
@@ -40,11 +41,11 @@ def main():
         default=defaults.review,
         help="Optional experimental second LLM call",
     )
+    parser.add_argument("--reranker", choices=["none", *RERANKER_KEYS], default=defaults.reranker)
     parser.add_argument(
-        "--reranker", choices=["none", "reranker06", "reranker4b"], default=defaults.reranker
-    )
-    parser.add_argument(
-        "--reranker-query-mode", choices=["facts", "activity"], default=defaults.reranker_query_mode
+        "--reranker-query-mode",
+        choices=["facts", "activity", "business"],
+        default=defaults.reranker_query_mode,
     )
     parser.add_argument(
         "--candidate-count",
@@ -53,6 +54,14 @@ def main():
         help="Optional cosine shortlist; default all news",
     )
     parser.add_argument("--local-context-tokens", type=int)
+    parser.add_argument(
+        "--generation-candidate-count", type=int, default=defaults.generation_candidate_count
+    )
+    parser.add_argument(
+        "--generation-candidate-order",
+        choices=["cosine", "reranker"],
+        default=defaults.generation_candidate_order,
+    )
     parser.add_argument(
         "--cache-only",
         action=argparse.BooleanOptionalAction,

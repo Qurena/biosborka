@@ -50,9 +50,20 @@ class CachedScorer:
         self.scorer = scorer
         self.fingerprint = scorer.fingerprint
         self.query_mode = getattr(scorer, "query_mode", "facts")
+        self.ranking_method = getattr(scorer, "ranking_method", "cosine_then_qwen_reranker")
         self.directory = Path(directory) / self.fingerprint
         self.directory.mkdir(parents=True, exist_ok=True)
         self.allow_inference = allow_inference
+
+    def build_pairs(self, profile, retrieval, news):
+        from app.ml.reranker import build_pairs
+
+        builder = getattr(self.scorer, "build_pairs", None)
+        return (
+            builder(profile, retrieval, news)
+            if builder is not None
+            else build_pairs(profile, retrieval, news, self.query_mode)
+        )
 
     def score(self, pairs):
         started = time.perf_counter()

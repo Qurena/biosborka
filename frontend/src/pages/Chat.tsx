@@ -409,6 +409,7 @@ function ChatContent({ issueId, chatId }: { issueId: string; chatId: string }) {
                             <Followup
                               followup={message.followup}
                               items={items}
+                              selectedNewsId={message.news_id}
                             />
                           )}
                         </div>

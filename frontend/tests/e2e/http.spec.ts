@@ -227,6 +227,17 @@ test("HTTP queued delivery polling and source-only first rank", async ({
   await expect(page.locator(".card-top h2")).toHaveText(
     ready.delivery.items[1].title,
   );
+  const sourceTitle = page
+    .getByTestId("news-card")
+    .filter({
+      has: page.getByRole("heading", { name: ready.delivery.items[0].title }),
+    })
+    .locator("h2 a");
+  await expect(sourceTitle).toHaveAttribute(
+    "href",
+    ready.delivery.items[0].url,
+  );
+  await expect(sourceTitle).toHaveAttribute("target", "_blank");
   expect(reads).toBeGreaterThanOrEqual(2);
 });
 
