@@ -52,28 +52,30 @@ uv run --env-file .env python -m app.workers.digest
 Worker выполняет поиск/генерацию, сохраняет выпуск и чат, клиент читает результат.
 Если worker не запущен, задание остаётся в очереди; UI не подменяет его примером.
 
-## 3. Docker overlay — подготовлено, локально не исполнялось
+## 3. Docker — единый docker-compose.yml (25 октября; проверено на чистом клоне)
 
-Нужны установленный Docker, готовые веса и приватный env для worker.
-`POSTGRES_PASSWORD` должен соответствовать существующему тому БД.
-`RUNTIME_ENV_FILE` указывает на приватный env с ML-настройками.
+Оверлеи `compose.frontend.yaml` и `compose.ml.yaml` объединены в `docker-compose.yml`.
+Нужны установленный Docker и `.env` из `.env.example` (в нём `ALFA_LLM_API_KEY`).
+`POSTGRES_PASSWORD` должен соответствовать существующему тому БД; веса моделей
+скачивает одноразовый сервис `models`, ручная подготовка не нужна.
+`RUNTIME_ENV_FILE` по-прежнему может указывать на другой приватный env.
 
-Сначала проверить конфигурацию без запуска:
-
-```powershell
-docker compose -f docker-compose.yml -f compose.frontend.yaml --profile digest config --quiet
-```
-
-Будущий запуск согласованного обновления (изменяет работающий стек):
+Проверить конфигурацию без запуска:
 
 ```powershell
-docker compose -f docker-compose.yml -f compose.frontend.yaml --profile digest up -d --build migrate api frontend digest-worker digest-followup-worker
+docker compose config --quiet
 ```
 
-Overlay добавляет frontend на http://127.0.0.1:8080 и два процесса одного worker:
+Запуск всего стека:
+
+```powershell
+docker compose up -d --build
+```
+
+Он добавляет frontend на http://127.0.0.1:8080 (порт задаёт `WEB_PORT`) и два процесса одного worker:
 `digest-worker --job-kind issue` и `digest-followup-worker --job-kind followup`.
-Подготовка поиска не задерживает обработку уточняющих вопросов. Оригинальные
-Compose-файлы не редактируются. API получает только дополнительные `DIGEST_*`.
+Подготовка поиска не задерживает обработку уточняющих вопросов.
+API получает дополнительные `DIGEST_*`.
 Worker переопределяет ENTRYPOINT на `python -m app.workers.digest`, ждёт миграции,
 читает веса `data/models:ro` и использует кэш `data/ml-index`. Его DATABASE_URL
 указывает на `postgres:5432`; 5433 — внешний порт хоста.

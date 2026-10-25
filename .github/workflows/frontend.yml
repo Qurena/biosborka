@@ -24,13 +24,13 @@ jobs:
       - run: npm run typecheck && npm run lint && npm run test && npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - name: Validate overlay without starting services
+      - name: Validate the full Compose stack without starting services
         working-directory: .
         env:
           POSTGRES_PASSWORD: disposable-config-only
         run: |
           touch .env
-          docker compose -f docker-compose.yml -f compose.frontend.yaml --profile digest config --quiet
+          docker compose config --quiet
       - name: Build frontend container without starting the stack
         working-directory: .
         run: docker build -f frontend/Dockerfile -t digest-frontend-check .

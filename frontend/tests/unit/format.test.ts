@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dayLabel,
+  errorText,
   partitionNews,
   remainingHours,
   safeUrl,
@@ -10,6 +11,11 @@ import type { IssueResponse } from "../../src/api/types";
 import fixture from "../../src/api/mock/fixtures/issue.ready.U_57706.4of5.json";
 
 describe("public delivery presentation", () => {
+  it("explains missing server configuration without exposing credentials", () => {
+    const message = errorText({ code: "LLM_NOT_CONFIGURED" });
+    expect(message).toContain("не настроен");
+    expect(message).not.toContain("API_KEY");
+  });
   it.each([
     "javascript:alert(1)",
     "data:text/html,x",

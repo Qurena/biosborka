@@ -10,6 +10,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from app.ml.backend import ROLES, fingerprint
+from app.ml.errors import LLMNotConfiguredError
 from app.ml.prompts import LENSES, SOURCE_SCOPE_RULES, SYSTEM
 from app.ml.settings import MODELS, LLMSettings
 
@@ -339,7 +340,7 @@ def generate(
     base_url = configuration.base_url
     key = configuration.api_key.get_secret_value() if configuration.api_key else None
     if not key:
-        raise ValueError("Set server-side ALFA_LLM_API_KEY; no key is hardcoded")
+        raise LLMNotConfiguredError("Set server-side ALFA_LLM_API_KEY; no key is hardcoded")
     timeout = 600 if context_tokens is not None else 180
     with httpx.Client(
         timeout=httpx.Timeout(timeout, connect=10), headers={"Authorization": f"Bearer {key}"}

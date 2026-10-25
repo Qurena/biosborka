@@ -94,6 +94,8 @@ export function errorText(error: unknown) {
     FOLLOWUP_IN_PROGRESS: "Дождитесь ответа на предыдущий вопрос.",
     INDEX_NOT_READY: "Поисковый индекс ещё не подготовлен.",
     LLM_UNAVAILABLE: "Сервис аналитики временно недоступен.",
+    LLM_NOT_CONFIGURED:
+      "Сервис аналитики не настроен. После настройки администратором повторите подготовку.",
     MODEL_OUTPUT_INVALID:
       "Не удалось подготовить корректный ответ по источникам.",
     ML_STAGE_FAILED:

@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.ml.backend import load_news, load_profile
 from app.ml.delivery import DigestResponse, digest_response
-from app.ml.errors import CacheNotReadyError
+from app.ml.errors import CacheNotReadyError, LLMNotConfiguredError
 from app.ml.generation import ModelOutputError
 from app.ml.pipeline import run_pipeline
 from app.ml.settings import PipelineSettings
@@ -75,6 +75,8 @@ def run_for_company(engine, company_id, role, options=None, *, until=None, on_pr
         raise MLJobError("LLM_UNAVAILABLE", "generation", True) from error
     except SQLAlchemyError as error:
         raise MLJobError("DATABASE_UNAVAILABLE", "snapshot", True) from error
+    except LLMNotConfiguredError as error:
+        raise MLJobError("LLM_NOT_CONFIGURED", "generation", True) from error
     except ValueError as error:
         code = "INVALID_INPUT" if stage == "snapshot" else "ML_STAGE_FAILED"
         raise MLJobError(code, stage, False) from error
