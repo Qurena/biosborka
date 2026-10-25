@@ -203,6 +203,9 @@ services:
       - --role
       - CEO
       - --no-generate
+      # Реранкер зависит от профиля компании и считается только для выпуска; кэшируются эмбеддинги.
+      - --reranker
+      - none
       - --output
       - /tmp/warmup.json
     depends_on:
