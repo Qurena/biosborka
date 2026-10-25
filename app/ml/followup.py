@@ -8,6 +8,7 @@ import httpx
 from pydantic import Field
 
 from app.ml.delivery import Citation, FollowupResponse, WireModel, digest_response
+from app.ml.errors import LLMNotConfiguredError
 from app.ml.generation import (
     LENSES,
     SOURCE_SCOPE_RULES,
@@ -197,7 +198,7 @@ def answer_followup(
     )
     key = configuration.api_key.get_secret_value() if configuration.api_key else None
     if not key:
-        raise ValueError("Set server-side ALFA_LLM_API_KEY")
+        raise LLMNotConfiguredError("Set server-side ALFA_LLM_API_KEY")
     with httpx.Client(
         timeout=httpx.Timeout(600 if configuration.context_tokens else 180, connect=10),
         headers={"Authorization": f"Bearer {key}"},

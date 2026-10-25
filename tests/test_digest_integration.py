@@ -296,6 +296,32 @@ def test_failure_retry_keeps_question_and_does_not_leak_details(stack):
     assert count(stack.engine, DigestMessage) == 3
 
 
+def test_missing_llm_key_can_be_retried_after_server_configuration(stack, monkeypatch):
+    monkeypatch.setenv("ML_GENERATE", "true")
+    monkeypatch.delenv("ALFA_LLM_API_KEY", raising=False)
+    client = login(stack)
+    identifier = prepare(client)["issue"]["issue_id"]
+    assert worker.process_one(stack.engine, with_heartbeat=False, kind="issue")
+    failed = client.get(f"/api/v1/issues/{identifier}").json()
+    assert failed["issue"]["job"]["error"] == {
+        "code": "LLM_NOT_CONFIGURED",
+        "stage": "generation",
+        "retryable": True,
+    }
+    assert failed["delivery"] is None
+    retry = client.post(
+        f"/api/v1/issues/{identifier}/retry",
+        json={},
+        headers={**ORIGIN, "Idempotency-Key": "configured-retry"},
+    )
+    assert retry.status_code == 202
+    # The API retry path is tested with a substituted model, never a paid real call.
+    assert worker.process_one(stack.engine, issue_runner=fake_issue, with_heartbeat=False)
+    ready_issue = client.get(f"/api/v1/issues/{identifier}").json()
+    assert ready_issue["issue"]["job"]["status"] == "succeeded"
+    assert ready_issue["delivery"]["status"] == "ready"
+
+
 def test_selected_news_and_intent_reach_worker_and_survive_switching_cards(stack):
     client, result = ready(stack)
     chat = result["issue"]["chat"]["chat_id"]

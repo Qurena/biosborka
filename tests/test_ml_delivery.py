@@ -186,6 +186,8 @@ def test_json_benchmark_baseline_rejects_bad_references(issue, answer, kind):
 def test_followup_json_delivers_answer_despite_invalid_optional_metadata(issue, monkeypatch):
     from app.ml import followup
 
+    # This transport fixture expects Gemma regardless of the developer's real .env.
+    monkeypatch.setenv("ALFA_LLM_MODEL", "deepseek/deepseek-v4.1-flash")
     requests = []
 
     def handle(request):
@@ -221,7 +223,7 @@ def test_followup_json_delivers_answer_despite_invalid_optional_metadata(issue, 
         lambda **kwargs: factory(transport=httpx.MockTransport(handle), **kwargs),
     )
     response = answer_followup(
-        issue, "Уточнение", configuration=LLMSettings(api_key="synthetic-key")
+        issue, "Уточнение", configuration=LLMSettings(api_key="synthetic-key", model=MODEL)
     )
     assert response.status == "answered" and len(requests) == 1
     assert response.answer == "Полезный ответ" and response.citations == []

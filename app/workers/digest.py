@@ -166,10 +166,14 @@ def load_inputs(engine, claim):
 
 def run_issue(engine, company_id, role, cutoff):
     # Lazy imports: the ordinary API image does not contain ML runtime dependencies.
-    from app.ml.bridge import run_for_company
-    from app.ml.settings import PipelineSettings
+    from app.ml.bridge import MLJobError, run_for_company
+    from app.ml.settings import LLMSettings, PipelineSettings
 
-    return run_for_company(engine, company_id, role, PipelineSettings(), until=cutoff)
+    options = PipelineSettings()
+    key = LLMSettings().api_key if options.generate else None
+    if options.generate and not (key and key.get_secret_value().strip()):
+        raise MLJobError("LLM_NOT_CONFIGURED", "generation", True)
+    return run_for_company(engine, company_id, role, options, until=cutoff)
 
 
 def run_followup(snapshot, question, history, *, news_id=None, intent=None):
@@ -182,8 +186,11 @@ def safe_error(error, stage):
     import httpx
 
     from app.ml.bridge import MLJobError
+    from app.ml.errors import LLMNotConfiguredError
     from app.ml.generation import ModelOutputError
 
+    if isinstance(error, LLMNotConfiguredError):
+        return {"code": "LLM_NOT_CONFIGURED", "stage": "generation", "retryable": True}
     if isinstance(error, ModelOutputError):
         return {"code": "MODEL_OUTPUT_INVALID", "stage": "generation", "retryable": False}
     if isinstance(error, MLJobError):
