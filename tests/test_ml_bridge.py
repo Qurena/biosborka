@@ -133,6 +133,16 @@ def test_role_changes_generation_but_sources_and_full_context_are_the_same():
         build_request(profile, retrieval, news, "unapproved-model")
 
 
+def test_missing_empty_bank_metadata_does_not_discard_generated_analysis():
+    profile, retrieval, news, answer = generation_fixture()
+    original = copy.deepcopy(answer)
+    del answer["cards"][0]["bank_position"]
+    assert validate_draft(answer, profile, retrieval, news) == original
+    answer["cards"][0]["bank_position"] = "Неподтверждённая позиция банка"
+    with pytest.raises(ValueError):
+        validate_draft(answer, profile, retrieval, news)
+
+
 def test_generation_rejects_changed_quotes_unknown_paths_and_bank_fabrication():
     profile, retrieval, news, answer = generation_fixture()
     assert len(validate_draft(answer, profile, retrieval, news)["cards"]) == 1

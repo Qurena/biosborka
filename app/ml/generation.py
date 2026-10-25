@@ -24,7 +24,9 @@ class Card(BaseModel):
     risks: list[str]
     opportunities: list[str]
     checks: list[str] = Field(min_length=1)
-    bank_position: Literal[None]
+    # No bank material is connected. Omitting this empty metadata field must
+    # not discard the analysis; a fabricated non-null bank position still fails.
+    bank_position: Literal[None] = None
 
 
 class Draft(BaseModel):

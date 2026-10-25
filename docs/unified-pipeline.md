@@ -21,10 +21,10 @@
 ответы организаторов. Объявление 23 октября о письмах капитанам не говорит
 о перевыпуске ранее выданных ключей.
 
-Для проверяемого запуска используем CPU embeddings/reranker и генерацию
+Для проверяемого запуска используем CPU embeddings без реранкера и генерацию
 через разрешённый API. Локальный llama.cpp — другой адрес того же клиента,
-а не второй pipeline. CPU-ориентированный пример выбирает Mixedbread base v2;
-Qwen 0.6B/4B остаются явными вариантами для сравнения.
+а не второй pipeline. Рабочий вариант использует только RoSBERTa: 30 cosine-кандидатов читает LLM.
+Mixedbread, Qwen и BGE остались явными исследовательскими опциями.
 
 ## Единственная точка выполнения
 
@@ -68,13 +68,13 @@ result = run_pipeline(profile, news, PipelineSettings())
 | `ALFA_LLM_CONTEXT_TOKENS` | Только для llama.cpp: измеренное окно полного запроса |
 | `ML_DEVICE` | `cpu` для проверки, `cuda` для доступного GPU |
 | `ML_MODELS_DIR`, `ML_CACHE_DIR` | Каталоги моделей и изменяемых кэшей |
-| `ML_RERANKER` | `mxbai_base` по умолчанию; `bge_m3`, `reranker06`, `reranker4b`, `none` для сравнений |
+| `ML_RERANKER` | `none` по умолчанию; остальные модели только для явных сравнений |
 | `ML_RERANKER_QUERY_MODE` | `business` по умолчанию; `activity` и `facts` для сравнений |
 | `ML_GENERATE`, `ML_REVIEW` | Генерация; необязательная модельная самопроверка |
 | `ML_CACHE_ONLY` | Запрет запуска моделей при отсутствии кэша |
 | `ML_CANDIDATE_COUNT` | Только явное ограничение; отсутствует по умолчанию |
-| `ML_GENERATION_CANDIDATE_COUNT` | 30 cosine-кандидатов для генерации; реранкер работает внутри этого пула |
-| `ML_GENERATION_CANDIDATE_ORDER` | `reranker` по умолчанию; `cosine` для сравнения |
+| `ML_GENERATION_CANDIDATE_COUNT` | 30 cosine-кандидатов для генерации; без обязательного реранкера |
+| `ML_GENERATION_CANDIDATE_ORDER` | `cosine` по умолчанию; `reranker` только с явно включённой исследовательской моделью |
 
 Генератор выбирает итоговые пять новостей из более широкого пула. Чат получает
 сохранённую итоговую пятёрку, разбор и историю. Статьи и ответы не обрезаются
@@ -117,7 +117,7 @@ LLM без отдельного сравнения качества, време�
    фиксированные ревизии из Hugging Face:
 
 ```powershell
-python -m app.ml.prepare_models --reranker mxbai_base --download
+python -m app.ml.prepare_models --download
 ```
 
 4. Заполнить реальный env и выполнить проверку API. Она делает только

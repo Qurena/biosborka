@@ -3,6 +3,7 @@
 import copy
 import json
 import sys
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import httpx
@@ -11,6 +12,31 @@ from pydantic import ValidationError
 
 from app.ml.check_llm import check_endpoint
 from app.ml.settings import LLMSettings, PipelineSettings
+
+
+def test_default_model_preparation_requires_only_rosberta(tmp_path, monkeypatch, capsys):
+    from app.ml import prepare_models
+
+    monkeypatch.delenv("ML_RERANKER", raising=False)
+    monkeypatch.setattr(sys, "argv", ["prepare_models", "--models-dir", str(tmp_path)])
+    monkeypatch.setattr(
+        prepare_models,
+        "Encoder",
+        lambda directory: SimpleNamespace(
+            directory=directory, configuration={"weights_sha256": "fixture-checksum"}
+        ),
+    )
+    calls = []
+    monkeypatch.setattr(prepare_models, "prepare", lambda *args: calls.append(args))
+
+    def unexpected_scorer(*args, **kwargs):
+        raise AssertionError("Default deployment must not prepare a reranker")
+
+    monkeypatch.setattr(prepare_models, "make_scorer", unexpected_scorer)
+    prepare_models.main()
+    assert len(calls) == 1 and calls[0][0] == tmp_path / "rosberta"
+    assert calls[0][1] == "ai-forever/ru-en-RoSBERTa"
+    assert json.loads(capsys.readouterr().out)["reranker"] == "none"
 
 
 def test_endpoint_changes_do_not_change_model_or_expose_secrets(monkeypatch):

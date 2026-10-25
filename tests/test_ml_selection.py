@@ -82,8 +82,8 @@ def test_article_outside_old_top5_survives_delivery_and_becomes_chat_focus(selec
     pool = generation_pool(retrieval, 8)
     request = build_request(profile, pool, news, MODEL)
     supplied = json.loads(request["messages"][1]["content"])["NEWS"]
-    assert len(supplied) == 8 and supplied[-1] == news[-1]
-    assert supplied[-1]["text"].endswith("Хвост 12.")
+    assert len(supplied) == 8 and supplied[0] == news[-1]
+    assert supplied[0]["text"].endswith("Хвост 12.")
     final = finalize_selection(profile, retrieval, pool, news, digest)
     snapshot = {
         "profile": profile,
@@ -114,7 +114,7 @@ def test_wider_input_does_not_authorize_articles_outside_it(selection_case):
 
 
 def test_pipeline_exposes_five_items_at_every_progress_stage(selection_case, monkeypatch):
-    from app.ml import generation, pipeline
+    from app.ml import generation, pipeline, reranker
 
     profile, retrieval, news, digest = selection_case
     monkeypatch.setattr(pipeline, "Encoder", lambda *args: None)
@@ -135,11 +135,18 @@ def test_pipeline_exposes_five_items_at_every_progress_stage(selection_case, mon
         return copy.deepcopy(digest)
 
     monkeypatch.setattr(generation, "generate", complete)
+    monkeypatch.delenv("ML_RERANKER", raising=False)
+    monkeypatch.delenv("ML_GENERATION_CANDIDATE_ORDER", raising=False)
+
+    def unexpected_scorer(*args, **kwargs):
+        raise AssertionError("The default pipeline must not load reranker weights")
+
+    monkeypatch.setattr(reranker, "make_scorer", unexpected_scorer)
     stages = []
     result = pipeline.run_pipeline(
         profile,
         news,
-        PipelineSettings(generate=True, reranker="none", generation_candidate_count=8),
+        PipelineSettings(generate=True, generation_candidate_count=8),
         on_progress=lambda s: stages.append(copy.deepcopy(s)),
     )
     assert len(stages) == 2 and all(len(s["retrieval"]["items"]) == 5 for s in stages)

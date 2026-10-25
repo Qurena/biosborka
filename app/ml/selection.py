@@ -3,7 +3,7 @@
 import copy
 
 
-def generation_pool(retrieval, count=30, order="reranker"):
+def generation_pool(retrieval, count=30, order="cosine"):
     """Prefilter by cosine, optionally retain the reranker's order within that pool."""
     candidates = retrieval.get("candidates", retrieval["items"])
     if count < 5 or order not in {"cosine", "reranker"}:

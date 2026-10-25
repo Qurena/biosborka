@@ -57,11 +57,11 @@ class PipelineSettings(BaseSettings):
     models_dir: Path = Path("data/models")
     cache_dir: Path = Path("data/ml-index")
     device: Literal["cpu", "cuda"] = "cpu"
-    reranker: Literal["none", "reranker06", "reranker4b", "bge_m3", "mxbai_base"] = "mxbai_base"
+    reranker: Literal["none", "reranker06", "reranker4b", "bge_m3", "mxbai_base"] = "none"
     reranker_query_mode: Literal["facts", "activity", "business"] = "business"
     candidate_count: PositiveInt | None = None
     generation_candidate_count: int = Field(default=30, ge=5)
-    generation_candidate_order: Literal["cosine", "reranker"] = "reranker"
+    generation_candidate_order: Literal["cosine", "reranker"] = "cosine"
     cache_only: bool = False
     generate: bool = False
     review: bool = False

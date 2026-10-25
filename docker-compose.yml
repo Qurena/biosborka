@@ -134,7 +134,7 @@ services:
         condition: service_healthy
 
   models:
-    # Подготовка весов (RoSBERTa и реранкер, около 2,6 ГБ): сначала проверка контрольных сумм,
+    # По умолчанию нужны только веса RoSBERTa (около 1,6 ГБ): сначала контрольные суммы,
     # скачивание только если файлов нет или они повреждены. Выполняется один раз и завершается.
     <<: *ml-service
     container_name: alpha_hack_models
@@ -142,11 +142,11 @@ services:
       - sh
       - -c
       - |
-        if python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-mxbai_base}" > /dev/null 2>&1; then
+        if python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-none}" > /dev/null 2>&1; then
           echo "Веса моделей на месте, контрольные суммы совпали."
         else
-          echo "Весов нет или они повреждены: скачиваю (около 2,6 ГБ, несколько минут)."
-          python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-mxbai_base}" --download
+          echo "Весов нет или они повреждены: скачиваю модели выбранной конфигурации (RoSBERTa — около 1,6 ГБ)."
+          python -m app.ml.prepare_models --reranker "$${ML_RERANKER:-none}" --download
         fi
     environment:
       DATABASE_URL: postgresql+psycopg://alpha_hack:${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}@postgres:5432/alpha_hack

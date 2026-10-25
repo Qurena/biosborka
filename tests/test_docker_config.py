@@ -283,6 +283,8 @@ def test_env_example_is_complete_for_a_jury_run():
         "ALFA_LLM_MODEL=deepseek/deepseek-v4.1-flash",
         "ML_GENERATE=true",
         "ML_DEVICE=cpu",
+        "ML_RERANKER=none",
+        "ML_GENERATION_CANDIDATE_ORDER=cosine",
     ):
         assert name in text, name
     key_line = next(line for line in text.splitlines() if line.startswith("ALFA_LLM_API_KEY="))
