@@ -4,7 +4,8 @@
 (новая папка, `.env` создан из шаблона, образы и веса моделей не были подготовлены заранее);
 результаты и время указаны.
 
-> **Версия для проверки:** commit hash — `<вписать при сдаче: git rev-parse HEAD>`.
+> **Версия для проверки:** тег `jury-2026-10-25` (последний коммит ветки `docker-unify`). Код
+> этой версии совпадает с коммитом `4cebc84f3e0a72f7ffecb3be6ffb372792b95288`; дальше в ветке только правка этого абзаца.
 > Если репозиторий приватный, доступ выдан аккаунту жюри **`alfa-hack-2026`**.
 
 ## 0. Что запускается
@@ -44,7 +45,7 @@ HTTP API, очередь заданий, воркеры ML на процессо
 ```bash
 git clone https://github.com/koskirillal/alfahackaton.git
 cd alfahackaton
-git checkout <commit hash из шапки документа>
+git checkout jury-2026-10-25
 cp .env.example .env        # PowerShell: Copy-Item .env.example .env
 ```
 

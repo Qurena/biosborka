@@ -20,7 +20,7 @@
 ```bash
 git clone https://github.com/koskirillal/alfahackaton.git
 cd alfahackaton
-git checkout <commit hash из docs/jury-guide.md>
+git checkout jury-2026-10-25   # тег версии для проверки
 cp .env.example .env           # PowerShell: Copy-Item .env.example .env
 # впишите в .env свой ключ: ALFA_LLM_API_KEY=sk-...
 docker compose up -d --build
