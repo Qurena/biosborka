@@ -45,35 +45,38 @@ def _axis(value, basis, why):
 
 def clinical_axis(c: Candidate, evs: list[Event]) -> dict:
     base = PHASE_SCORE.get(c.max_phase, 0.1)
-    notes = [f"макс. фаза {c.max_phase}"]
+    phase_ru = {"Phase 1 (early)": "ранняя I", "Phase 1": "I", "Phase 1/2": "I–II", "Phase 2": "II",
+                "Phase 2/3": "II–III", "Phase 3": "III", "Phase 4": "IV",
+                "Registration": "регистрация"}.get(c.max_phase, c.max_phase)
+    notes = [f"Самая поздняя стадия: {phase_ru}."]
     if any(e.type == "results_posted" for e in evs):
         base += 0.1
-        notes.append("опубликованы результаты")
+        notes.append("Результаты опубликованы.")
     if any(e.details.get("allocation") == "RANDOMIZED" for e in evs):
         base += 0.05
-        notes.append("есть рандомизированное исследование")
+        notes.append("Есть исследование со случайным распределением пациентов.")
     enrol = max((e.details.get("enrollment") or 0 for e in evs), default=0)
     if enrol >= 100:
         base += 0.05
-        notes.append(f"выборка до {enrol}")
+        notes.append(f"В исследовании до {enrol} участников.")
     stops = [e.stop_reason for e in evs if e.type == "trial_stopped"]
     if "efficacy" in stops:
         base -= 0.3
-        notes.append("остановка по неэффективности")
-    return _axis(base, "fact", "; ".join(notes))
+        notes.append("Одно исследование остановили из-за слабой эффективности.")
+    return _axis(base, "fact", " ".join(notes))
 
 
 def competition_axis(c: Candidate, area_modality_counts: Counter) -> dict:
     n = max(0, area_modality_counts[(c.areas[0], c.modality)] - 1)
     value = 1 / (1 + n / 5)
     return _axis(value, "proxy",
-                 f"{n} других кандидатов с тем же направлением ({c.areas[0]}) и модальностью "
-                 "в срезе; аналоги РФ — в досье (ГРЛС)")
+                 f"В этом срезе ещё {n} молекул того же направления и типа. "
+                 "Российские аналоги мы смотрим в досье.")
 
 
 def rf_need_axis(ctx: dict) -> dict:
     if ctx.get("unmet_need") is None:
-        return _axis(None, "missing", "нет данных о потребности РФ (ГРЛС, клинрекомендации)")
+        return _axis(None, "missing", "Данных о потребности в России пока нет.")
     return _axis(ctx["unmet_need"], "manual", ctx.get("unmet_need_why", "внесено вручную"))
 
 
@@ -81,29 +84,31 @@ def rights_axis(c: Candidate, evs: list[Event], ctx: dict) -> dict:
     if ctx.get("rights_score") is not None:
         return _axis(ctx["rights_score"], "manual", ctx.get("rights_why", "внесено вручную"))
     if any(e.type == "trial_stopped" and e.stop_reason == "business" for e in evs):
-        return _axis(0.8, "proxy", "программа остановлена по бизнес-причинам — права, "
-                                   "вероятно, доступны; проверить правообладателя и РФ/ЕАПВ")
+        return _axis(0.8, "proxy", "Программу остановили по деловым причинам, поэтому права, "
+                                   "скорее всего, доступны. Это нужно подтвердить "
+                                   "у правообладателя.")
     if c.sponsor_classes and set(c.sponsor_classes) <= {"OTHER", "OTHER_GOV", "NETWORK"}:
-        return _axis(0.6, "proxy", "академический/государственный спонсор — вероятна лицензия")
-    return _axis(None, "missing", "патентные семьи и права на РФ не проверены")
+        return _axis(0.6, "proxy", "Спонсор академический или государственный, "
+                                   "такие охотно дают лицензии.")
+    return _axis(None, "missing", "Патенты и права на Россию мы ещё не проверили.")
 
 
 def feasibility_axis(c: Candidate, profile: dict) -> dict:
     fit = profile["technology_fit"].get(c.modality, profile["technology_fit"]["other"])
     basis = "manual" if fit["fit"] is not None else "missing"
-    return _axis(fit["fit"], basis, f"{c.modality}: {fit['route']} ({fit['entry']})")
+    return _axis(fit["fit"], basis, fit["route"])
 
 
 def stop_factors(c: Candidate, evs: list[Event], ctx: dict) -> list[str]:
     out = []
     if any(e.type == "trial_stopped" and e.stop_reason == "safety" for e in evs):
-        out.append("остановка исследования по безопасности")
+        out.append("исследование остановили из-за проблем с безопасностью")
     if c.known_approved_us and not any(e.type == "approval" for e in evs):
-        out.append("уже одобрен в США ранее — не новая молекула")
+        out.append("препарат уже одобрен в США и новой молекулой не считается")
     if ctx.get("grls_registered"):
-        out.append("уже зарегистрирован в РФ (ГРЛС)")
+        out.append("препарат уже зарегистрирован в России (ГРЛС)")
     if ctx.get("patent_blocking"):
-        out.append("подтверждён блокирующий патент в РФ/ЕАПВ")
+        out.append("в России действует блокирующий патент")
     return out
 
 
@@ -126,6 +131,14 @@ def score_candidate(c, evs, profile, counts, ctx=None) -> dict:
     stops = stop_factors(c, evs, ctx)
     priority = 0.0 if stops else score * (0.6 + 0.4 * coverage)
     rec = recommend(c, evs, axes, score, stops)
+    # Ручной разбор аналитика главнее автоматического совета (стоп-факторы главнее всего).
+    team_route = ctx.get("team_route")
+    if team_route in ACTIONS and not stops and team_route != rec["action"]:
+        rec["auto_action"] = rec["action"]
+        rec["action"] = team_route
+        rec["main_reason"] = ctx.get("team_reason") or rec["main_reason"]
+    elif team_route in ACTIONS and ctx.get("team_reason") and not stops:
+        rec["main_reason"] = ctx["team_reason"]
     queue = scale_mod.evaluate(scale_inputs(axes, ctx)).to_dict()
     return {
         "scale": queue,
@@ -167,6 +180,27 @@ def scale_inputs(axes: dict, ctx: dict) -> dict:
     return out
 
 
+# Тексты рекомендаций пишутся от лица команды полными фразами, без внутренних ключей,
+# противительных союзов и тире: их читает эксперт заказчика, а не разработчик.
+AXIS_LABELS = {"clinical": "клинических данных", "competition": "конкурентах",
+               "rf_need": "потребности в России", "rights": "правах на препарат",
+               "feasibility": "возможностях площадки"}
+AXIS_WEAK = {"clinical": "Клинические данные пока слабые.",
+             "competition": "У молекулы много конкурентов с тем же механизмом.",
+             "rf_need": "Потребность в России невысокая.",
+             "rights": "Права на Россию могут быть недоступны.",
+             "feasibility": "Площадка компании плохо подходит для такой технологии."}
+
+
+def _ru_date(iso: str) -> str:
+    parts = iso.split("-")
+    return ".".join(reversed(parts)) if len(parts) == 3 else iso
+
+
+def _join_ru(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " и " + items[-1]
+
+
 def _next_trigger(c: Candidate, evs: list[Event]) -> str:
     upcoming = sorted(
         e.details.get("primary_completion")
@@ -175,11 +209,11 @@ def _next_trigger(c: Candidate, evs: list[Event]) -> str:
         and e.details.get("primary_completion")
     )
     if upcoming:
-        return (f"данные по первичной конечной точке (ожид. {upcoming[0]}) "
-                "или переход в следующую фазу")
+        return (f"Вернёмся к решению, когда появятся результаты основного исследования. "
+                f"Спонсор ожидает их к {_ru_date(upcoming[0])}.")
     if PHASE_ORDER.get(c.max_phase, 0) < PHASE_ORDER["Phase 2"]:
-        return "первые данные на людях / старт II фазы"
-    return "публикация результатов или регистрационное событие"
+        return "Вернёмся к решению после первых данных на людях или старта II фазы."
+    return "Вернёмся к решению после публикации результатов или регистрации препарата."
 
 
 def recommend(c: Candidate, evs, axes, score, stops) -> dict:
@@ -190,38 +224,49 @@ def recommend(c: Candidate, evs, axes, score, stops) -> dict:
         key=lambda k: axes[k]["value"],
         default=None,
     )
-    risk = (
-        f"не хватает данных: {', '.join(missing)}" if missing
-        else f"слабая ось: {weakest} — {axes[weakest]['why']}"
-    )
+    if missing:
+        risk = f"Нам пока не хватает данных о {_join_ru([AXIS_LABELS[k] for k in missing])}."
+    else:
+        risk = AXIS_WEAK.get(weakest, "Явных слабых мест мы не нашли.")
     business_stop = any(e.type == "trial_stopped" and e.stop_reason == "business" for e in evs)
     phase = PHASE_ORDER.get(c.max_phase, 0)
     clin = axes["clinical"]["value"] or 0
     feas = axes["feasibility"]["value"] or 0
     if stops:
-        action, reason = "снизить приоритет", stops[0]
-        trigger = "новые данные, снимающие стоп-фактор"
+        action = "снизить приоритет"
+        reason = f"Мы снижаем приоритет, потому что {stops[0]}."
+        trigger = "Вернёмся к решению, если новые данные снимут это ограничение."
     elif business_stop and clin >= 0.3:
-        action, reason = "лицензирование", (
-            "«кладбище молекул»: программа остановлена не из-за безопасности/эффективности, "
-            "клинические данные уже получены")
-        trigger = "подтверждение доступности прав на РФ/ЕАЭС у правообладателя"
+        action = "лицензирование"
+        reason = ("Спонсор остановил программу по деловым причинам. Безопасность и "
+                  "эффективность к этому отношения не имеют, клинические данные уже получены. "
+                  "Мы советуем обсудить лицензию.")
+        trigger = "Вернёмся к решению, когда правообладатель подтвердит свободные права на Россию."
     elif c.modality == "antibody" and score < 70:
-        action, reason = "наблюдать", "антитело: мощностей под мАт нет — угроза портфелю, " \
-                                      "вход только через лицензию/партнёра"
+        action = "наблюдать"
+        reason = ("Это антитело. Мощностей для выпуска антител у компании нет, поэтому мы "
+                  "советуем следить за ним как за возможным конкурентом портфеля.")
     elif phase >= PHASE_ORDER["Registration"]:
         action = "производство" if c.modality == "small_molecule" else "лицензирование"
-        reason = "одобрен за рубежом, в РФ регистрация не подтверждена"
+        reason = ("Препарат уже одобрен за рубежом. Регистрации в России мы не нашли, поэтому "
+                  + ("советуем оценить собственное производство."
+                     if action == "производство" else "советуем обсудить лицензию."))
     elif phase <= PHASE_ORDER["Phase 1"] and not any(e.type == "results_posted" for e in evs):
-        action, reason = "наблюдать", "ранняя стадия, клинических результатов ещё нет"
+        action = "наблюдать"
+        reason = ("Исследование на ранней стадии, клинических результатов ещё нет. "
+                  "Мы советуем следить за программой.")
     elif score >= 65 and feas >= 0.6:
-        action, reason = "разработка", "сильная клиника и технологический fit площадки"
+        action = "разработка"
+        reason = ("Клинические данные сильные, и площадка компании подходит для такой молекулы. "
+                  "Мы советуем собственную разработку.")
     elif score >= 50:
         action = "лицензирование"
-        reason = ("перспективный актив вне собственной технологической базы" if feas < 0.6
-                  else "перспективный актив, нужна проверка прав")
+        reason = ("Актив перспективный. Технология выходит за рамки нынешних мощностей, "
+                  "поэтому мы советуем лицензирование." if feas < 0.6 else
+                  "Актив перспективный. Мы советуем лицензирование после проверки прав.")
     else:
-        action, reason = "наблюдать", "совокупная оценка ниже порога"
+        action = "наблюдать"
+        reason = "Совокупная оценка пока ниже порога. Мы советуем следить за программой."
     return {"action": action, "main_reason": reason, "main_risk": risk,
             "revision_trigger": trigger}
 

@@ -32,7 +32,8 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
     # 1. Когорта
     cohort = ctx.get("cohort")
     if not cohort:
-        gaps.append("Когорта РФ не формализована (стадия, линия, биомаркер, численность)")
+        gaps.append("Мы ещё не описали российскую группу пациентов: стадию, линию лечения "
+                    "и численность.")
     # 2. Препарат и схема
     trials = []
     for e in evs:
@@ -51,13 +52,14 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
             trials_unique.append(t)
     comparator = ctx.get("comparator_rf")
     if not comparator:
-        gaps.append("Компаратор в текущей практике РФ не указан (клинрекомендации Минздрава)")
+        gaps.append("Мы ещё не указали, с каким лечением сравнивать препарат в России.")
     # 3. Доказательства
     evidence = [fact(f"{EVENT_TYPES.get(e['type'], e['type'])}: {e['title']}"
                      + (f" — причина: {e['details'].get('why_stopped')}"
                         if e["type"] == "trial_stopped" else ""), e) for e in evs]
     if not any(e["type"] == "results_posted" for e in evs):
-        gaps.append("Нет опубликованных результатов в реестре — нужны публикации/топлайны спонсора")
+        gaps.append("В реестре нет опубликованных результатов. Нам нужны статьи "
+                    "или сообщения спонсора.")
     comparators = case_reference.comparators_for(c["conditions"], [e["title"] for e in evs])
     team_key = ctx.get("team_dossier")
     team = case_reference.team_dossier(team_key) if team_key else None
@@ -73,17 +75,18 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         params = market.from_dict(ctx["market"])
         market_block = {"params": params.to_dict(), "scenarios": market.scenarios(params)}
     elif not demand_block:
-        gaps.append("Нет параметров модели рынка РФ (когорта, доступ, цена) — расчёт не выполнен")
+        gaps.append("Для расчёта рынка России не хватает числа пациентов, доступа к лечению "
+                    "и цены.")
     if demand_block and demand_block["missing"]:
-        gaps.append("Модель спроса: не заполнены вводы " + ", ".join(demand_block["missing"]))
+        missing = ", ".join(demand_block["missing"])
+        gaps.append(f"В расчёте спроса не заполнены вводы {missing}.")
     if ctx.get("grls_checked") is None:
-        gaps.append("Регистрация в РФ (ГРЛС) не проверена")
+        gaps.append("Мы ещё не проверили регистрацию в России (ГРЛС).")
     if ctx.get("patents") is None:
-        gaps.append("Патентные семьи и статус в РФ/ЕАПВ не проверены "
-                    "(Роспатент, ЕАПВ, PATENTSCOPE)")
+        gaps.append("Мы ещё не проверили патенты в России и Евразийском патентном ведомстве.")
     for k, ax in s["axes"].items():
         if ax["value"] is None:
-            gaps.append(f"Ось «{k}» без данных: {ax['why']}")
+            gaps.append(ax["why"])
     return {
         "candidate": {k: c[k] for k in ("id", "name", "aliases", "modality", "areas",
                                         "max_phase", "sponsors", "countries", "trial_ids")},
@@ -101,7 +104,8 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
             "rf_demand_monthly": demand_block,
             "comparators": comparators,
             "product_hypothesis": {
-                "action": s["action"], "main_reason": s["main_reason"],
+                "action": s["action"], "auto_action": s.get("auto_action"),
+                "main_reason": s["main_reason"],
                 "main_risk": s["main_risk"], "revision_trigger": s["revision_trigger"],
                 "score": s["score"], "coverage": s["coverage"], "priority": s["priority"],
                 "axes": s["axes"], "stop_factors": s["stop_factors"],

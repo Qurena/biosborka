@@ -61,7 +61,7 @@ const nf = (v, d = 0) => (v === null || v === undefined || Number.isNaN(v)) ? "�
 const pct = (v, d = 0) => (v === null || v === undefined) ? "—" : nf(v * 100, d) + "%";
 const mrub = (v) => (v === null || v === undefined) ? "—" : nf(v, 1) + " млн ₽";
 const rub = (v) => (v === null || v === undefined) ? "—" : nf(v, 0) + " ₽";
-const hint = (text) => `<span class="hint" tabindex="0" role="note" title="${esc(text)}" aria-label="${esc(text)}">?</span>`;
+const hint = (text) => `<span class="hint" tabindex="0" role="note" data-tip="${esc(text)}" aria-label="${esc(text)}">?</span>`;
 const phaseShort = (p) => (p || "").replace("Registration", "Рег.").replace("Phase 1 (early)", "Ф0").replace(/Phase /g, "Ф");
 const shortDate = (s) => (s || "").slice(0, 10).split("-").reverse().join(".");
 const debounce = (fn, ms = 160) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
@@ -82,20 +82,27 @@ async function api(path, opts = {}) {
 }
 
 const ROUTES = ["разработка", "лицензирование", "производство", "наблюдать", "снизить приоритет"];
+// внутри системы маршрут хранится глаголом из кейса, на экране показываем существительным
+const ROUTE_LABEL = { "наблюдать": "наблюдение", "снизить приоритет": "снижение приоритета" };
+const routeName = (a) => ROUTE_LABEL[a] || a;
+const ROUTE_ACC = { "разработка": "разработку", "наблюдать": "наблюдение", "снизить приоритет": "снижение приоритета" };
+const MODALITY = { small_molecule: "малая молекула", antibody: "антитело", peptide: "пептид", cell_gene: "клеточная или генная терапия",
+  biologic_other: "биопрепарат", other: "другой тип", unknown: "тип не определён" };
+const modalityName = (m) => MODALITY[m] || m;
 function actionBadge(a) {
   const cls = a && a.startsWith("снизить") ? "b-снизить" : "b-" + a;
-  return `<span class="badge ${esc(cls)}">${esc(a)}</span>`;
+  return `<span class="badge ${esc(cls)}">${esc(routeName(a))}</span>`;
 }
 function queueBadge(q) {
   if (!q || !q.action) return "";
   const key = { "Стоп маршрута": "q-stop", "Углубить разбор": "q-deepen", "Уточнить решающий факт": "q-clarify", "Проверить ограничение": "q-check" }[q.action] || "q";
-  return `<span class="badge q ${key}" title="Очередь экспертизы (шкала 0–100)">${esc(q.action)}</span>`;
+  return `<span class="badge q ${key}" data-tip="Что мы советуем сделать эксперту дальше">${esc(q.action)}</span>`;
 }
 function intervalBar(q, legend = false) {
   if (!q || q.s_min === null || q.s_min === undefined) return "";
   const left = Math.max(0, q.s_min), width = Math.max(0.8, q.s_max - q.s_min);
-  const tip = `Шкала 0–100: ${nf(q.s_min, 1)}–${nf(q.s_max, 1)} · покрытие ${nf(q.coverage_pct)}% · пороги 40 и 65`;
-  return `<div class="bar" role="img" aria-label="${esc(tip)}" title="${esc(tip)}">
+  const tip = `Оценка от ${nf(q.s_min, 0)} до ${nf(q.s_max, 0)} из 100. Данными подтверждено ${nf(q.coverage_pct)}% оценки. Отметки на полосе обозначают пороги 40 и 65.`;
+  return `<div class="bar" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">
       <div class="fill" style="left:${left}%;width:${width}%"></div>
       <div class="thr" style="left:40%"></div><div class="thr" style="left:65%"></div></div>
     ${legend ? `<div class="bar-legend"><span>0</span><span>${nf(q.s_min, 0)}–${nf(q.s_max, 0)}</span><span>100</span></div>` : ""}`;
@@ -147,30 +154,31 @@ async function viewRelease() {
     <div class="pill-row small">${ch.new_in_release.map((id) => `<a class="chip chip-new" href="#/dossier/${encodeURIComponent(id)}">+ ${esc(nameOf(id))}</a>`).join("")}
       ${ch.dropped_from_release.map((id) => `<span class="chip chip-out">− ${esc(id)}</span>`).join("")}</div>
     <div class="list">${ch.candidates.slice(0, 8).map((x) => `<div class="li" data-href="#/dossier/${encodeURIComponent(x.candidate)}" tabindex="0"
-        title="${esc(causeTip(x))}">
+        data-tip="${esc(causeTip(x))}">
         <b>${esc(x.name)}</b><span class="${x.delta > 0 ? "delta-up" : x.delta < 0 ? "delta-down" : "muted"}">${x.delta === null ? "новый" : (x.delta > 0 ? "▲ " : "▼ ") + nf(Math.abs(x.delta), 1)}</span>
-        ${x.action_before && x.action_before !== x.action_after ? `<span class="small muted">${esc(x.action_before)} →</span>` : ""}${actionBadge(x.action_after)}</div>`).join("")}</div>` : `<p class="muted small">Нет предыдущего среза</p>`;
+        ${x.action_before && x.action_before !== x.action_after ? `<span class="small muted">${esc(routeName(x.action_before))} →</span>` : ""}${actionBadge(x.action_after)}</div>`).join("")}</div>` : `<p class="muted small">Нет предыдущего среза</p>`;
   view.innerHTML = `
-    <div class="page-head"><h1>Выпуск</h1><span class="muted small">${shortDate(r.period.from)} — ${shortDate(r.period.to)} · ${srcDots}</span></div>
+    <div class="page-head"><h1>Выпуск</h1><span class="muted small">с ${shortDate(r.period.from)} по ${shortDate(r.period.to)} · ${srcDots}</span></div>
     <div class="kpis">
       <div class="kpi"><b data-count="${src.ctgov ? src.ctgov.records : ""}">${nf(src.ctgov && src.ctgov.records)}</b><span>записей</span></div>
       <div class="kpi"><b data-count="${r.counts.events}">${nf(r.counts.events)}</b><span>событий</span></div>
       <div class="kpi"><b data-count="${r.counts.novel_candidates}">${nf(r.counts.novel_candidates)}</b><span>новых молекул</span></div>
       <div class="kpi"><b data-count="${ct.US || 0}/${ct.JP || 0}/${ct.CN || 0}">${nf(ct.US)} / ${nf(ct.JP)} / ${nf(ct.CN)}</b><span>US / JP / CN</span></div>
     </div>
-    <h2>Топ-5 ${hint("Новые молекулы периода по приоритету маршрута. Клик — досье.")}</h2>
+    <h2>Топ-5 ${hint("Мы отобрали пять новых молекул с самым высоким приоритетом. Нажмите на карточку, чтобы открыть досье.")}</h2>
     <div class="grid g5">${r.release.map((c, i) => candidateCard(c, i + 1)).join("") || "<p class='muted'>Нет новых молекул</p>"}</div>
     <div class="grid g2 mt">
-      <section><h2>Отслеживаем ${hint("Досье команды: BMS-986365 (кандидат), MariTide (угроза портфелю «Листата»)")}</h2>
+      <section><h2>Отслеживаем ${hint("За этими молекулами мы следим отдельно. BMS-986365 мы рассматриваем как кандидата для компании. MariTide может потеснить препарат «Листата» из портфеля компании.")}</h2>
         <div class="grid g2">${Object.values(r.watchlist || {}).map((c) => candidateCard(c)).join("") || "<p class='muted'>—</p>"}</div></section>
-      <section><h2>Изменения ${hint(ch ? `Против «${ch.previous_label}». Наведите на строку — событие-причина.` : "")}</h2>${changes}</section>
+      <section><h2>Изменения ${hint(ch ? `Мы сравнили этот срез со срезом «${ch.previous_label}». Наведите курсор на строку, чтобы увидеть событие, которое изменило оценку.` : "Предыдущего среза для сравнения нет.")}</h2>${changes}</section>
     </div>`;
   clickRows(view);
 }
-const causeTip = (x) => x.caused_by.slice(0, 2).map((e) => e.event_date + " · " + e.title).join("\n") || "пересчёт баллов";
+const causeTip = (x) => x.caused_by.length ? "Оценку изменило событие " + shortDate(x.caused_by[0].event_date) + ": " + x.caused_by[0].title
+  : "Новых событий не было. Оценка изменилась после уточнения данных.";
 function candidateCard(c, rank) {
   return `<div class="card cand-card" data-route="${esc(c.action)}" data-href="#/dossier/${encodeURIComponent(c.id)}" tabindex="0"
-      title="${esc(c.main_reason)}${c.aliases.length > 1 ? "\nАлиасы: " + c.aliases.join(", ") : ""}">
+      data-tip="${esc(c.main_reason)}">
     <div class="title"><span class="name">${rank ? `<span class="rank">${rank}</span>` : ""}${esc(c.name)}</span><span class="prio" title="Приоритет маршрута">${nf(c.priority, 0)}</span></div>
     <div class="pill-row">${actionBadge(c.action)}<span class="chip" title="${esc(c.max_phase)}">${esc(phaseShort(c.max_phase))}</span><span class="chip">${esc((c.countries || []).join("·"))}</span></div>
     ${intervalBar(c.queue)}
@@ -187,11 +195,11 @@ async function viewCandidates(params) {
     <div class="page-head"><h1>Кандидаты</h1><span class="muted small">${nf(data.total)}</span></div>
     <div class="toolbar">
       <form id="cf" class="search"><input name="q" type="search" value="${esc(q.get("q") || "")}" placeholder="Поиск: код, МНН, спонсор" aria-label="Поиск"></form>
-      ${seg("action", ROUTES, ["разработка", "лицензия", "производство", "наблюдать", "снизить"])}
+      ${seg("action", ROUTES, ["разработка", "лицензирование", "производство", "наблюдение", "снижение"])}
       ${seg("country", ["US", "JP", "CN"])}
     </div>
     <div class="table-wrap"><table><thead><tr><th>Молекула</th><th>Фаза</th><th>Маршрут</th><th style="width:28%">Шкала 0–100</th><th class="num">Приоритет</th></tr></thead><tbody>
-    ${data.items.map((c) => `<tr class="click" data-href="#/dossier/${encodeURIComponent(c.id)}" tabindex="0" title="${esc(c.modality + " · " + c.areas.join(", "))}">
+    ${data.items.map((c) => `<tr class="click" data-href="#/dossier/${encodeURIComponent(c.id)}" tabindex="0" data-tip="${esc(modalityName(c.modality))}">
       <td><b>${esc(c.name)}</b> <span class="muted small">${esc(c.countries.join("·"))}</span></td><td>${esc(phaseShort(c.max_phase))}</td>
       <td>${actionBadge(c.action)}</td><td>${intervalBar(c.queue)}</td><td class="num"><b>${nf(c.priority, 0)}</b></td></tr>`).join("")}
     </tbody></table></div>`;
@@ -211,7 +219,7 @@ async function viewEvents(params) {
   const data = await api(`/snapshots/${state.snap}/events?limit=300&${q.toString()}`);
   const link = (k, v) => { const p = new URLSearchParams(q); if (p.get(k) === v) p.delete(k); else p.set(k, v); return "#/events?" + p.toString(); };
   view.innerHTML = `
-    <div class="page-head"><h1>События</h1><span class="muted small">${nf(data.total)} ${hint("Три даты: событие / публикация / загрузка — наведите на дату")}</span></div>
+    <div class="page-head"><h1>События</h1><span class="muted small">${nf(data.total)} ${hint("Для каждого события мы храним три даты: когда оно произошло, когда о нём сообщили и когда мы его загрузили. Наведите курсор на дату, чтобы увидеть все три.")}</span></div>
     <div class="toolbar">
       <form id="ef" class="search"><input name="q" type="search" value="${esc(q.get("q") || "")}" placeholder="Препарат или название" aria-label="Поиск"></form>
       <div class="seg">${Object.keys(TYPE_SHORT).filter((k) => k in data.types).map((k) => `<a href="${link("type", k)}" class="${q.get("type") === k ? "on" : ""}">${esc(TYPE_SHORT[k])}</a>`).join("")}</div>
@@ -219,7 +227,7 @@ async function viewEvents(params) {
     </div>
     <div class="table-wrap"><table><thead><tr><th>Дата</th><th>Событие</th><th>Тип</th><th>Страны</th></tr></thead><tbody>
     ${data.items.map((e) => `<tr>
-      <td class="dates" title="событие ${esc(e.event_date || "—")} · публикация ${esc(e.source.published_at || "—")} · загрузка ${esc((e.source.fetched_at || "").slice(0, 10))}">${shortDate(e.event_date)}</td>
+      <td class="dates" data-tip="Событие ${esc(shortDate(e.event_date) || "нет даты")}. Сообщение ${esc(shortDate(e.source.published_at) || "нет даты")}. Загрузка ${esc(shortDate(e.source.fetched_at))}.">${shortDate(e.event_date)}</td>
       <td><a href="${esc(e.source.url)}" target="_blank" rel="noopener" title="${esc(e.source.record_id + " · " + (e.sponsor || ""))}">${esc(e.title)}</a>
         ${(e.candidate_ids || []).slice(0, 3).map((id) => `<a class="chip" href="#/dossier/${encodeURIComponent(id)}">${esc(id)}</a>`).join("")}</td>
       <td><span class="chip" title="${esc((data.types[e.type] || e.type) + (e.details && e.details.why_stopped ? " — " + e.details.why_stopped : ""))}">${esc(TYPE_SHORT[e.type] || e.type)}${e.stop_reason ? " · " + esc(e.stop_reason) : ""}</span></td>
@@ -236,7 +244,7 @@ async function viewEvents(params) {
 // ---------- Досье ----------
 function domainBars(contribs) {
   return `<div class="domains">${Object.values(contribs).map((v) => `
-      <div class="dom" title="${esc(v.why || v.basis || "")}"><span>${esc(v.label)}</span>
+      <div class="dom" data-tip="${esc(v.why || "Данных по этому направлению пока нет.")}"><span>${esc(v.label)}</span>
         <div class="mini"><div style="left:${v.from / v.weight * 100}%;width:${Math.max(2, (v.to - v.from) / v.weight * 100)}%" class="${v.lo === null ? "unknown" : ""}"></div></div>
         <b>${v.lo === null ? "?" : nf(v.lo, 1) + (v.hi !== v.lo ? "–" + nf(v.hi, 1) : "")}</b></div>`).join("")}</div>`;
 }
@@ -259,16 +267,19 @@ async function viewDossier(cid) {
   view.innerHTML = `
     <a class="back" href="#/release">← Выпуск</a>
     <div class="page-head"><h1 title="${esc(c.aliases.join(", "))}">${esc(c.name)}</h1>
-      <div class="pill-row">${actionBadge(h.action)}${queueBadge(sc)}<span class="chip">${esc(c.max_phase)}</span><span class="chip">${esc(c.modality)}</span><span class="chip">${esc(c.countries.join("·"))}</span>
+      <div class="pill-row">${actionBadge(h.action)}${queueBadge(sc)}<span class="chip">${esc(phaseShort(c.max_phase))}</span><span class="chip">${esc(modalityName(c.modality))}</span><span class="chip">${esc(c.countries.join("·"))}</span>
       ${d.watchlist ? `<span class="chip">отслеживаем</span>` : ""}<button class="ghost sm" id="md" title="Скачать досье в Markdown">.md</button></div></div>
     <div class="grid g2">
-      <div class="card"><div class="kv">
-        <span>Почему</span><b>${esc(h.main_reason)}</b>
-        <span>Риск</span><b>${esc(h.main_risk)}</b>
-        <span>Пересмотр</span><b>${esc(h.revision_trigger)}</b>
-        ${ctx.team_action ? `<span>Команда</span><b>${esc(ctx.team_action)}</b>` : ""}
-        ${h.stop_factors.length ? `<span>Стоп</span><b class="delta-down">${esc(h.stop_factors.join("; "))}</b>` : ""}</div></div>
-      <div class="card"><div class="score-head"><span class="big">${nf(h.priority, 0)}</span><span class="muted small">приоритет ${hint("Маршрут: пять осей + стоп-факторы. Ниже — шкала 0–100 по шести доменам; пропуск = коридор от 0 до веса.")}</span></div>
+      <div class="card story">
+        <div class="story-head">Мы советуем ${actionBadge(h.action)}</div>
+        <p class="story-main">${esc(h.main_reason)}</p>
+        <div class="story-row"><span>Главный риск</span><p>${esc(h.main_risk)}</p></div>
+        <div class="story-row"><span>Когда вернёмся к решению</span><p>${esc(h.revision_trigger)}</p></div>
+        ${h.auto_action ? `<div class="story-row"><span>Оценка радара</span><p>Автоматическая оценка предлагала ${esc(ROUTE_ACC[h.auto_action] || h.auto_action)}. Мы изменили совет после ручного разбора.</p></div>` : ""}
+        ${h.stop_factors.length ? `<div class="story-row stop"><span>Ограничение</span><p>${esc(h.stop_factors.join(". "))}.</p></div>` : ""}
+        ${ctx.team_action ? fold("Заметки аналитика из рабочей книги", `<p class="small">${esc(ctx.team_action)}</p>`) : ""}
+      </div>
+      <div class="card"><div class="score-head"><span class="big">${nf(h.priority, 0)}</span><span class="muted small">приоритет ${hint("Приоритет показывает, насколько срочно стоит заняться молекулой. Полоса ниже показывает оценку от 0 до 100 по шести направлениям. Наведите курсор на направление, чтобы узнать основание.")}</span></div>
         ${intervalBar(sc, true)}${sc ? domainBars(sc.contributions) : ""}</div>
     </div>
     <div class="folds">
@@ -310,14 +321,22 @@ function barChart(items, { height = 150, unit = "", fmt = (v) => nf(v, 0), every
   </div>`;
 }
 const tipEl = (() => { const t = document.createElement("div"); t.className = "tip"; t.hidden = true; document.body.appendChild(t); return t; })();
-document.addEventListener("mouseover", (e) => {
-  const el = e.target.closest("[data-tip]");
-  if (!el) { tipEl.hidden = true; return; }
+// Подсказки: та же карточка при наведении мыши и при фокусе с клавиатуры.
+const showTip = (e) => {
+  const el = e.target.closest && e.target.closest("[data-tip]");
+  if (!el || !el.dataset.tip) { tipEl.hidden = true; return; }
   tipEl.textContent = el.dataset.tip; tipEl.hidden = false;
   const r = el.getBoundingClientRect();
   tipEl.style.left = Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2)) + "px";
-  tipEl.style.top = Math.max(8, r.top - tipEl.offsetHeight - 8) + "px";
-});
+  const above = r.top - tipEl.offsetHeight - 10;
+  tipEl.classList.toggle("below", above < 8);
+  tipEl.style.top = (above < 8 ? r.bottom + 10 : above) + "px";
+  tipEl.style.setProperty("--ax", Math.max(12, Math.min(tipEl.offsetWidth - 12, r.left + r.width / 2 - parseFloat(tipEl.style.left))) + "px");
+};
+document.addEventListener("mouseover", showTip);
+document.addEventListener("focusin", showTip);
+document.addEventListener("focusout", () => { tipEl.hidden = true; });
+window.addEventListener("scroll", () => { tipEl.hidden = true; }, { passive: true });
 
 const SLIDERS = [
   ["net_price_rub", "Цена за условную упаковку", 40000, 140000, 1000, (v) => rub(v)],
@@ -354,7 +373,7 @@ async function viewCalc(params) {
   const tabs = [["deal", "Сделка"], ["demand", "Спрос"], ["pe", "Фармакоэкономика"]];
   view.innerHTML = `
     <div class="page-head"><h1>Расчёт РФ</h1>
-      <span class="chip">BMS-986365 · мКРРПЖ после одного ARPI</span>${hint("Учебные вводы команды (книга Андрея, сценарий v0.5). Российские IN01–IN04 появятся после разговора с клиницистом. Всё пересчитывается само — кнопок нет.")}
+      <span class="chip">BMS-986365 · рак простаты после гормональной терапии</span>${hint("Мы считаем на учебных допущениях из финансовой модели команды. Реальные российские данные о пациентах мы получим у врача. Все числа пересчитываются сами при любом изменении.")}
       <div class="seg big tabs-calc">${tabs.map(([k, l]) => `<a href="#/calc?tab=${k}" class="${tab === k ? "on" : ""}">${l}</a>`).join("")}</div></div>
     <div id="calcbody"></div>`;
   const body = document.getElementById("calcbody");
@@ -397,12 +416,12 @@ function renderDeal(body, meth, bms) {
       box.innerHTML = `
         <div class="result-grid">
           <div class="card verdict ${pos ? "ok" : "bad"}" id="verdict">
-            <span class="small muted">Вклад после аванса ${hint("Приведённая маржа минус постоянные расходы, подготовка и аванс — при условии успешного запуска")}</span>
+            <span class="small muted">Вклад после аванса ${hint("Столько компания заработает после всех расходов и аванса правообладателю, если запуск пройдёт успешно. Суммы приведены к дате оценки.")}</span>
             <span class="huge">${nf(a.contribution_after_upfront_mrub, 2)} <small>млн ₽</small></span>
             ${b && Math.abs(delta) > 0.005 ? `<span class="small ${delta > 0 ? "delta-up" : "delta-down"}">${delta > 0 ? "▲" : "▼"} ${nf(Math.abs(delta), 2)} млн ₽ к сценарию</span>` : `<span class="small muted">как в сценарии</span>`}
             <b class="next">${pos ? "✓" : "!"} ${esc(a.next_step)}</b>
           </div>
-          <div class="kpi"><b>${nf(a.threshold_flow_ceil)}</b><span>порог новых пациентов в год ${hint("При меньшем годовом потоке входов в линию сделка не окупается. Эту цифру проверяем у клинициста.")}</span></div>
+          <div class="kpi"><b>${nf(a.threshold_flow_ceil)}</b><span>порог новых пациентов в год ${hint("Столько новых пациентов в год нужно, чтобы сделка окупилась. Эту цифру мы проверим у врача.")}</span></div>
           <div class="kpi"><b>${rub(a.breakeven_price_rub)}</b><span>безубыточная цена</span></div>
           <div class="kpi"><b>${nf(a.launch_year_revenue_mrub, 1)} млн ₽</b><span>выручка в ${a.params.launch_year} г.</span></div>
         </div>
@@ -410,7 +429,7 @@ function renderDeal(body, meth, bms) {
           <div class="card"><h3>Выручка по годам</h3>${barChart(a.rows.map((x) => ({ label: String(x.year).slice(2), value: x.revenue_mrub, muted: x.units === 0, tip: `${x.year}: ${nf(x.revenue_mrub, 1)} млн ₽ · ${nf(x.units, 0)} усл. уп.` })), { unit: "млн ₽", fmt: (v) => nf(v, 0) })}</div>
           <div class="card"><h3>Что изменилось</h3>
             ${r.changes && r.changes.length ? `<div class="cmp">${r.changes.map((c) => `<span>${esc(c.metric)}</span><span class="muted">${fmtChange(c, c.before)}</span><span>→</span><b>${fmtChange(c, c.after)}</b><span class="muted small">${esc(c.unit)}</span>`).join("")}</div>`
-              : `<p class="muted small">Сдвиньте ползунок — здесь появится сравнение со сценарием.</p>`}
+              : `<p class="muted small">Сдвиньте любой ползунок, и здесь появится сравнение со сценарием.</p>`}
             ${r.after.scale ? `<div class="pill-row mt">${queueBadge(r.after.scale)}<span class="small muted">очередь экспертизы</span></div>${intervalBar(r.after.scale, true)}` : ""}
           </div>
         </div>`;
@@ -460,11 +479,11 @@ function renderDemand(body, teamData) {
           <div class="kpi"><b>${nf(r.monthly_starts, 1)}</b><span>стартов в месяц</span></div>
           <div class="kpi"><b>${nf(y0.patient_months, 1)}</b><span>пациенто-месяцев в ${y0.year || ""}</span></div>
           <div class="kpi"><b>${nf(y0.packs, 0)}</b><span>упаковок в ${y0.year || ""}</span></div>
-          <div class="kpi"><b>${conv === undefined ? "—" : nf(conv / 1e6, 1) + " млн ₽"}</b><span>условный оборот ${hint("1 пациенто-месяц = 1 условная упаковка × цена v0.5. Цена реальной упаковки (IN11) пока не задана — физический оборот не считается.")}</span></div>
+          <div class="kpi"><b>${conv === undefined ? "—" : nf(conv / 1e6, 1) + " млн ₽"}</b><span>условный оборот ${hint("Мы считаем месяц лечения одного пациента одной условной упаковкой. Цены реальной упаковки пока нет, поэтому оборот условный.")}</span></div>
         </div>
         <div class="card mt"><div class="section-title"><h3>Пациенты на терапии по месяцам</h3><div class="pill-row small">${ready}</div></div>
           ${barChart(r.months.map((m) => ({ label: m.month === 1 ? String(m.year) : "", value: m.on_therapy || 0, tip: `${m.label}: на терапии ${nf(m.on_therapy, 1)} (новые ${nf(m.new, 1)}, продолжают ${nf(m.continuing, 1)})${m.packs !== null ? " · упаковок " + nf(m.packs, 1) : ""}` })), { height: 170, fmt: (v) => nf(v, 0) })}
-          ${r.missing.length ? `<p class="note">Нет вводов: ${esc(r.missing.join(", "))} — расчёт остановлен на этом шаге</p>` : ""}</div>
+          ${r.missing.length ? `<p class="note">Нам не хватает вводов ${esc(r.missing.join(", "))}, поэтому расчёт остановлен на этом шаге.</p>` : ""}</div>
         <div class="folds">${fold("Таблица по годам", demandYears(r))}</div>`;
     } catch (e) { box.innerHTML = errorBox(e); }
   };
@@ -487,9 +506,9 @@ function renderPharmaco(box) {
     { kind: "budget", title: "Влияние на бюджет", sub: "за год", fields: [["eligible", "Подходящие пациенты", 1000], ["switch_share", "Доля замещения", 0.2], ["extra_cost_per_patient", "Доп. затраты на пациента, ₽", 300000]],
       build: (v) => v, show: (r) => `<span class="big">${nf(r.extra_budget_rub / 1e6, 1)} млн ₽</span><span class="muted small">${nf(r.patients_on_new)} пациентов на новой схеме</span>` },
     { kind: "cagr", title: "CAGR", sub: "кейс 1", fields: [["n_start", "N в начале", 58847], ["n_end", "N в конце", 59405], ["years", "Лет", 1]],
-      build: (v) => v, show: (r) => `<span class="big">${r.cagr === null ? "—" : pct(r.cagr, 1)}</span><span class="muted small">в год ${hint("58 847 случаев C61 (2023) и 59 405 взятых на учёт (2024) — разные знаменатели: пример механики, не тренд")}</span>` },
+      build: (v) => v, show: (r) => `<span class="big">${r.cagr === null ? "—" : pct(r.cagr, 1)}</span><span class="muted small">в год ${hint("Мы взяли два разных показателя за 2023 и 2024 годы. Пример показывает механику расчёта и тренд не описывает.")}</span>` },
   ];
-  box.innerHTML = `<p class="muted small">Формулы организаторов. Нажмите «Вводы», чтобы изменить числа — результат пересчитается сам.</p>
+  box.innerHTML = `<p class="muted small">Здесь мы собрали формулы из материалов организаторов. Откройте «Вводы», чтобы изменить числа. Результат пересчитается сам.</p>
     <div class="grid g3">${blocks.map((b, i) => `<form class="card pe" data-i="${i}"><div class="section-title"><h3>${esc(b.title)}</h3><span class="chip">${esc(b.sub)}</span></div><div class="res"></div>
     ${fold("Вводы", `<div class="form tight">${b.fields.map(([k, l, v]) => `<label>${esc(l)}<input name="${k}" type="number" step="any" value="${v}"></label>`).join("")}</div>`)}</form>`).join("")}</div>`;
   box.querySelectorAll("form").forEach((f) => {
@@ -518,7 +537,7 @@ async function viewScale() {
   let corridor = false;
   const pending = {};
   view.innerHTML = `
-    <div class="page-head"><h1>Шкала 0–100</h1>${hint("Вклад домена = вес × оценка / 4. «?» — нет данных: домен даёт от 0 до полного веса. Ноль в клинике, правах или исполнении — стоп маршрута. Пороги 40 и 65.")}</div>
+    <div class="page-head"><h1>Шкала 0–100</h1>${hint("Каждое направление мы оцениваем от 0 до 4. Чем больше вес направления, тем сильнее оно влияет на итог. Знак вопроса означает, что данных нет. Ноль по клинике, правам или производству останавливает рекомендацию.")}</div>
     <div class="toolbar"><span class="small muted">Пример:</span><div class="seg" id="prof">${profiles.map((p, i) => `<a data-p="${i}">${esc(p[0])}</a>`).join("")}</div>
       <div class="seg" id="mode"><a data-m="point" class="on">Точная оценка</a><a data-m="corr">Коридор</a></div></div>
     <div class="grid g2">
@@ -576,7 +595,7 @@ async function viewReference(params) {
   const trials = ref.trials.filter((t) => !st || t.disease_state.toLowerCase().includes(st.toLowerCase()));
   const rf = (name) => (ref.rf_2024.find((x) => x.indicator.startsWith(name)) || {}).value;
   view.innerHTML = `
-    <div class="page-head"><h1>Справочник РПЖ</h1>${hint("Материалы организаторов (QR последнего слайда). " + (ref.meta.note || ""))}</div>
+    <div class="page-head"><h1>Справочник РПЖ</h1>${hint("Этот справочник дали организаторы кейса. Мы используем его, чтобы сравнивать кандидатов с известными схемами лечения рака простаты.")}</div>
     <div class="kpis">
       <div class="kpi"><b>${nf(rf("Пациенты с впервые"))}</b><span>новых C61 на учёте, 2024</span></div>
       <div class="kpi"><b>${nf(rf("На учете на конец"))}</b><span>на учёте к концу года</span></div>
@@ -592,7 +611,7 @@ async function viewReference(params) {
     </tbody></table></div>
     <div class="folds mt">
       ${fold("Регистрация в РФ", `<div class="table-wrap"><table><tbody>${ref.rf_registration.map((x) => `<tr title="${esc(x.check_level)}"><td><b>${esc(x.inn)}</b></td><td class="small">${esc(x.product)}</td><td class="small">${esc(x.indication)}</td></tr>`).join("")}</tbody></table></div>`, false, count(ref.rf_registration.length))}
-      ${fold("Онкостатистика РФ 2024", `<ul>${ref.rf_2024.map((x) => `<li>${esc(x.indicator)}: <b>${nf(x.value, 1)}</b> ${esc(x.unit)}</li>`).join("")}</ul><p class="note">59 405 — пациенты, 65 200 — опухоли; IV стадия ≠ M1.</p>`)}
+      ${fold("Онкостатистика РФ 2024", `<ul>${ref.rf_2024.map((x) => `<li>${esc(x.indicator)}: <b>${nf(x.value, 1)}</b> ${esc(x.unit)}</li>`).join("")}</ul><p class="note">Число 59 405 считает пациентов, число 65 200 считает опухоли. Четвёртая стадия не всегда означает отдалённые метастазы.</p>`)}
       ${fold("Критерии ответа", `<ul class="small">${ref.criteria.map((c) => `<li><b>${esc(c.code)}</b> ${esc(c.name)} — ${esc(c.definition)}</li>`).join("")}</ul>`)}
     </div>`;
 }
@@ -603,7 +622,7 @@ async function viewRun() {
   const runs = await api("/runs");
   const presets = [["7 дней", 7], ["30 дней", 30], ["90 дней", 90]];
   view.innerHTML = `
-    <div class="page-head"><h1>Новый срез</h1>${hint("Период выбирает эксперт. CT.gov (I/II фаза, US/JP/CN) + FDA → склейка → баллы → сравнение. Ответы кэшируются.")}</div>
+    <div class="page-head"><h1>Новый срез</h1>${hint("Выберите период, и радар заново соберёт данные из открытых реестров США, Японии и Китая. Повторный запуск за тот же период даст тот же результат.")}</div>
     <form class="card" id="rf">
       <div class="seg" id="pre">${presets.map(([l, d]) => `<a data-d="${d}">${l}</a>`).join("")}</div>
       <div class="form mt">
@@ -649,34 +668,46 @@ const runRow = (j) => `<div class="li small"><b>${shortDate(j.request.date_from)
 async function viewMethod() {
   const [team, quality] = await Promise.all([api("/team"), fetch("/static/quality.json").then((r) => r.ok ? r.json() : null).catch(() => null)]);
   const steps = [
-    ["Сбор", "CT.gov API v2 (I/II фаза, центры US/JP/CN), openFDA (NDA/BLA), NCT из списка отслеживания, ручные события с цитатой. jRCT/JPRN не парсятся (правило реестра)."],
-    ["События", "Из структурированных полей: протокол, набор, результаты, первичная точка, остановка (класс причины), одобрение. Три даты раздельно."],
-    ["Склейка", "Коды, otherNames, словарь zh/ja/ru, union-find; одобренные в США (4 361) и комбинации известных отсекаются."],
-    ["Маршрут", "Стоп-факторы + пять осей → разработка / лицензирование / производство / наблюдать / снизить."],
-    ["Шкала 0–100", "Шесть доменов с интервалами (методика команды): пропуск = коридор, не ноль."],
-    ["Досье и РФ", "Пять разделов, опорные КИ, помесячный спрос, сделка, CER/ICER."],
-    ["Сравнение", "Новые и выбывшие, Δ приоритета, событие-причина."],
+    ["Сбор", "Мы читаем открытые реестры. Это база клинических исследований США с центрами в США, Японии и Китае и база одобрений FDA. Японский и китайский национальные реестры запрещают автоматическую выгрузку, поэтому их события мы вносим вручную с цитатой источника."],
+    ["События", "Из каждой записи реестра мы извлекаем события: регистрацию исследования, начало набора, результаты, остановку и одобрение. Для каждого события мы храним три даты: когда оно произошло, когда о нём сообщили и когда мы его загрузили."],
+    ["Склейка", "Одна молекула часто живёт под несколькими кодами и названиями. Мы связываем их по синонимам из реестров и по словарю с китайскими и японскими названиями. Уже одобренные в США вещества и сочетания известных препаратов мы отсеиваем."],
+    ["Совет", "Для каждой молекулы мы проверяем ограничения и оцениваем клинику, конкурентов, потребность в России, права и возможности площадки. По итогу мы советуем разработку, лицензирование, производство, наблюдение или снижение приоритета."],
+    ["Оценка", "Мы считаем оценку от 0 до 100 по шести направлениям. Если данных нет, мы показываем диапазон возможных значений и не подставляем ноль."],
+    ["Досье", "Для отобранных молекул мы собираем досье: пациентов, схему лечения, доказательства, расчёт для России и пробелы в данных. Расчёт по месяцам доходит до упаковок и выручки."],
+    ["Сравнение", "Каждый новый срез мы сравниваем с предыдущим. Так видно, какие молекулы появились, у каких изменился совет и какое событие на это повлияло."],
   ];
   const acc = team.acceptance || [];
   view.innerHTML = `
-    <div class="page-head"><h1>Методология</h1></div>
+    <div class="page-head"><h1>Как устроен радар</h1></div>
     <div class="kpis">
-      <div class="kpi"><b>${quality ? `${nf(quality.passed)}/${nf(quality.total)}` : "—"}</b><span>автотестов</span></div>
-      <div class="kpi"><b>0</b><span>LLM и GPU ${hint("Детерминированные правила и формулы: воспроизводимо, работает на CPU. bge-m3 выбрана бенчмарком, пока не встроена. См. docs/how_it_works.md")}</span></div>
-      <div class="kpi"><b>${acc.length}</b><span>требований кейса</span></div>
-      <div class="kpi"><b>${quality ? esc(quality.generated_at.slice(0, 10)) : "—"}</b><span>прогон тестов</span></div>
+      <div class="kpi"><b>${quality ? `${nf(quality.passed)} из ${nf(quality.total)}` : "—"}</b><span>автотестов пройдено</span></div>
+      <div class="kpi"><b>0</b><span>нейросетей в расчётах ${hint("Радар работает по правилам и формулам. Нейросети и видеокарта ему не нужны, поэтому любой результат можно повторить и проверить.")}</span></div>
+      <div class="kpi"><b>${acc.length}</b><span>требований кейса в матрице</span></div>
+      <div class="kpi"><b>${quality ? esc(shortDate(quality.generated_at.slice(0, 10))) : "—"}</b><span>последний прогон тестов</span></div>
     </div>
-    <div class="pipeline">${steps.map(([t, d], i) => `<div class="pstep" tabindex="0" title="${esc(d)}"><span class="pn">${i + 1}</span>${esc(t)}</div>`).join("")}</div>
+    <div class="pipeline" role="tablist">${steps.map(([t], i) => `<button type="button" class="pstep ${i === 0 ? "on" : ""}" role="tab" data-i="${i}"><span class="pn">${i + 1}</span>${esc(t)}</button>${i < steps.length - 1 ? `<span class="parrow" aria-hidden="true">›</span>` : ""}`).join("")}</div>
+    <div class="card pdetail" id="pdetail" role="tabpanel"></div>
     <div class="folds mt">
-      ${quality ? fold("Автотесты", `<div class="table-wrap"><table><tbody>${quality.suites.map((s) => `<tr title="${esc(s.about || "")}"><td>${esc(s.file)}</td><td class="num">${s.passed}/${s.total}</td></tr>`).join("")}</tbody></table></div>`, false, count(quality.total)) : ""}
-      ${fold("Матрица приёмки", `<div class="table-wrap"><table><tbody>${acc.map((a) => `<tr title="${esc(a.acceptance)}"><td>${esc(a.id)}</td><td class="small">${esc(a.requirement.slice(0, 110))}</td><td><span class="chip">${esc(a.status)}</span></td></tr>`).join("")}</tbody></table></div>`, false, count(acc.length))}
+      ${quality ? fold("Автотесты", `<div class="table-wrap"><table><tbody>${quality.suites.map((x) => `<tr><td>${esc(x.about || x.file)}</td><td class="num">${x.passed} из ${x.total}</td></tr>`).join("")}</tbody></table></div>`, false, count(quality.total)) : ""}
+      ${fold("Матрица приёмки кейса", `<div class="table-wrap"><table><tbody>${acc.map((x) => `<tr><td>${esc(x.id)}</td><td class="small">${esc(x.requirement.slice(0, 120))}</td><td><span class="chip">${esc(x.status)}</span></td></tr>`).join("")}</tbody></table></div>`, false, count(acc.length))}
       ${fold("Ограничения", `<ul class="small">
-        <li>CT.gov отдаёт текущую версию записи: даты событий фильтруются по периоду, поля — на дату загрузки.</li>
-        <li>JP/CN-реестры — через центры в CT.gov и ручные события.</li>
-        <li>Модальность/область у одобрений FDA — по тексту; права и патенты РФ/ЕАПВ — вручную.</li>
-        <li>Российские вводы без документов пусты — расчёт показывает, где остановился.</li>
-        <li>В рабочем конвейере нет LLM и эмбеддингов: bge-m3 выбрана бенчмарком (на CPU), но пока не встроена; LLM-разбор пресс-релизов zh/ja — только с дословной цитатой. Подробно — docs/how_it_works.md.</li></ul>`)}
+        <li>Реестр исследований США хранит только текущую версию записи. Даты событий мы фильтруем по периоду, остальные поля берём на день загрузки.</li>
+        <li>Японию и Китай мы видим через центры этих стран в реестре США и через события, внесённые вручную.</li>
+        <li>Права и патенты в России мы проверяем вручную.</li>
+        <li>Российские данные без документа мы оставляем пустыми. Расчёт показывает, на каком шаге он остановился.</li>
+        <li>Языковые модели в радар пока не встроены. Модель для поиска по смыслу на китайском и японском мы уже выбрали и подключим следующим шагом.</li></ul>`)}
     </div>`;
+  const detail = document.getElementById("pdetail");
+  const select = (i) => {
+    view.querySelectorAll(".pstep").forEach((b) => { const on = Number(b.dataset.i) === i; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    detail.innerHTML = `<div class="pd-head"><span class="pn">${i + 1}</span><b>${esc(steps[i][0])}</b></div><p>${esc(steps[i][1])}</p>`;
+  };
+  view.querySelectorAll(".pstep").forEach((b) => {
+    b.addEventListener("click", () => select(Number(b.dataset.i)));
+    b.addEventListener("mouseenter", () => select(Number(b.dataset.i)));
+    b.addEventListener("focus", () => select(Number(b.dataset.i)));
+  });
+  select(0);
 }
 
 // ---------- Интерактивная инструкция (тур) ----------
@@ -684,39 +715,47 @@ async function viewMethod() {
 // пока элемент появится. На шагах «Попробуйте» можно действовать самому или нажать кнопку
 // действия. Esc — выход, ←/→ — назад/далее. Первый визит — предложение пройти тур.
 const watchId = (key) => (state.release && (state.release.watchlist || {})[key] || {}).id;
+const dossierHash = () => "#/dossier/" + encodeURIComponent(watchId("bms-986365") || "");
+const openFold = (title) => () => {
+  const d = [...document.querySelectorAll("details.fold")].find((x) => x.querySelector("summary span")?.textContent.startsWith(title));
+  if (d) d.open = true;
+  return d || null;
+};
 const TOUR = [
-  { hash: "#/release", sel: "#snapshot", title: "Срез — снимок радара",
-    text: "Радар собирает события за период и сохраняет датированный срез. Здесь переключаются срезы: на защите эксперт задаёт свой период." },
-  { hash: "#/release", sel: ".kpis", title: "Что собрано",
-    text: "Записи реестров → события → новые молекулы. Последняя плитка — события по странам: США, Япония, Китай." },
-  { hash: "#/release", sel: ".g5", title: "Топ-5 выпуска",
-    text: "Цвет — рекомендованный маршрут: разработка, лицензирование, производство, наблюдать. Крупное число — приоритет. Наведите на карточку — увидите обоснование." },
-  { hash: "#/release", sel: ".g5 .cand-card .bar", title: "Шкала 0–100",
-    text: "Полоса — интервал оценки по методике команды, риски — пороги 40 и 65. Широкая полоса — мало данных: неизвестное хранится коридором, а не нулём." },
+  { hash: "#/release", sel: "#snapshot", title: "Срез радара",
+    text: "Радар регулярно собирает данные о клинических исследованиях и одобрениях препаратов. Каждый такой сбор мы сохраняем как срез с датами. Здесь можно переключаться между срезами." },
+  { hash: "#/release", sel: ".kpis", title: "Что мы нашли",
+    text: "Сначала мы показываем объём работы. Здесь видно, сколько записей мы прочитали в реестрах, сколько событий извлекли и сколько новых молекул нашли в США, Японии и Китае." },
+  { hash: "#/release", sel: ".g5", title: "Пять главных кандидатов",
+    text: "Мы отобрали пять новых молекул с самым высоким приоритетом. Цвет карточки показывает наш совет компании. Число справа показывает приоритет. Наведите курсор на карточку, и появится короткое обоснование." },
+  { hash: "#/release", sel: ".g5 .cand-card .bar", title: "Оценка от 0 до 100",
+    text: "Полоса показывает, насколько молекула подходит компании. Если данных мало, полоса широкая: мы показываем весь диапазон возможных значений. Две отметки на полосе обозначают пороги 40 и 65." },
   { hash: "#/release", sel: ".list", title: "Что изменилось",
-    text: "Сравнение с прошлым срезом: сначала молекулы, сменившие маршрут. Наведите на строку — увидите событие, которое сдвинуло оценку." },
-  { hash: "#/candidates", sel: ".toolbar", title: "Все кандидаты",
-    text: "Поиск по коду, МНН или спонсору и переключатели маршрута и страны. Строка таблицы кликабельна целиком." },
-  { hash: () => "#/dossier/" + encodeURIComponent(watchId("bms-986365") || ""), sel: ".kv", title: "Досье: решение",
-    text: "Главное — сверху: почему такой маршрут, основной риск и какое событие заставит пересмотреть решение. Отдельно — решение команды." },
-  { hash: () => "#/dossier/" + encodeURIComponent(watchId("bms-986365") || ""), sel: ".domains", title: "Шесть доменов",
-    text: "Клиника, доступ в РФ, конкуренты, экономика, права, исполнение. Заштриховано — нет данных: досье честно показывает пробел." },
-  { hash: () => "#/dossier/" + encodeURIComponent(watchId("bms-986365") || ""), sel: ".folds", title: "Подробности по запросу",
-    text: "Когорта, схема, доказательства с тремя датами, расчёт РФ, патенты, конкуренты из справочника организаторов, досье команды и список пробелов. Кнопка .md выгружает досье." },
-  { hash: "#/calc", sel: "#sliders", title: "Попробуйте: пересчёт вывода",
-    text: "Шаг 03 кейса: измените цену, долю назначений или год запуска — вывод пересчитается сразу. Нажмите кнопку ниже или сдвиньте ползунок сами.",
-    action: ["Цена 70 000 ₽", () => { const s = document.querySelector("input[name=net_price_rub]"); if (s) { s.value = 70000; s.dispatchEvent(new Event("input", { bubbles: true })); } }] },
-  { hash: "#/calc", sel: "#verdict", wait: 700, title: "Вывод меняется",
-    text: "Зелёный — «Запросить права и условия», красный — «Пересмотреть условия». Рядом — порог потока пациентов, при котором сделка окупается." },
-  { hash: "#/scale", sel: "#domains-input", title: "Попробуйте: шкала",
-    text: "Кликайте оценки 0–4 по каждому домену, «?» — нет данных. В режиме «Коридор» два клика задают диапазон. Результат справа.",
-    action: ["Пример BMS-986365", () => { const a = [...document.querySelectorAll("#prof a")].find((x) => x.textContent.includes("BMS")); if (a) a.click(); }] },
-  { hash: "#/reference", sel: ".kpis", title: "Справочник организаторов",
-    text: "Материалы из QR кейса: 35 ключевых КИ по раку простаты, регистрация в РФ, онкостатистика 2024. Они же подмешиваются в досье как конкуренты." },
-  { hash: "#/run", sel: "#rf", title: "Новый срез за период эксперта",
-    text: "Выберите даты (или 7/30/90 дней) и срез для сравнения — радар заново соберёт CT.gov и FDA, склеит молекулы и пересчитает выпуск." },
-  { hash: "#/method", sel: ".pipeline", title: "Как это работает",
-    text: "Семь шагов конвейера — наведите на шаг. Всё детерминировано: правила и формулы, без LLM и видеокарты; рядом — автотесты и матрица приёмки кейса." },
+    text: "Здесь мы сравниваем текущий срез с предыдущим. Наверху стоят молекулы, для которых изменился наш совет. Наведите курсор на строку, чтобы увидеть событие, из-за которого это произошло." },
+  { hash: "#/candidates", sel: ".toolbar", title: "Поиск по всем кандидатам",
+    text: "В этом разделе собраны все новые молекулы. Ищите по коду, названию или компании. Переключатели сужают список по нашему совету и по стране." },
+  { hash: dossierHash, sel: ".story", title: "Досье начинается с вывода",
+    text: "Сверху мы пишем, что советуем сделать и почему. Ниже указан главный риск и момент, когда мы вернёмся к решению." },
+  { hash: dossierHash, sel: ".domains", title: "Из чего складывается оценка",
+    text: "Оценку мы собираем из шести направлений, от клинических данных до прав и производства. Наведите курсор на строку, чтобы узнать основание. Штриховка означает, что данных пока нет." },
+  { hash: dossierHash, pick: openFold("Доказательства"), title: "Доказательства с источниками",
+    text: "Мы раскрыли раздел с доказательствами. Каждый факт ведёт на первоисточник. Рядом стоит дата события, при наведении видны все три даты." },
+  { hash: dossierHash, pick: openFold("Пробелы"), title: "Чего мы пока не знаем",
+    text: "Мы прямо показываем пробелы в данных. Так эксперт сразу видит, что нужно проверить до решения. Остальные разделы досье открываются так же, кликом по заголовку." },
+  { hash: "#/calc", sel: "#sliders", title: "Попробуйте пересчитать",
+    text: "Это подробный расчёт для России по одному кандидату. Меняйте цену, долю назначений или год запуска, и вывод пересчитается сразу. Нажмите кнопку ниже, и мы снизим цену до 70 000 ₽.",
+    action: ["Снизить цену до 70 000 ₽", () => { const s = document.querySelector("input[name=net_price_rub]"); if (s) { s.value = 70000; s.dispatchEvent(new Event("input", { bubbles: true })); } }] },
+  { hash: "#/calc", sel: "#verdict", wait: 700, title: "Как меняется вывод",
+    text: "Если сделка уходит в минус, карточка становится красной, и мы советуем пересмотреть условия. Рядом видно, сколько пациентов в год нужно, чтобы сделка окупилась." },
+  { hash: "#/scale", sel: "#domains-input", title: "Соберите оценку сами",
+    text: "Здесь можно выставить оценку по каждому направлению кликом от 0 до 4. Знак вопроса означает, что данных нет. Нажмите кнопку, чтобы загрузить наш пример по BMS-986365.",
+    action: ["Загрузить пример BMS-986365", () => { const a = [...document.querySelectorAll("#prof a")].find((x) => x.textContent.includes("BMS")); if (a) a.click(); }] },
+  { hash: "#/reference", sel: ".kpis", title: "Данные организаторов",
+    text: "Организаторы кейса дали справочник по раку простаты. Мы используем его в досье, чтобы сравнивать кандидата с известными схемами лечения." },
+  { hash: "#/run", sel: "#rf", title: "Новый срез за любой период",
+    text: "Эксперт может выбрать любой период. Радар заново соберёт данные, найдёт новые молекулы и сравнит результат с прошлым срезом." },
+  { hash: "#/method", sel: ".pipeline", title: "Как устроен радар",
+    text: "Работа радара состоит из семи шагов. Нажмите на любой шаг, и ниже появится описание. Радар работает по правилам и формулам, поэтому результат можно повторить и проверить." },
 ];
 
 const tour = { i: -1, spot: null, pop: null };
@@ -746,6 +785,15 @@ async function waitFor(sel, ms = 6000) {
   }
   return null;
 }
+async function waitPick(fn, ms = 6000) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    const el = fn();
+    if (el) return el;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return null;
+}
 async function tourShow(i) {
   if (i < 0 || i >= TOUR.length) { tourEnd(); return; }
   tour.i = i;
@@ -754,7 +802,7 @@ async function tourShow(i) {
   const hash = typeof st.hash === "function" ? st.hash() : st.hash;
   if (location.hash !== hash) location.hash = hash;
   tour.pop.innerHTML = `<div class="tour-wait">…</div>`;
-  const el = await waitFor(st.sel);
+  const el = st.pick ? await waitPick(st.pick) : await waitFor(st.sel);
   if (tour.i !== i) return;
   await new Promise((r) => setTimeout(r, st.wait || 350));
   if (tour.i !== i) return;
@@ -805,7 +853,7 @@ function offerTour() {
   if (localStorage.getItem("tourDone") || document.querySelector(".tour-offer")) return;
   const box = document.createElement("div");
   box.className = "tour-offer";
-  box.innerHTML = `<b>Первый раз здесь?</b><span>Короткий тур по радару — 15 шагов, около 2 минут.</span>
+  box.innerHTML = `<b>Первый раз здесь?</b><span>Мы покажем главное за ${TOUR.length} шагов. Это займёт около двух минут.</span>
     <div class="pill-row"><button class="sm" data-a="go">Начать тур</button><button class="ghost sm" data-a="no">Не сейчас</button></div>`;
   box.addEventListener("click", (e) => {
     const a = e.target.dataset.a;

@@ -164,7 +164,7 @@ def test_dossier_without_context_lists_gaps(client):
     cid = items["items"][0]["id"]
     d = client.get(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/dossier").json()
     gaps = " ".join(d["gaps"])
-    assert "ГРЛС" in gaps and "Патент" in gaps
+    assert "ГРЛС" in gaps and "патент" in gaps.lower()
     assert d["sections"]["comparators"] is None  # не РПЖ — опорные КИ РПЖ не подмешиваются
 
 
@@ -528,3 +528,37 @@ def test_tour_steps_target_existing_elements():
     tabs = set(re.findall(r'href="(#/[a-z]+)" data-tab', html))
     assert hashes <= tabs | {"#/release"}
     assert 'id="tour-btn"' in html and "tourDone" in js and "Escape" in js
+
+
+# ---------- стиль текстов: от лица команды, без тире и противительных союзов ----------
+ADVERSATIVE = re.compile(r" — | – |\bно\b|\bоднако\b|\bзато\b|\bхотя\b|(?<![\w-])а(?![\w-])")
+
+
+def _user_texts(js):
+    tour = js[js.index("const TOUR = ["):js.index("const tour = {")]
+    texts = re.findall(r'(?:text|title): "([^"]+)"', tour)
+    texts += re.findall(r'hint\("([^"]+)"\)', js)
+    return texts
+
+
+def test_tour_and_hints_are_plain_we_voice():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    texts = _user_texts(js)
+    assert len(texts) >= 40
+    bad = [t for t in texts if ADVERSATIVE.search(t)]
+    assert not bad, bad
+    assert sum("Мы " in t or " мы " in t for t in texts) >= 15
+
+
+def test_backend_recommendations_are_plain():
+    real = Path(__file__).resolve().parents[2] / "snapshots" / "radar_2026-10-01_2026-11-28.json"
+    s = json.loads(real.read_text(encoding="utf-8"))
+    for c in s["candidates"].values():
+        sc = c["score"]
+        for t in (sc["main_reason"], sc["main_risk"], sc["revision_trigger"]):
+            assert "rf_need" not in t and " — " not in t, t
+
+
+def test_routes_shown_as_nouns():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    assert '"наблюдать": "наблюдение"' in js and "routeName(a)" in js

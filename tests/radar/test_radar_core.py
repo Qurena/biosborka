@@ -215,3 +215,15 @@ def test_dossier_lists_gaps_when_no_rf_context():
     assert any("ГРЛС" in g for g in doc["gaps"])
     md = dossier.to_markdown(doc)
     assert "NCT40" in md and "Рекомендация" in md
+
+
+def test_team_route_overrides_auto_route_and_texts_are_plain():
+    raws = [study("NCT70000001", [drug("ZZ-901")], phases=("PHASE2",), results="2026-11-12")]
+    cand, auto = next(iter(_scored(raws).values()))
+    assert "rf_need" not in auto["main_risk"] and "—" not in auto["main_reason"]
+    assert auto["main_reason"].endswith(".") and auto["revision_trigger"].startswith("Вернёмся")
+    ctx = {cand.id: {"team_route": "наблюдать", "team_reason": "Мы советуем ждать."}}
+    _, t = next(iter(_scored(raws, ctx).values()))
+    assert t["action"] == "наблюдать" and t["main_reason"] == "Мы советуем ждать."
+    if auto["action"] != "наблюдать":
+        assert t["auto_action"] == auto["action"]
