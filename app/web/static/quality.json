@@ -1,9 +1,15 @@
 {
- "generated_at": "2026-11-29 23:31",
- "total": 133,
- "passed": 133,
- "seconds": 22.373538,
+ "generated_at": "2026-11-29 23:35",
+ "total": 140,
+ "passed": 140,
+ "seconds": 24.109693,
  "suites": [
+  {
+   "file": "test_http_and_isolation.py",
+   "passed": 7,
+   "total": 7,
+   "about": "Загрузчик: повторы, лимиты, кэш; приложение без БД-стека"
+  },
   {
    "file": "test_pharmacoecon.py",
    "passed": 47,

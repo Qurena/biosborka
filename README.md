@@ -46,7 +46,7 @@ LLM с проверкой цитат). Инфраструктуру — Docker C
 ```bash
 pip install fastapi "uvicorn[standard]" pydantic openpyxl pytest httpx ruff
 uvicorn app.radar_app:app --port 8790          # http://127.0.0.1:8790
-pytest tests/radar                              # 133 теста
+pytest tests/radar                              # 140 тестов
 python scripts/quality_report.py                # отчёт для экрана «Методология и качество»
 ```
 
