@@ -399,3 +399,48 @@ def test_watchlist_history_alone_does_not_enter_release():
     assert s["watchlist"]["bms-986365"] in s["candidates"]
     assert s["watchlist"]["bms-986365"] not in s["release"]
     assert any("NEW" in cid.upper() for cid in s["release"])
+
+
+# ---------- движение и палитра (правила из скиллов анимации) ----------
+
+CSS = (WEB / "static" / "app.css").read_text(encoding="utf-8")
+JS = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+
+
+def test_motion_respects_reduced_motion():
+    assert "@media (prefers-reduced-motion: reduce)" in CSS
+    assert 'matchMedia("(prefers-reduced-motion: reduce)")' in JS
+    assert "canAnimate()" in JS
+
+
+def test_motion_uses_transform_opacity_and_one_curve():
+    assert "transition-all" not in CSS and "transition: all" not in CSS
+    assert "cubic-bezier(0.23, 1, 0.32, 1)" in CSS and "cubic-bezier(0.23, 1, 0.32, 1)" in JS
+    # анимируемые свойства в JS — только opacity и transform
+    for frame in re.findall(r"animate\(\[(.*?)\]", JS, flags=re.S):
+        props = set(re.findall(r"(\w+):", frame))
+        assert props <= {"opacity", "transform"}, props
+
+
+def test_hover_and_press_are_subtle():
+    assert "scale(.97)" in CSS  # нажатие
+    assert re.search(r"hover:\s*hover", CSS)  # ховер только на устройствах с мышью
+    assert not re.search(r"scale\(1\.0[5-9]|scale\(1\.[1-9]", CSS)  # без «воздушного шара»
+
+
+def test_palette_is_defined_once_and_routes_share_it():
+    for var in ("--dev", "--lic", "--mfg", "--watch", "--down", "--teal", "--navy"):
+        assert re.search(rf"{var}:\s*#[0-9a-f]{{6}}", CSS), var
+    for route in ("разработка", "лицензирование", "производство", "наблюдать"):
+        assert f".b-{route}" in CSS and f'data-route="{route}"' in CSS
+    # вне :root нет «сырых» цветов маршрутов — только переменные
+    body = CSS.split("}", 1)[1]
+    for hexv in ("#0e8c7c", "#3a6fd8", "#7a5bd0", "#c08a1e", "#c4505a"):
+        assert hexv not in body, hexv
+
+
+def test_no_external_scripts_or_fonts():
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    assert not re.search(r'<script[^>]+src="https?://', html)
+    links = [u for u in re.findall(r'(?:src|href)="([^"]*)"', html) if not u.startswith("data:")]
+    assert all(not u.startswith(("http:", "https:", "//")) for u in links), links

@@ -4,7 +4,53 @@
 const API = "/api/v1/radar";
 const view = document.getElementById("view");
 const snapSel = document.getElementById("snapshot");
-const state = { snapshots: [], snap: null, release: null, method: null };
+const state = { snapshots: [], snap: null, release: null, method: null, seen: new Set() };
+
+// ---------- движение (правила: transform/opacity, ease-out cubic-bezier(.23,1,.32,1),
+// появление 300 мс; частые действия — фильтры, пересчёты — без анимации; reduced-motion — без) ----------
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const canAnimate = () => !reduceMotion.matches && typeof Element.prototype.animate === "function";
+function enter(el, delay = 0, dy = 8) {
+  if (!canAnimate() || !el) return;
+  el.animate([{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: "none" }],
+    { duration: 300, delay, easing: EASE, fill: "backwards" });
+}
+function stagger(nodes, step = 40, max = 10) {
+  [...nodes].forEach((el, i) => enter(el, Math.min(i, max) * step));
+}
+function growBars(root) {
+  if (!canAnimate()) return;
+  root.querySelectorAll(".bar .fill").forEach((el, i) =>
+    el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      { duration: 500, delay: 120 + Math.min(i, 10) * 40, easing: EASE, fill: "backwards" }));
+}
+function countUp(root) {
+  if (!canAnimate()) return;
+  root.querySelectorAll("[data-count]").forEach((el) => {
+    const parts = el.dataset.count.split("/").map(Number);
+    if (parts.some(Number.isNaN)) return;
+    const t0 = performance.now(), dur = 600;
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = parts.map((v) => nf(Math.round(v * e))).join(" / ");
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+function moveTabIndicator() {
+  const tabs = document.getElementById("tabs");
+  let ind = tabs.querySelector(".tab-ind");
+  if (!ind) { ind = document.createElement("span"); ind.className = "tab-ind"; tabs.appendChild(ind); }
+  const a = tabs.querySelector("a.active");
+  if (!a) { ind.style.width = "0"; return; }
+  ind.style.width = a.offsetWidth + "px";
+  ind.style.transform = `translateX(${a.offsetLeft}px)`;
+}
+window.addEventListener("resize", moveTabIndicator);
+const skeleton = () => `<div class="loading" aria-busy="true" aria-label="Загрузка"><div class="sk h"></div><div class="sk" style="width:70%"></div>
+  <div class="sk row"><div></div><div></div><div></div><div></div></div><div class="sk"></div><div class="sk" style="width:85%"></div></div>`;
 
 // ---------- утилиты ----------
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -49,6 +95,7 @@ function intervalBar(q, thresholds = [40, 65]) {
 }
 function setActiveTab(name) {
   document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("active", a.dataset.tab === name));
+  moveTabIndicator();
 }
 function errorBox(e) { return `<div class="err">Ошибка: ${esc(e.message || e)}</div>`; }
 const dossierLink = (id, label) => `<a href="#/dossier/${encodeURIComponent(id)}">${esc(label || id)}</a>`;
@@ -95,12 +142,12 @@ async function viewRelease() {
     <p class="lead">Срез «${esc(r.label)}», период ${esc(r.period.from)} — ${esc(r.period.to)}, построен ${esc(r.run_at)}.
       События I/II фазы (включая совмещённые) и регистрационные события в США, Японии и Китае, склеенные по молекуле.</p>
     <div class="kpis">
-      <div class="kpi"><b>${nf(src.ctgov && src.ctgov.records)}</b><span>записей CT.gov</span></div>
-      <div class="kpi"><b>${nf(r.counts.events)}</b><span>событий после дедупликации</span></div>
-      <div class="kpi"><b>${nf(r.counts.candidates)}</b><span>кандидатов (молекул)</span></div>
-      <div class="kpi"><b>${nf(r.counts.novel_candidates)}</b><span>новых молекул</span></div>
-      <div class="kpi"><b>${nf(countries.US)} / ${nf(countries.JP)} / ${nf(countries.CN)}</b><span>событий US / JP / CN</span></div>
-      <div class="kpi"><b>${nf(r.counts.manual_review_pairs)}</b><span>пар на ручную проверку склейки</span></div>
+      <div class="kpi"><b data-count="${src.ctgov ? src.ctgov.records : ""}">${nf(src.ctgov && src.ctgov.records)}</b><span>записей CT.gov</span></div>
+      <div class="kpi"><b data-count="${r.counts.events}">${nf(r.counts.events)}</b><span>событий после дедупликации</span></div>
+      <div class="kpi"><b data-count="${r.counts.candidates}">${nf(r.counts.candidates)}</b><span>кандидатов (молекул)</span></div>
+      <div class="kpi"><b data-count="${r.counts.novel_candidates}">${nf(r.counts.novel_candidates)}</b><span>новых молекул</span></div>
+      <div class="kpi"><b data-count="${countries.US || 0}/${countries.JP || 0}/${countries.CN || 0}">${nf(countries.US)} / ${nf(countries.JP)} / ${nf(countries.CN)}</b><span>событий US / JP / CN</span></div>
+      <div class="kpi"><b data-count="${r.counts.manual_review_pairs}">${nf(r.counts.manual_review_pairs)}</b><span>пар на ручную проверку склейки</span></div>
     </div>
     ${sourceStatus(src)}
     <h2>Топ-5 кандидатов выпуска</h2>
@@ -121,7 +168,7 @@ function sourceStatus(src) {
   return `<div class="pill-row small">Источники: ${items.join("")}</div>`;
 }
 function candidateCard(c, rank, watchKey) {
-  return `<div class="card cand-card">
+  return `<div class="card cand-card" data-route="${esc(c.action)}">
     <div class="title"><span class="name">${rank ? rank + ". " : ""}${dossierLink(c.id, c.name)}</span>${actionBadge(c.action)}</div>
     <div class="meta">${esc(c.max_phase)} · ${esc(c.modality)} · ${esc((c.areas || []).join(", "))} · ${esc((c.countries || []).join("/"))}</div>
     <div class="meta">Алиасы: ${esc(c.aliases.join(", "))}</div>
@@ -561,7 +608,7 @@ async function route() {
   const [name, arg] = path.split("/");
   const tab = name === "dossier" ? "candidates" : name;
   setActiveTab(tab);
-  view.innerHTML = `<div class="loading">Загрузка…</div>`;
+  view.innerHTML = skeleton();
   try {
     if (!state.snapshots.length) await loadSnapshots();
     const needSnap = ["release", "candidates", "events", "dossier"].includes(name);
@@ -578,6 +625,17 @@ async function route() {
     else if (name === "method") await viewMethod();
     else view.innerHTML = `<p>Раздел не найден. <a href="#/release">На главную</a></p>`;
     view.focus({ preventScroll: true });
+    // Полная хореография — при первом показе экрана для данного среза; повторные заходы
+    // и смена фильтров — только короткое проявление, без каскадов.
+    const key = `${name}|${state.snap}|${arg || ""}`;
+    const first = !state.seen.has(key) && !query;
+    state.seen.add(key);
+    enter(view, 0, first ? 8 : 4);
+    if (first) {
+      stagger(view.querySelectorAll(".kpi, .cand-card"));
+      growBars(view);
+      countUp(view);
+    }
   } catch (e) { view.innerHTML = errorBox(e); }
 }
 window.addEventListener("hashchange", route);
