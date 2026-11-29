@@ -444,3 +444,45 @@ def test_no_external_scripts_or_fonts():
     assert not re.search(r'<script[^>]+src="https?://', html)
     links = [u for u in re.findall(r'(?:src|href)="([^"]*)"', html) if not u.startswith("data:")]
     assert all(not u.startswith(("http:", "https:", "//")) for u in links), links
+
+
+# ---------- минимальный интерфейс (UX): мало текста, всё кликабельно ----------
+
+def test_tabs_are_short():
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    labels = re.findall(r'data-tab="[a-z]+">([^<]+)</a>', html)
+    assert len(labels) == 8 and all(len(lb) <= 12 for lb in labels), labels
+
+
+def test_details_are_collapsed_and_explanations_in_hints():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    assert "<details class=\"fold\"" in js  # подробности по запросу
+    assert js.count("hint(") >= 8  # пояснения — в подсказках, а не абзацами
+    assert "class=\"lead\"" not in js  # нет абзацев-вступлений
+
+
+def test_cards_and_rows_are_clickable_with_keyboard():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    assert "data-href=" in js and 'e.key === "Enter"' in js
+    assert js.count('tabindex="0"') >= 4
+
+
+def test_case_step_03_has_sliders_with_debounced_recalc():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    for field in ("net_price_rub", "uptake_share", "launch_year"):
+        assert f'["{field}"' in js
+    assert 'type="range"' in js and "debounce(run)" in js
+
+
+def test_diff_lists_only_novel_molecules_sorted():
+    def cand(cid, prio, action, novel=True, known=False):
+        return {"name": cid, "event_ids": [], "novel": novel, "known_approved_us": known,
+                "score": {"priority": prio, "action": action}}
+    prev = {"label": "A", "release": [], "candidates": {"X1": cand("X1", 50, "наблюдать")}}
+    cur = {"label": "B", "release": [], "events": {}, "candidates": {
+        "X1": cand("X1", 52, "лицензирование"), "N9": cand("N9", 70, "разработка"),
+        "N2": cand("N2", 40, "наблюдать"), "bsa": cand("bsa", 99, "наблюдать", novel=False),
+        "old": cand("old", 99, "производство", known=True)}}
+    d = snapshot.diff(prev, cur)
+    ids = [c["candidate"] for c in d["candidates"]]
+    assert ids == ["X1", "N9", "N2"]  # смена маршрута первой; дженерики и одобренные исключены

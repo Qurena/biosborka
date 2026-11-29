@@ -180,6 +180,9 @@ def diff(prev: dict, cur: dict) -> dict:
     """Изменения между срезами: новые кандидаты, сдвиги приоритета и их причинные события."""
     changes = []
     for cid, c in cur["candidates"].items():
+        # в отчёт об изменениях идут только новые молекулы (как в выпуске), не дженерики
+        if not c.get("novel", True) or c.get("known_approved_us"):
+            continue
         old = prev["candidates"].get(cid)
         new_events = [e for e in c["event_ids"] if not old or e not in old["event_ids"]]
         before = old["score"]["priority"] if old else None
@@ -202,7 +205,13 @@ def diff(prev: dict, cur: dict) -> dict:
                     for e in new_events
                 ],
             })
-    changes.sort(key=lambda x: -(abs(x["delta"]) if x["delta"] is not None else 999))
+    # сначала сменившие маршрут, затем по величине сдвига; новые — по приоритету
+    def order(x):
+        route_kept = x["action_before"] is None or x["action_before"] == x["action_after"]
+        size = abs(x["delta"]) if x["delta"] is not None else x["priority_after"]
+        return route_kept, -size, x["candidate"]
+
+    changes.sort(key=order)
     return {
         "previous_label": prev.get("label"),
         "new_in_release": [c for c in cur["release"] if c not in prev.get("release", [])],
