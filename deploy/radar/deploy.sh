@@ -31,7 +31,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now biosborka-radar
 sudo systemctl restart biosborka-radar
 if sudo nginx -t; then sudo systemctl reload nginx; else sudo rm -f /etc/nginx/sites-enabled/biosborka; echo "nginx -t не прошёл — сайт радара отключён, чужие сайты не затронуты"; exit 1; fi
-sudo ufw status | grep -q "50000:50099" || echo "ВНИМАНИЕ: порт 50443 закрыт в ufw"
+sudo ufw status | grep -q "50000:50099" || echo "ВНИМАНИЕ: порт 50043 закрыт в ufw"
 for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8790/health && break; sleep 1; done
 echo; echo "release $REV deployed"
 REMOTE

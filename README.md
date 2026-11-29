@@ -10,7 +10,7 @@ LLM с проверкой цитат). Инфраструктуру — Docker C
 фронт, надёжный загрузчик, кэши с fingerprint — переиспользуем. Ядро под кейс написано заново
 в `app/radar/`. Описание исходного проекта: [docs/alfa-hack/README.md](docs/alfa-hack/README.md).
 
-**Прототип:** https://qurena.vps.webdock.cloud:50443/ · API: `/api/docs` ·
+**Прототип:** https://qurena.vps.webdock.cloud:50043/ · API: `/api/docs` ·
 инструкция для агентов команды: [docs/team/AGENTS_ARINA_ANDREY.md](docs/team/AGENTS_ARINA_ANDREY.md)
 
 ## Что уже работает
