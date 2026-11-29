@@ -1,0 +1,66 @@
+"""CLI радара.
+
+  python -m app.radar run --from 2026-11-01 --to 2026-11-28 [--max-pages 5] [--previous snap.json]
+  python -m app.radar dossier snapshots/radar_....json <candidate_id> [--md out.md]
+  python -m app.radar market radar_inputs/rf_context.json <candidate_id>
+      [--price 35000 --uptake 0.25 --launch 2029]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import date
+from pathlib import Path
+
+from app.radar import dossier, market, snapshot
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m app.radar")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="построить датированный срез")
+    r.add_argument("--from", dest="start", required=True, type=date.fromisoformat)
+    r.add_argument("--to", dest="end", required=True, type=date.fromisoformat)
+    r.add_argument("--max-pages", type=int, default=None)
+    r.add_argument("--previous", type=Path, default=None)
+    r.add_argument("--out", type=Path, default=snapshot.DEFAULT_OUT)
+    r.add_argument("--label", default=None)
+    r.add_argument("--no-cache", action="store_true")
+    d = sub.add_parser("dossier", help="досье кандидата из среза")
+    d.add_argument("snapshot", type=Path)
+    d.add_argument("candidate")
+    d.add_argument("--md", type=Path, default=None)
+    m = sub.add_parser("market", help="пересчёт модели рынка РФ")
+    m.add_argument("context", type=Path)
+    m.add_argument("candidate")
+    m.add_argument("--price", type=float)
+    m.add_argument("--uptake", type=float)
+    m.add_argument("--launch", type=int)
+    args = ap.parse_args(argv)
+
+    if args.cmd == "run":
+        snapshot.run(args.start, args.end, out_dir=args.out,
+                     cache=None if args.no_cache else snapshot.DEFAULT_CACHE,
+                     max_pages=args.max_pages, label=args.label, previous=args.previous)
+    elif args.cmd == "dossier":
+        snap = json.loads(args.snapshot.read_text(encoding="utf-8"))
+        doc = dossier.build(snap, args.candidate, snapshot.load_rf_context())
+        text = dossier.to_markdown(doc)
+        if args.md:
+            args.md.write_text(text, encoding="utf-8")
+        print(text)
+    elif args.cmd == "market":
+        ctx = json.loads(args.context.read_text(encoding="utf-8"))[args.candidate]["market"]
+        if args.price is not None:
+            ctx["net_price_rub"] = args.price
+        if args.uptake is not None:
+            ctx["uptake_share"] = args.uptake
+        if args.launch is not None:
+            ctx["launch_year"] = args.launch
+        print(json.dumps(market.scenarios(market.from_dict(ctx)), ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

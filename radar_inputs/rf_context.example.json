@@ -1,0 +1,31 @@
+{
+  "_note": "ШАБЛОН. Ключ — id кандидата из среза. Значения ниже — УСЛОВНЫЕ (учебный пример кейса), не факты. Реальный файл: radar_inputs/rf_context.json — каждое значение с источником и датой.",
+  "EXAMPLE": {
+    "grls_checked": "2026-11-29",
+    "grls_registered": false,
+    "comparator_rf": "Стандарт терапии по клинрекомендациям Минздрава (указать КР и год)",
+    "cohort": "Стадия, линия терапии, биомаркер; численность — источник (онкорегистр/статистика)",
+    "unmet_need": 0.7,
+    "unmet_need_why": "допущение: в ГРЛС нет зарегистрированных аналогов на этой линии",
+    "rights_score": null,
+    "patents": null,
+    "market": {
+      "cohort": 1000,
+      "line_biomarker_share": 1.0,
+      "access_share": 0.6,
+      "uptake_share": 0.2,
+      "duration_months": 6,
+      "packs_per_month": 1,
+      "net_price_rub": 40000,
+      "launch_year": 2029,
+      "ramp": [0.3, 0.6, 0.85, 1.0, 1.0],
+      "mode": "annual_cohort",
+      "sources": {
+        "cohort": "допущение (учебный пример кейса)",
+        "access_share": "допущение (учебный пример кейса)",
+        "uptake_share": "допущение (учебный пример кейса)",
+        "net_price_rub": "допущение (учебный пример кейса)"
+      }
+    }
+  }
+}
