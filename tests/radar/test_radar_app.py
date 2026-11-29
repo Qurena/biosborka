@@ -486,3 +486,45 @@ def test_diff_lists_only_novel_molecules_sorted():
     d = snapshot.diff(prev, cur)
     ids = [c["candidate"] for c in d["candidates"]]
     assert ids == ["X1", "N9", "N2"]  # смена маршрута первой; дженерики и одобренные исключены
+
+
+# ---------- кэш, расчёт без кнопок, тур ----------
+
+def test_assets_are_versioned_and_cache_headers_set(client):
+    page = client.get("/")
+    m = re.search(r'/static/app\.js\?v=([0-9a-f]{10})', page.text)
+    assert m and f"/static/app.css?v={m.group(1)}" in page.text
+    assert page.headers["cache-control"] == "no-cache"
+    assert "immutable" in client.get(f"/static/app.js?v={m.group(1)}").headers["cache-control"]
+    assert client.get("/static/quality.json").headers["cache-control"] == "no-cache"
+    assert client.get("/health").json()["assets"] == m.group(1)
+
+
+def test_calc_has_no_manual_recalc_buttons():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    assert "Пересчитать" not in js  # всё пересчитывается само
+    assert js.count("debounce(") >= 3  # сделка, спрос, ФЭ
+
+
+def test_scale_uses_clickable_scores():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    assert '["?", 0, 1, 2, 3, 4]' in js and "Коридор" in js
+
+
+def test_tour_steps_target_existing_elements():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    block = js[js.index("const TOUR = ["):js.index("const tour = {")]
+    sels = re.findall(r'sel: "([^"]+)"', block)
+    assert len(sels) >= 12
+    markup = js + html
+    for sel in sels:
+        for part in sel.split():
+            if part.startswith("#"):
+                assert f'id="{part[1:]}"' in markup, sel
+            elif part.startswith("."):
+                assert re.search(rf'class="[^"]*\b{re.escape(part[1:])}\b', markup), sel
+    hashes = set(re.findall(r'hash: "(#/[a-z]+)', block))
+    tabs = set(re.findall(r'href="(#/[a-z]+)" data-tab', html))
+    assert hashes <= tabs | {"#/release"}
+    assert 'id="tour-btn"' in html and "tourDone" in js and "Escape" in js

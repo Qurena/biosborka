@@ -294,152 +294,203 @@ function demandYears(dm) {
 }
 
 // ---------- Расчёт РФ ----------
-const DEMAND_FIELDS = [
-  ["annual_new_entries", "IN01", "Новые входы, чел./год"], ["access_share", "IN02", "Доступ"],
-  ["uptake_share", "IN03", "Доля назначений"], ["months_on_therapy", "IN04", "Мес. терапии"],
-  ["launch_year", "IN05", "Год запуска"], ["launch_month", "IN06", "Месяц запуска"],
-  ["mg_per_dose", "IN07", "мг/приём"], ["doses_per_day", "IN08", "Приёмов/сут"],
-  ["mg_per_unit", "IN09", "мг/ед."], ["units_per_pack", "IN10", "Ед./уп."],
-  ["net_price_per_pack", "IN11", "Цена уп., ₽"], ["conventional_price_per_patient_month", "v0.5", "Цена пац.-мес., ₽"],
-  ["horizon_years", "", "Горизонт, лет"],
-];
-const DEAL_MORE = [
-  ["access_share", "Доступ"], ["annual_new_entries", "Входы, чел./год"], ["months_on_therapy", "Мес. курса"],
-  ["royalty_share", "Роялти"], ["variable_cost_rub", "Перем. затраты, ₽"], ["upfront_mrub", "Аванс, млн ₽"],
-  ["preparation_mrub", "Подготовка, млн ₽"], ["fixed_cost_mrub_per_year", "Пост. расходы, млн ₽/год"], ["discount_rate", "Ставка"],
-];
+// Компоновка: панель управления (ползунки) → вывод (цвет = знак вклада) → график → детали по запросу.
+// Кнопок «пересчитать» нет: любое изменение пересчитывается само (debounce 160 мс).
+
+// Мини-график столбцами (dataviz: один ряд — без легенды, тонкие столбцы со скруглением 4px у
+// данных, приглушённые оси, подсказка при наведении на каждый столбец).
+function barChart(items, { height = 150, unit = "", fmt = (v) => nf(v, 0), every = 1 } = {}) {
+  const max = Math.max(1e-9, ...items.map((d) => d.value || 0));
+  const w = 100 / items.length;
+  return `<div class="chart" style="height:${height}px">
+    <div class="chart-max">${esc(fmt(max))}${unit ? " " + esc(unit) : ""}</div>
+    <div class="chart-plot">${items.map((d, i) => `<div class="col" style="width:${w}%" data-tip="${esc(d.tip || `${d.label}: ${fmt(d.value)} ${unit}`)}">
+        <div class="colbar ${d.muted ? "muted" : ""}" style="height:${Math.max(d.value > 0 ? 2 : 0, (d.value || 0) / max * 100)}%"></div></div>`).join("")}</div>
+    <div class="chart-x">${items.map((d, i) => `<span style="width:${w}%">${i % every === 0 ? esc(d.label) : ""}</span>`).join("")}</div>
+  </div>`;
+}
+const tipEl = (() => { const t = document.createElement("div"); t.className = "tip"; t.hidden = true; document.body.appendChild(t); return t; })();
+document.addEventListener("mouseover", (e) => {
+  const el = e.target.closest("[data-tip]");
+  if (!el) { tipEl.hidden = true; return; }
+  tipEl.textContent = el.dataset.tip; tipEl.hidden = false;
+  const r = el.getBoundingClientRect();
+  tipEl.style.left = Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2)) + "px";
+  tipEl.style.top = Math.max(8, r.top - tipEl.offsetHeight - 8) + "px";
+});
+
 const SLIDERS = [
-  ["net_price_rub", "Цена", 40000, 140000, 1000, (v) => rub(v)],
+  ["net_price_rub", "Цена за условную упаковку", 40000, 140000, 1000, (v) => rub(v)],
   ["uptake_share", "Доля назначений", 0.02, 0.4, 0.01, (v) => pct(v)],
   ["launch_year", "Год запуска", 2026, 2033, 1, (v) => String(v)],
 ];
+const DEAL_MORE = [
+  ["annual_new_entries", "Новые входы, чел./год"], ["access_share", "Доступ, доля"], ["months_on_therapy", "Курс, мес."],
+  ["royalty_share", "Роялти, доля"], ["variable_cost_rub", "Перем. затраты, ₽"], ["upfront_mrub", "Аванс, млн ₽"],
+  ["preparation_mrub", "Подготовка, млн ₽"], ["fixed_cost_mrub_per_year", "Пост. расходы, млн ₽/год"], ["discount_rate", "Ставка дисконта"],
+];
+const DEMAND_SLIDERS = [
+  ["annual_new_entries", "IN01 · Новые входы в линию, чел./год", 200, 6000, 50, (v) => nf(v)],
+  ["access_share", "IN02 · Доступ к оплате", 0.05, 1, 0.05, (v) => pct(v)],
+  ["uptake_share", "IN03 · Доля назначений", 0.01, 0.5, 0.01, (v) => pct(v)],
+  ["months_on_therapy", "IN04 · Месяцев терапии", 1, 24, 1, (v) => v + " мес."],
+  ["launch_month", "IN06 · Месяц запуска", 1, 12, 1, (v) => MONTHS[v - 1]],
+];
+const MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+const DEMAND_FORM = [
+  ["launch_year", "IN05 · Год запуска"], ["mg_per_dose", "IN07 · мг на приём"], ["doses_per_day", "IN08 · Приёмов в сутки"],
+  ["mg_per_unit", "IN09 · мг в единице"], ["units_per_pack", "IN10 · Единиц в упаковке"], ["net_price_per_pack", "IN11 · Цена упаковки, ₽"],
+  ["conventional_price_per_patient_month", "Цена пациенто-месяца (v0.5), ₽"], ["horizon_years", "Горизонт, лет"],
+];
+const DEMAND_DEFAULTS = { annual_new_entries: 2000, access_share: 0.5, uptake_share: 0.15, months_on_therapy: 6, launch_year: 2028, launch_month: 1, mg_per_dose: 300, doses_per_day: 2, mg_per_unit: 100, units_per_pack: 60, net_price_per_pack: "", conventional_price_per_patient_month: 90000, horizon_years: 3 };
+const sliderHtml = ([k, l, mn, mx, st], val) => `<label class="slider"><span>${esc(l)}</span><b id="v_${k}"></b>
+  <input type="range" name="${k}" min="${mn}" max="${mx}" step="${st}" value="${val}" aria-label="${esc(l)}"></label>`;
+
 async function viewCalc(params) {
   const tab = (params && params.tab) || "deal";
   const [teamData, meth, rel] = await Promise.all([api("/team"), state.method ? state.method : api("/methodology"), release()]);
   state.method = meth;
   const bms = (rel.watchlist || {})["bms-986365"];
-  const tabs = [["deal", "Сделка"], ["demand", "Спрос по месяцам"], ["pe", "Фармакоэкономика"]];
+  const tabs = [["deal", "Сделка"], ["demand", "Спрос"], ["pe", "Фармакоэкономика"]];
   view.innerHTML = `
-    <div class="page-head"><h1>Расчёт РФ</h1><span class="muted small">BMS-986365 · мКРРПЖ после ARPI ${hint("Учебные вводы команды (книга Андрея). Российские IN01–IN04 — после касдева.")}</span></div>
-    <div class="seg big">${tabs.map(([k, l]) => `<a href="#/calc?tab=${k}" class="${tab === k ? "on" : ""}">${l}</a>`).join("")}</div>
-    <div id="calcbody" class="mt"></div>`;
+    <div class="page-head"><h1>Расчёт РФ</h1>
+      <span class="chip">BMS-986365 · мКРРПЖ после одного ARPI</span>${hint("Учебные вводы команды (книга Андрея, сценарий v0.5). Российские IN01–IN04 появятся после разговора с клиницистом. Всё пересчитывается само — кнопок нет.")}
+      <div class="seg big tabs-calc">${tabs.map(([k, l]) => `<a href="#/calc?tab=${k}" class="${tab === k ? "on" : ""}">${l}</a>`).join("")}</div></div>
+    <div id="calcbody"></div>`;
   const body = document.getElementById("calcbody");
   if (tab === "deal") renderDeal(body, meth, bms);
   else if (tab === "demand") renderDemand(body, teamData);
   else renderPharmaco(body);
 }
 
+// порог потока — целые пациенты вверх (как в книге команды), рубли — без копеек, млн — 2 знака
+const fmtChange = (c, v) => c.unit === "чел." ? nf(Math.ceil(v - 1e-9)) : nf(v, c.unit === "₽" ? 0 : 2);
 function renderDeal(body, meth, bms) {
-  const base = meth.license_scenarios.base;
-  body.innerHTML = `
-    <div class="grid g2">
-      <div class="card">
-        <div class="seg" id="scen"><a data-s="low">Низкий</a><a data-s="base" class="on">Базовый</a><a data-s="high">Высокий</a></div>
-        ${SLIDERS.map(([k, l, mn, mx, st]) => `<label class="slider"><span>${l}</span><b id="v_${k}"></b>
-          <input type="range" name="${k}" min="${mn}" max="${mx}" step="${st}" value="${base[k]}" aria-label="${l}"></label>`).join("")}
-        ${fold("Ещё параметры", `<form class="form" id="more">${DEAL_MORE.map(([k, l]) => `<label>${l}<input name="${k}" type="number" step="any" placeholder="${base[k]}"></label>`).join("")}</form>`)}
-        <button class="ghost sm" id="reset">Сбросить</button>
-      </div>
-      <div id="lres"></div>
-    </div>`;
   let scen = "base";
-  const sliders = [...body.querySelectorAll("input[type=range]")];
+  const sc0 = meth.license_scenarios.base;
+  body.innerHTML = `
+    <div class="card controls" id="sliders">
+      <div class="controls-head"><div class="seg" id="scen"><a data-s="low">Низкий</a><a data-s="base" class="on">Базовый</a><a data-s="high">Высокий</a></div>
+        <a class="link-btn" id="reset" role="button" tabindex="0">↺ Сбросить</a></div>
+      <div class="slider-grid">${SLIDERS.map((s) => sliderHtml(s, sc0[s[0]])).join("")}</div>
+      ${fold("Остальные допущения сделки", `<form class="form tight" id="more">${DEAL_MORE.map(([k, l]) => `<label>${esc(l)}<input name="${k}" type="number" step="any" placeholder="${sc0[k]}"></label>`).join("")}</form>`)}
+    </div>
+    <div id="lres" class="mt"></div>`;
+  const sliders = [...body.querySelectorAll("#sliders input[type=range]")];
   const showVals = () => SLIDERS.forEach(([k, , , , , f]) => { document.getElementById("v_" + k).textContent = f(Number(body.querySelector(`[name=${k}]`).value)); });
   const run = async () => {
     showVals();
-    const ov = {};
     const sc = meth.license_scenarios[scen];
+    const ov = {};
     sliders.forEach((s) => { if (Number(s.value) !== sc[s.name]) ov[s.name] = Number(s.value); });
     body.querySelectorAll("#more input").forEach((i) => { if (i.value !== "") ov[i.name] = Number(i.value); });
     const box = document.getElementById("lres");
     try {
       const r = bms
         ? await api(`/snapshots/${state.snap}/candidates/${encodeURIComponent(bms.id)}/recalc`, { method: "POST", body: { scenario: scen, overrides: ov } })
-        : { after: { deal: await api("/deal", { method: "POST", body: { scenario: scen, overrides: ov } }), scale: null }, changes: [], explanation: [] };
+        : { before: null, after: { deal: await api("/deal", { method: "POST", body: { scenario: scen, overrides: ov } }), scale: null }, changes: [], explanation: [] };
       const a = r.after.deal;
       if (!a.ok) { box.innerHTML = errorBox({ message: (a.errors || []).join("; ") }); return; }
       const pos = a.contribution_after_upfront_mrub > 0;
+      const b = r.before && r.before.deal;
+      const delta = b ? a.contribution_after_upfront_mrub - b.contribution_after_upfront_mrub : 0;
       box.innerHTML = `
-        <div class="card verdict ${pos ? "ok" : "bad"}"><span class="small muted">Вклад после аванса</span>
-          <span class="big">${nf(a.contribution_after_upfront_mrub, 2)} млн ₽</span><b>${esc(a.next_step)}</b></div>
-        <div class="kpis k3">
-          <div class="kpi"><b>${nf(a.threshold_flow_ceil)}</b><span>порог входов / год ${hint("Минимальный годовой поток новых пациентов, при котором сделка окупается")}</span></div>
+        <div class="result-grid">
+          <div class="card verdict ${pos ? "ok" : "bad"}" id="verdict">
+            <span class="small muted">Вклад после аванса ${hint("Приведённая маржа минус постоянные расходы, подготовка и аванс — при условии успешного запуска")}</span>
+            <span class="huge">${nf(a.contribution_after_upfront_mrub, 2)} <small>млн ₽</small></span>
+            ${b && Math.abs(delta) > 0.005 ? `<span class="small ${delta > 0 ? "delta-up" : "delta-down"}">${delta > 0 ? "▲" : "▼"} ${nf(Math.abs(delta), 2)} млн ₽ к сценарию</span>` : `<span class="small muted">как в сценарии</span>`}
+            <b class="next">${pos ? "✓" : "!"} ${esc(a.next_step)}</b>
+          </div>
+          <div class="kpi"><b>${nf(a.threshold_flow_ceil)}</b><span>порог новых пациентов в год ${hint("При меньшем годовом потоке входов в линию сделка не окупается. Эту цифру проверяем у клинициста.")}</span></div>
           <div class="kpi"><b>${rub(a.breakeven_price_rub)}</b><span>безубыточная цена</span></div>
-          <div class="kpi"><b>${mrub(a.launch_year_revenue_mrub)}</b><span>выручка 1-го года</span></div>
+          <div class="kpi"><b>${nf(a.launch_year_revenue_mrub, 1)} млн ₽</b><span>выручка в ${a.params.launch_year} г.</span></div>
         </div>
-        ${r.after.scale ? `<div class="card"><div class="pill-row">${queueBadge(r.after.scale)}<span class="small muted">шкала 0–100</span></div>${intervalBar(r.after.scale, true)}</div>` : ""}
-        ${r.explanation.length ? fold("Почему так", `<ul class="explain">${r.explanation.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`) : ""}
-        ${fold("План по годам", `<div class="table-wrap"><table><thead><tr><th>Год</th><th class="num">Усл. уп.</th><th class="num">Выручка, млн</th><th class="num">DF</th></tr></thead><tbody>
-          ${a.rows.map((x) => `<tr><td>${x.year}</td><td class="num">${nf(x.units, 0)}</td><td class="num">${nf(x.revenue_mrub, 1)}</td><td class="num">${nf(x.df, 3)}</td></tr>`).join("")}</tbody></table></div>`)}`;
+        <div class="grid g2 mt">
+          <div class="card"><h3>Выручка по годам</h3>${barChart(a.rows.map((x) => ({ label: String(x.year).slice(2), value: x.revenue_mrub, muted: x.units === 0, tip: `${x.year}: ${nf(x.revenue_mrub, 1)} млн ₽ · ${nf(x.units, 0)} усл. уп.` })), { unit: "млн ₽", fmt: (v) => nf(v, 0) })}</div>
+          <div class="card"><h3>Что изменилось</h3>
+            ${r.changes && r.changes.length ? `<div class="cmp">${r.changes.map((c) => `<span>${esc(c.metric)}</span><span class="muted">${fmtChange(c, c.before)}</span><span>→</span><b>${fmtChange(c, c.after)}</b><span class="muted small">${esc(c.unit)}</span>`).join("")}</div>`
+              : `<p class="muted small">Сдвиньте ползунок — здесь появится сравнение со сценарием.</p>`}
+            ${r.after.scale ? `<div class="pill-row mt">${queueBadge(r.after.scale)}<span class="small muted">очередь экспертизы</span></div>${intervalBar(r.after.scale, true)}` : ""}
+          </div>
+        </div>`;
     } catch (e) { box.innerHTML = errorBox(e); }
   };
   const runSoon = debounce(run);
   sliders.forEach((s) => s.addEventListener("input", () => { showVals(); runSoon(); }));
   body.querySelectorAll("#more input").forEach((i) => i.addEventListener("input", runSoon));
-  body.querySelectorAll("#scen a").forEach((a) => a.addEventListener("click", () => {
-    scen = a.dataset.s;
-    body.querySelectorAll("#scen a").forEach((x) => x.classList.toggle("on", x === a));
+  const setScen = (name) => {
+    scen = name;
+    body.querySelectorAll("#scen a").forEach((x) => x.classList.toggle("on", x.dataset.s === name));
     const sc = meth.license_scenarios[scen];
     sliders.forEach((s) => { s.value = sc[s.name]; });
     body.querySelectorAll("#more input").forEach((i) => { i.value = ""; i.placeholder = sc[i.name]; });
     run();
-  }));
-  document.getElementById("reset").addEventListener("click", () => body.querySelector(`#scen a[data-s="${scen}"]`).click());
+  };
+  body.querySelectorAll("#scen a").forEach((a) => a.addEventListener("click", () => setScen(a.dataset.s)));
+  const reset = document.getElementById("reset");
+  reset.addEventListener("click", () => setScen(scen));
+  reset.addEventListener("keydown", (e) => { if (e.key === "Enter") setScen(scen); });
   run();
 }
 
 function renderDemand(body, teamData) {
   const inputs = Object.fromEntries((teamData.demand_inputs_bms || []).map((r) => [r.code, r]));
-  const defaults = { annual_new_entries: 2000, access_share: 0.5, uptake_share: 0.15, months_on_therapy: 6, launch_year: 2028, launch_month: 1, mg_per_dose: 300, doses_per_day: 2, mg_per_unit: 100, units_per_pack: 60, net_price_per_pack: "", conventional_price_per_patient_month: 90000, horizon_years: 3 };
   body.innerHTML = `
-    <div class="card">${fold("Вводы IN01–IN11", `<form class="form" id="dform">${DEMAND_FIELDS.map(([k, code, label]) => `<label title="${esc(inputs[code] ? inputs[code].basis : "")}">${code ? `<b>${code}</b> ` : ""}${esc(label)}
-      <input name="${k}" type="number" step="any" value="${defaults[k]}"></label>`).join("")}</form>`)}</div>
+    <div class="card controls" id="dform">
+      <div class="slider-grid">${DEMAND_SLIDERS.map((s) => sliderHtml(s, DEMAND_DEFAULTS[s[0]])).join("")}</div>
+      ${fold("Форма выпуска, упаковка, цена", `<div class="form tight">${DEMAND_FORM.map(([k, l]) => { const code = l.split(" ·")[0]; return `<label title="${esc(inputs[code] ? inputs[code].basis : "")}">${esc(l)}<input name="${k}" type="number" step="any" value="${DEMAND_DEFAULTS[k]}"></label>`; }).join("")}</div>`)}
+    </div>
     <div id="dres" class="mt"></div>`;
-  const dform = document.getElementById("dform");
+  const form = document.getElementById("dform");
+  const showVals = () => DEMAND_SLIDERS.forEach(([k, , , , , f]) => { document.getElementById("v_" + k).textContent = f(Number(form.querySelector(`[name=${k}]`).value)); });
   const run = async () => {
-    const fd = new FormData(dform); const inp = {};
-    for (const [k] of DEMAND_FIELDS) { const v = fd.get(k); inp[k] = v === "" ? null : Number(v); }
+    showVals();
+    const inp = {};
+    form.querySelectorAll("input").forEach((i) => { inp[i.name] = i.value === "" ? null : Number(i.value); });
     for (const k of ["months_on_therapy", "launch_year", "launch_month", "horizon_years"]) if (inp[k] !== null) inp[k] = Math.round(inp[k]);
     const box = document.getElementById("dres");
     try {
       const r = await api("/demand", { method: "POST", body: { inputs: inp } });
-      const ready = Object.entries(r.readiness).map(([k, v]) => `<span class="chip ${v ? "chip-new" : "chip-out"}">${v ? "✓" : "✗"} ${esc({ duration: "длительность", regimen: "режим", unit: "единица", pack: "фасовка", price: "цена", starts: "старты" }[k])}</span>`).join("");
       const y0 = r.years[0] || {};
       const conv = ((r.conventional || [])[0] || {}).revenue_rub;
+      const ready = Object.entries(r.readiness).map(([k, v]) => `<span class="chip ${v ? "chip-new" : "chip-out"}">${v ? "✓" : "✗"} ${esc({ duration: "длительность", regimen: "режим", unit: "единица", pack: "фасовка", price: "цена", starts: "старты" }[k])}</span>`).join("");
       box.innerHTML = `
         <div class="kpis">
           <div class="kpi"><b>${nf(r.monthly_starts, 1)}</b><span>стартов в месяц</span></div>
-          <div class="kpi"><b>${nf(y0.patient_months, 1)}</b><span>пац.-мес., ${y0.year || ""}</span></div>
-          <div class="kpi"><b>${nf(y0.packs, 0)}</b><span>упаковок, ${y0.year || ""}</span></div>
-          <div class="kpi"><b>${conv === undefined ? "—" : nf(conv / 1e6, 1)}</b><span>млн ₽ усл. оборот ${hint("1 пациенто-месяц = 1 условная упаковка × цена v0.5. Цена реальной упаковки IN11 пока пуста — физический оборот не считается.")}</span></div>
+          <div class="kpi"><b>${nf(y0.patient_months, 1)}</b><span>пациенто-месяцев в ${y0.year || ""}</span></div>
+          <div class="kpi"><b>${nf(y0.packs, 0)}</b><span>упаковок в ${y0.year || ""}</span></div>
+          <div class="kpi"><b>${conv === undefined ? "—" : nf(conv / 1e6, 1) + " млн ₽"}</b><span>условный оборот ${hint("1 пациенто-месяц = 1 условная упаковка × цена v0.5. Цена реальной упаковки (IN11) пока не задана — физический оборот не считается.")}</span></div>
         </div>
-        <div class="pill-row small">${ready}</div>
-        ${demandYears(r)}
-        ${fold("По месяцам", `<div class="table-wrap"><table><thead><tr><th>Месяц</th><th class="num">Новые</th><th class="num">Продолжают</th><th class="num">На терапии</th><th class="num">Ед. формы</th><th class="num">Упаковки</th></tr></thead><tbody>
-        ${r.months.slice(0, 12).map((x) => `<tr><td>${esc(x.label)}</td><td class="num">${nf(x.new, 1)}</td><td class="num">${nf(x.continuing, 1)}</td><td class="num">${nf(x.on_therapy, 1)}</td><td class="num">${nf(x.units)}</td><td class="num">${nf(x.packs, 1)}</td></tr>`).join("")}</tbody></table></div>`)}`;
+        <div class="card mt"><div class="section-title"><h3>Пациенты на терапии по месяцам</h3><div class="pill-row small">${ready}</div></div>
+          ${barChart(r.months.map((m) => ({ label: m.month === 1 ? String(m.year) : "", value: m.on_therapy || 0, tip: `${m.label}: на терапии ${nf(m.on_therapy, 1)} (новые ${nf(m.new, 1)}, продолжают ${nf(m.continuing, 1)})${m.packs !== null ? " · упаковок " + nf(m.packs, 1) : ""}` })), { height: 170, fmt: (v) => nf(v, 0) })}
+          ${r.missing.length ? `<p class="note">Нет вводов: ${esc(r.missing.join(", "))} — расчёт остановлен на этом шаге</p>` : ""}</div>
+        <div class="folds">${fold("Таблица по годам", demandYears(r))}</div>`;
     } catch (e) { box.innerHTML = errorBox(e); }
   };
-  dform.addEventListener("input", debounce(run, 250));
+  const runSoon = debounce(run, 160);
+  form.addEventListener("input", (e) => { if (e.target.type === "range") showVals(); runSoon(); });
   run();
 }
 
 function renderPharmaco(box) {
   const blocks = [
-    { kind: "funnel", title: "Воронка", fields: [["base", "Группа", 10000], ["s1", "Тест", 0.7], ["s2", "Вариант", 0.12], ["s3", "Критерии", 0.6], ["s4", "Старт", 0.8]],
+    { kind: "funnel", title: "Воронка пациентов", sub: "кейс 2", fields: [["base", "Группа", 10000], ["s1", "Пригодный тест", 0.7], ["s2", "Нужный вариант", 0.12], ["s3", "Критерии", 0.6], ["s4", "Начали", 0.8]],
       build: (v) => ({ base: v.base, steps: [{ label: "тест", share: v.s1 }, { label: "вариант", share: v.s2 }, { label: "критерии", share: v.s3 }, { label: "старт", share: v.s4 }] }),
-      show: (r) => `<span class="big">${nf(r[r.length - 1].n, 0)}</span><span class="muted small">стартов · ${r.slice(1).map((x) => nf(x.n, 0)).join(" → ")}</span>` },
-    { kind: "icer", title: "CER / ICER", fields: [["cost_ref", "Затраты A", 1200000], ["effect_ref", "Годы A", 2], ["cost_new", "Затраты Б", 1800000], ["effect_new", "Годы Б", 2.5]],
-      build: (v) => v, show: (r) => `<span class="big">${rub(r.icer)}</span><span class="muted small">ICER за год жизни · CER ${rub(r.cer_ref)} / ${rub(r.cer_new)} · ${esc(r.position)}</span>` },
-    { kind: "qaly", title: "QALY", fields: [["pf_years", "Без прогр., лет", 1.5], ["pp_years", "После, лет", 1], ["u_pf", "Utility 1", 0.8], ["u_pp", "Utility 2", 0.6]],
-      build: (v) => v, show: (r) => `<span class="big">${nf(r.qaly, 2)}</span><span class="muted small">QALY на пациента</span>` },
-    { kind: "cycles", title: "Пациенто-циклы", fields: [["starts", "Начали", 100], ["c2", "На 2-м", 0.8], ["c3", "На 3-м", 0.6]],
+      show: (r) => `<span class="big">${nf(r[r.length - 1].n, 0)}</span><span class="muted small">стартов</span>${barChart(r.map((x, i) => ({ label: ["группа", "тест", "вариант", "критер.", "старт"][i], value: x.n })), { height: 90 })}` },
+    { kind: "icer", title: "ICER", sub: "кейс 3", fields: [["cost_ref", "Затраты A, ₽", 1200000], ["effect_ref", "Годы жизни A", 2], ["cost_new", "Затраты Б, ₽", 1800000], ["effect_new", "Годы жизни Б", 2.5]],
+      build: (v) => v, show: (r) => `<span class="big">${rub(r.icer)}</span><span class="muted small">за дополнительный год жизни</span><div class="cmp small mt"><span>CER A</span><b>${rub(r.cer_ref)}</b><span>CER Б</span><b>${rub(r.cer_new)}</b></div><span class="chip">${esc(r.position)}</span>` },
+    { kind: "qaly", title: "QALY", sub: "на пациента", fields: [["pf_years", "Лет без прогрессирования", 1.5], ["pp_years", "Лет после", 1], ["u_pf", "Utility без прогр.", 0.8], ["u_pp", "Utility после", 0.6]],
+      build: (v) => v, show: (r) => `<span class="big">${nf(r.qaly, 2)}</span><span class="muted small">QALY</span>` },
+    { kind: "cycles", title: "Пациенто-циклы", sub: "кейс 4", fields: [["starts", "Начали", 100], ["c2", "Доля на 2-м цикле", 0.8], ["c3", "Доля на 3-м цикле", 0.6]],
       build: (v) => ({ starts: v.starts, continuation: [1, v.c2, v.c3] }), show: (r) => `<span class="big">${nf(r.patient_cycles, 0)}</span><span class="muted small">циклов = упаковок при 1 уп./цикл</span>` },
-    { kind: "budget", title: "Бюджет за год", fields: [["eligible", "Подходят", 1000], ["switch_share", "Замещение", 0.2], ["extra_cost_per_patient", "Доп. ₽/пац.", 300000]],
-      build: (v) => v, show: (r) => `<span class="big">${mrub(r.extra_budget_rub / 1e6)}</span><span class="muted small">${nf(r.patients_on_new)} пациентов на новой схеме</span>` },
-    { kind: "cagr", title: "CAGR", fields: [["n_start", "Начало", 58847], ["n_end", "Конец", 59405], ["years", "Лет", 1]],
+    { kind: "budget", title: "Влияние на бюджет", sub: "за год", fields: [["eligible", "Подходящие пациенты", 1000], ["switch_share", "Доля замещения", 0.2], ["extra_cost_per_patient", "Доп. затраты на пациента, ₽", 300000]],
+      build: (v) => v, show: (r) => `<span class="big">${nf(r.extra_budget_rub / 1e6, 1)} млн ₽</span><span class="muted small">${nf(r.patients_on_new)} пациентов на новой схеме</span>` },
+    { kind: "cagr", title: "CAGR", sub: "кейс 1", fields: [["n_start", "N в начале", 58847], ["n_end", "N в конце", 59405], ["years", "Лет", 1]],
       build: (v) => v, show: (r) => `<span class="big">${r.cagr === null ? "—" : pct(r.cagr, 1)}</span><span class="muted small">в год ${hint("58 847 случаев C61 (2023) и 59 405 взятых на учёт (2024) — разные знаменатели: пример механики, не тренд")}</span>` },
   ];
-  box.innerHTML = `<div class="grid g3">${blocks.map((b, i) => `<form class="card pe" data-i="${i}"><h3>${esc(b.title)}</h3><div class="res"></div>
+  box.innerHTML = `<p class="muted small">Формулы организаторов. Нажмите «Вводы», чтобы изменить числа — результат пересчитается сам.</p>
+    <div class="grid g3">${blocks.map((b, i) => `<form class="card pe" data-i="${i}"><div class="section-title"><h3>${esc(b.title)}</h3><span class="chip">${esc(b.sub)}</span></div><div class="res"></div>
     ${fold("Вводы", `<div class="form tight">${b.fields.map(([k, l, v]) => `<label>${esc(l)}<input name="${k}" type="number" step="any" value="${v}"></label>`).join("")}</div>`)}</form>`).join("")}</div>`;
   box.querySelectorAll("form").forEach((f) => {
     const b = blocks[Number(f.dataset.i)];
@@ -448,13 +499,14 @@ function renderPharmaco(box) {
       try { f.querySelector(".res").innerHTML = b.show(await api("/pharmacoecon", { method: "POST", body: { kind: b.kind, args: b.build(v) } })); }
       catch (e) { f.querySelector(".res").innerHTML = errorBox(e); }
     };
-    f.addEventListener("input", debounce(calc, 250));
+    f.addEventListener("input", debounce(calc, 200));
     f.addEventListener("submit", (e) => e.preventDefault());
     calc();
   });
 }
 
 // ---------- Шкала ----------
+// Оценка домена — клик по 0–4; «?» = нет данных. Режим «коридор»: первый клик — от, второй — до.
 async function viewScale() {
   const meth = state.method || (state.method = await api("/methodology"));
   const doms = Object.keys(meth.weights);
@@ -462,42 +514,57 @@ async function viewScale() {
     ["Средний", [2, 2, 2, 2, 2, 2]], ["Сильная клиника", [4, 1, 2, 1, 2, 2]], ["Нет экономики", [2, 2, 2, null, 2, 2]],
     ["Нет прав", [4, 4, 4, 4, 0, 4]], ["BMS-986365", [[1, 2], null, null, null, null, null]], ["Максимум", [4, 4, 4, 4, 4, 4]],
   ];
+  const val = Object.fromEntries(doms.map((d) => [d, [2, 2]]));
+  let corridor = false;
+  const pending = {};
   view.innerHTML = `
-    <div class="page-head"><h1>Шкала 0–100</h1>${hint("Вклад домена = вес × оценка / 4. Пропуск — коридор от 0 до веса. Ноль в клинике, правах или исполнении — стоп. Пороги 40 и 65.")}</div>
-    <div class="seg" id="prof">${profiles.map((p, i) => `<a data-p="${i}">${esc(p[0])}</a>`).join("")}</div>
-    <div class="grid g2 mt">
-      <form class="card" id="sf"><div class="dom-row head"><span>Домен · вес</span><span>от</span><span>до</span></div>
-        ${doms.map((d) => `<div class="dom-row"><span>${esc(meth.labels[d])} <span class="muted small">${meth.weights[d]}</span></span>
-        <input name="lo_${d}" type="number" min="0" max="4" step="0.5" value="2" aria-label="${esc(meth.labels[d])} от">
-        <input name="hi_${d}" type="number" min="0" max="4" step="0.5" value="2" aria-label="${esc(meth.labels[d])} до"></div>`).join("")}</form>
+    <div class="page-head"><h1>Шкала 0–100</h1>${hint("Вклад домена = вес × оценка / 4. «?» — нет данных: домен даёт от 0 до полного веса. Ноль в клинике, правах или исполнении — стоп маршрута. Пороги 40 и 65.")}</div>
+    <div class="toolbar"><span class="small muted">Пример:</span><div class="seg" id="prof">${profiles.map((p, i) => `<a data-p="${i}">${esc(p[0])}</a>`).join("")}</div>
+      <div class="seg" id="mode"><a data-m="point" class="on">Точная оценка</a><a data-m="corr">Коридор</a></div></div>
+    <div class="grid g2">
+      <div class="card" id="domains-input">${doms.map((d) => `<div class="score-row" data-d="${d}"><span>${esc(meth.labels[d])}<span class="w">${meth.weights[d]}</span></span>
+        <div class="pick">${["?", 0, 1, 2, 3, 4].map((v) => `<button type="button" data-v="${v}">${v}</button>`).join("")}</div></div>`).join("")}</div>
       <div id="sres"></div>
     </div>`;
-  const f = document.getElementById("sf");
+  const paint = () => doms.forEach((d) => {
+    const [lo, hi] = val[d] || [null, null];
+    view.querySelectorAll(`.score-row[data-d="${d}"] button`).forEach((b) => {
+      const v = b.dataset.v;
+      const on = v === "?" ? lo === null : lo !== null && Number(v) >= lo && Number(v) <= hi;
+      b.classList.toggle("on", on);
+      b.classList.toggle("edge", pending[d] !== undefined && Number(v) === pending[d]);
+    });
+  });
   const calc = async () => {
-    const scores = {};
-    for (const d of doms) {
-      const lo = f.elements["lo_" + d].value, hi = f.elements["hi_" + d].value;
-      scores[d] = lo === "" && hi === "" ? null : { lo: lo === "" ? 0 : Number(lo), hi: hi === "" ? Number(lo) : Number(hi) };
-    }
+    paint();
+    const scores = Object.fromEntries(doms.map((d) => [d, val[d][0] === null ? null : { lo: val[d][0], hi: val[d][1] }]));
     const box = document.getElementById("sres");
     try {
       const r = await api("/scale", { method: "POST", body: { scores, weights: meth.weights } });
-      box.innerHTML = `<div class="card"><div class="score-head"><span class="big">${nf(r.s_min, 1)}–${nf(r.s_max, 1)}</span>${queueBadge(r)}</div>${intervalBar(r, true)}
-        ${domainBars(r.contributions)}
-        ${r.stops.length ? `<p class="err">Стоп: ${esc(r.stops.join(", "))}</p>` : ""}</div>`;
+      box.innerHTML = `<div class="card"><div class="score-head"><span class="huge">${nf(r.s_min, 1)}${r.s_max !== r.s_min ? "–" + nf(r.s_max, 1) : ""}</span>${queueBadge(r)}</div>
+        ${intervalBar(r, true)}<p class="small muted">Покрытие данными ${nf(r.coverage_pct)}% · допуск «${esc(r.admission)}»</p>${domainBars(r.contributions)}
+        ${r.stops.length ? `<p class="err">Стоп маршрута: ${esc(r.stops.join(", "))}</p>` : ""}</div>`;
     } catch (err) { box.innerHTML = errorBox(err); }
   };
-  document.querySelectorAll("#prof a").forEach((b) => b.addEventListener("click", () => {
-    document.querySelectorAll("#prof a").forEach((x) => x.classList.toggle("on", x === b));
-    const vals = profiles[Number(b.dataset.p)][1];
-    doms.forEach((d, i) => {
-      const v = vals[i];
-      f.elements["lo_" + d].value = v === null ? "" : Array.isArray(v) ? v[0] : v;
-      f.elements["hi_" + d].value = v === null ? "" : Array.isArray(v) ? v[1] : v;
-    });
+  view.querySelectorAll(".score-row").forEach((row) => row.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    const d = row.dataset.d, v = b.dataset.v;
+    view.querySelectorAll("#prof a").forEach((x) => x.classList.remove("on"));
+    if (v === "?") { val[d] = [null, null]; delete pending[d]; }
+    else if (!corridor) { val[d] = [Number(v), Number(v)]; }
+    else if (pending[d] === undefined) { pending[d] = Number(v); val[d] = [Number(v), Number(v)]; }
+    else { const a = pending[d], c = Number(v); val[d] = [Math.min(a, c), Math.max(a, c)]; delete pending[d]; }
+    calc();
+  })));
+  view.querySelectorAll("#mode a").forEach((a) => a.addEventListener("click", () => {
+    corridor = a.dataset.m === "corr";
+    view.querySelectorAll("#mode a").forEach((x) => x.classList.toggle("on", x === a));
+    Object.keys(pending).forEach((k) => delete pending[k]); paint();
+  }));
+  view.querySelectorAll("#prof a").forEach((b) => b.addEventListener("click", () => {
+    view.querySelectorAll("#prof a").forEach((x) => x.classList.toggle("on", x === b));
+    profiles[Number(b.dataset.p)][1].forEach((v, i) => { val[doms[i]] = v === null ? [null, null] : Array.isArray(v) ? [...v] : [v, v]; });
     calc();
   }));
-  f.addEventListener("input", debounce(calc, 200));
   calc();
 }
 
@@ -612,6 +679,144 @@ async function viewMethod() {
     </div>`;
 }
 
+// ---------- Интерактивная инструкция (тур) ----------
+// Подсветка элемента + карточка с пояснением; тур сам переходит между экранами и ждёт,
+// пока элемент появится. На шагах «Попробуйте» можно действовать самому или нажать кнопку
+// действия. Esc — выход, ←/→ — назад/далее. Первый визит — предложение пройти тур.
+const watchId = (key) => (state.release && (state.release.watchlist || {})[key] || {}).id;
+const TOUR = [
+  { hash: "#/release", sel: "#snapshot", title: "Срез — снимок радара",
+    text: "Радар собирает события за период и сохраняет датированный срез. Здесь переключаются срезы: на защите эксперт задаёт свой период." },
+  { hash: "#/release", sel: ".kpis", title: "Что собрано",
+    text: "Записи реестров → события → новые молекулы. Последняя плитка — события по странам: США, Япония, Китай." },
+  { hash: "#/release", sel: ".g5", title: "Топ-5 выпуска",
+    text: "Цвет — рекомендованный маршрут: разработка, лицензирование, производство, наблюдать. Крупное число — приоритет. Наведите на карточку — увидите обоснование." },
+  { hash: "#/release", sel: ".g5 .cand-card .bar", title: "Шкала 0–100",
+    text: "Полоса — интервал оценки по методике команды, риски — пороги 40 и 65. Широкая полоса — мало данных: неизвестное хранится коридором, а не нулём." },
+  { hash: "#/release", sel: ".list", title: "Что изменилось",
+    text: "Сравнение с прошлым срезом: сначала молекулы, сменившие маршрут. Наведите на строку — увидите событие, которое сдвинуло оценку." },
+  { hash: "#/candidates", sel: ".toolbar", title: "Все кандидаты",
+    text: "Поиск по коду, МНН или спонсору и переключатели маршрута и страны. Строка таблицы кликабельна целиком." },
+  { hash: () => "#/dossier/" + encodeURIComponent(watchId("bms-986365") || ""), sel: ".kv", title: "Досье: решение",
+    text: "Главное — сверху: почему такой маршрут, основной риск и какое событие заставит пересмотреть решение. Отдельно — решение команды." },
+  { hash: () => "#/dossier/" + encodeURIComponent(watchId("bms-986365") || ""), sel: ".domains", title: "Шесть доменов",
+    text: "Клиника, доступ в РФ, конкуренты, экономика, права, исполнение. Заштриховано — нет данных: досье честно показывает пробел." },
+  { hash: () => "#/dossier/" + encodeURIComponent(watchId("bms-986365") || ""), sel: ".folds", title: "Подробности по запросу",
+    text: "Когорта, схема, доказательства с тремя датами, расчёт РФ, патенты, конкуренты из справочника организаторов, досье команды и список пробелов. Кнопка .md выгружает досье." },
+  { hash: "#/calc", sel: "#sliders", title: "Попробуйте: пересчёт вывода",
+    text: "Шаг 03 кейса: измените цену, долю назначений или год запуска — вывод пересчитается сразу. Нажмите кнопку ниже или сдвиньте ползунок сами.",
+    action: ["Цена 70 000 ₽", () => { const s = document.querySelector("input[name=net_price_rub]"); if (s) { s.value = 70000; s.dispatchEvent(new Event("input", { bubbles: true })); } }] },
+  { hash: "#/calc", sel: "#verdict", wait: 700, title: "Вывод меняется",
+    text: "Зелёный — «Запросить права и условия», красный — «Пересмотреть условия». Рядом — порог потока пациентов, при котором сделка окупается." },
+  { hash: "#/scale", sel: "#domains-input", title: "Попробуйте: шкала",
+    text: "Кликайте оценки 0–4 по каждому домену, «?» — нет данных. В режиме «Коридор» два клика задают диапазон. Результат справа.",
+    action: ["Пример BMS-986365", () => { const a = [...document.querySelectorAll("#prof a")].find((x) => x.textContent.includes("BMS")); if (a) a.click(); }] },
+  { hash: "#/reference", sel: ".kpis", title: "Справочник организаторов",
+    text: "Материалы из QR кейса: 35 ключевых КИ по раку простаты, регистрация в РФ, онкостатистика 2024. Они же подмешиваются в досье как конкуренты." },
+  { hash: "#/run", sel: "#rf", title: "Новый срез за период эксперта",
+    text: "Выберите даты (или 7/30/90 дней) и срез для сравнения — радар заново соберёт CT.gov и FDA, склеит молекулы и пересчитает выпуск." },
+  { hash: "#/method", sel: ".pipeline", title: "Как это работает",
+    text: "Семь шагов конвейера — наведите на шаг. Всё детерминировано: правила и формулы, без LLM и видеокарты; рядом — автотесты и матрица приёмки кейса." },
+];
+
+const tour = { i: -1, spot: null, pop: null };
+function tourStart(i = 0) {
+  if (!tour.spot) {
+    tour.spot = Object.assign(document.createElement("div"), { className: "tour-spot" });
+    tour.pop = Object.assign(document.createElement("div"), { className: "tour-pop" });
+    tour.pop.setAttribute("role", "dialog");
+    tour.pop.setAttribute("aria-live", "polite");
+    document.body.append(tour.spot, tour.pop);
+  }
+  document.body.classList.add("touring");
+  tourShow(i);
+}
+function tourEnd() {
+  tour.i = -1;
+  document.body.classList.remove("touring");
+  if (tour.spot) { tour.spot.remove(); tour.pop.remove(); tour.spot = tour.pop = null; }
+  localStorage.setItem("tourDone", "1");
+}
+async function waitFor(sel, ms = 6000) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    const el = document.querySelector(sel);
+    if (el && el.getBoundingClientRect().height > 0) return el;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return null;
+}
+async function tourShow(i) {
+  if (i < 0 || i >= TOUR.length) { tourEnd(); return; }
+  tour.i = i;
+  const st = TOUR[i];
+  if (!state.release && state.snap) await release();
+  const hash = typeof st.hash === "function" ? st.hash() : st.hash;
+  if (location.hash !== hash) location.hash = hash;
+  tour.pop.innerHTML = `<div class="tour-wait">…</div>`;
+  const el = await waitFor(st.sel);
+  if (tour.i !== i) return;
+  await new Promise((r) => setTimeout(r, st.wait || 350));
+  if (tour.i !== i) return;
+  if (el) el.scrollIntoView({ block: "center", behavior: canAnimate() ? "smooth" : "auto" });
+  await new Promise((r) => setTimeout(r, canAnimate() ? 380 : 0));
+  tour.target = el;
+  tour.pop.innerHTML = `
+    <div class="tour-top"><span class="tour-n">${i + 1} / ${TOUR.length}</span><button class="tour-x" aria-label="Закрыть">×</button></div>
+    <h3>${esc(st.title)}</h3><p>${esc(st.text)}</p>
+    ${st.action ? `<button class="tour-act">${esc(st.action[0])}</button>` : ""}
+    <div class="tour-dots">${TOUR.map((_, k) => `<i class="${k === i ? "on" : k < i ? "past" : ""}"></i>`).join("")}</div>
+    <div class="tour-nav"><button class="ghost sm tour-prev" ${i === 0 ? "disabled" : ""}>Назад</button>
+      <button class="sm tour-next">${i === TOUR.length - 1 ? "Готово" : "Далее"}</button></div>`;
+  tour.pop.querySelector(".tour-x").onclick = tourEnd;
+  tour.pop.querySelector(".tour-prev").onclick = () => tourShow(i - 1);
+  tour.pop.querySelector(".tour-next").onclick = () => tourShow(i + 1);
+  const act = tour.pop.querySelector(".tour-act");
+  if (act) act.onclick = () => { st.action[1](); act.disabled = true; act.textContent = "✓ Готово — смотрите результат"; };
+  tourPlace();
+  tour.pop.querySelector(".tour-next").focus({ preventScroll: true });
+}
+function tourPlace() {
+  if (!tour.spot || tour.i < 0) return;
+  const el = tour.target, pad = 8, vw = window.innerWidth, vh = window.innerHeight;
+  const r = el ? el.getBoundingClientRect() : { left: vw / 2, top: vh / 2, width: 0, height: 0, bottom: vh / 2 };
+  const top = Math.max(4, r.top - pad), h = Math.min(vh - 8, r.height + pad * 2);
+  tour.spot.style.transform = `translate(${r.left - pad}px, ${top}px)`;
+  tour.spot.style.width = r.width + pad * 2 + "px";
+  tour.spot.style.height = h + "px";
+  const pw = Math.min(360, vw - 24), ph = tour.pop.offsetHeight || 220;
+  let px = Math.min(vw - pw - 12, Math.max(12, r.left));
+  let py = top + h + 12;
+  if (py + ph > vh - 8) py = top - ph - 12;
+  if (py < 8) { py = Math.max(8, vh - ph - 16); px = vw - pw - 16; }
+  tour.pop.style.width = pw + "px";
+  tour.pop.style.transform = `translate(${px}px, ${py}px)`;
+}
+window.addEventListener("resize", tourPlace);
+window.addEventListener("scroll", () => { if (tour.i >= 0) tourPlace(); }, { passive: true });
+document.addEventListener("keydown", (e) => {
+  if (tour.i < 0) return;
+  if (e.key === "Escape") tourEnd();
+  else if (e.key === "ArrowRight") tourShow(tour.i + 1);
+  else if (e.key === "ArrowLeft") tourShow(tour.i - 1);
+});
+document.getElementById("tour-btn").addEventListener("click", () => tourStart(0));
+function offerTour() {
+  if (localStorage.getItem("tourDone") || document.querySelector(".tour-offer")) return;
+  const box = document.createElement("div");
+  box.className = "tour-offer";
+  box.innerHTML = `<b>Первый раз здесь?</b><span>Короткий тур по радару — 15 шагов, около 2 минут.</span>
+    <div class="pill-row"><button class="sm" data-a="go">Начать тур</button><button class="ghost sm" data-a="no">Не сейчас</button></div>`;
+  box.addEventListener("click", (e) => {
+    const a = e.target.dataset.a;
+    if (!a) return;
+    box.remove();
+    if (a === "go") tourStart(0); else localStorage.setItem("tourDone", "1");
+  });
+  document.body.appendChild(box);
+  enter(box, 400, 12);
+}
+
 // ---------- роутер ----------
 async function route() {
   const hash = location.hash || "#/release";
@@ -650,4 +855,4 @@ async function route() {
   } catch (e) { view.innerHTML = errorBox(e); }
 }
 window.addEventListener("hashchange", route);
-route();
+route().then(() => setTimeout(offerTour, 700));
