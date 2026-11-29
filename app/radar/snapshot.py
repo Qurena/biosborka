@@ -12,7 +12,7 @@ from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from app.radar import entities, scoring
+from app.radar import case_reference, entities, scoring
 from app.radar import events as ev_mod
 from app.radar.models import Event, Source
 from app.radar.sources import ctgov, manual, openfda
@@ -23,6 +23,7 @@ DEFAULT_OUT = ROOT / "snapshots"
 DEFAULT_CACHE = ROOT / "data" / "radar_cache"
 MANUAL_EVENTS = ROOT / "radar_inputs" / "manual_events.json"
 RF_CONTEXT = ROOT / "radar_inputs" / "rf_context.json"
+WATCH_FROM = date(1990, 1, 1)
 
 
 def collect_events(start: date, end: date, cache: Path | None, max_pages=None, log=print):
@@ -50,6 +51,24 @@ def collect_events(start: date, end: date, cache: Path | None, max_pages=None, l
         stats["openfda"] = {"error": f"{type(exc).__name__}: {exc}"}
     events.extend(fda)
     log(f"openfda: {len(fda)} событий")
+    # Список отслеживания команды: история исследований до конца периода (as-of), без фильтра
+    # по фазе — чтобы досье BMS-986365 / MariTide были в каждом срезе.
+    t0 = time.perf_counter()
+    wl_events, wl_ids, by_nct = [], [], {}
+    try:
+        watch = case_reference.load_watchlist()
+        by_nct = {n: w["key"] for w in watch for n in w.get("nct_ids", [])}
+        wl_ids = sorted(by_nct)
+        for raw in ctgov.fetch_by_ids(wl_ids, cache_dir=cache):
+            for e in ev_mod.ctgov_events(raw, WATCH_FROM, end):
+                e.details["watchlist"] = by_nct.get(e.details.get("nct_id"))
+                wl_events.append(e)
+        stats["watchlist"] = {"nct_ids": wl_ids, "events": len(wl_events),
+                              "seconds": round(time.perf_counter() - t0, 1)}
+    except Exception as exc:  # источник недоступен — видно в отчёте
+        stats["watchlist"] = {"nct_ids": wl_ids, "error": f"{type(exc).__name__}: {exc}"}
+    events.extend(wl_events)
+    log(f"watchlist: {len(wl_events)} событий")
     rows = manual.load_manual_events(MANUAL_EVENTS)
     man = ev_mod.manual_events(rows, start, end, utc_now_iso())
     stats["manual"] = {"events": len(man), "file": str(MANUAL_EVENTS.relative_to(ROOT))}
@@ -58,6 +77,9 @@ def collect_events(start: date, end: date, cache: Path | None, max_pages=None, l
     unique = {}
     for e in events:
         unique.setdefault(e.id, e)
+    for e in unique.values():
+        if e.details.get("nct_id") in by_nct:
+            e.details["watchlist"] = by_nct[e.details["nct_id"]]
     stats["events_total"] = len(unique)
     stats["events_deduplicated"] = len(events) - len(unique)
     return list(unique.values()), stats
@@ -85,10 +107,39 @@ def run(start: date, end: date, out_dir: Path = DEFAULT_OUT, cache: Path | None 
         max_pages=None, label: str | None = None, previous: Path | None = None, log=print) -> Path:
     started = utc_now_iso()
     events, stats = collect_events(start, end, cache, max_pages, log)
+    snap = build_snapshot(events, stats, start, end, label, started,
+                          rf_context=load_rf_context())
+    if previous:
+        snap["changes"] = diff(json.loads(previous.read_text(encoding="utf-8")), snap)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"radar_{start.isoformat()}_{end.isoformat()}.json"
+    path.write_text(json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
+    log(f"срез: {path} — {snap['counts']['events']} событий, "
+        f"{snap['counts']['candidates']} кандидатов, выпуск {snap['release']}")
+    return path
+
+
+def build_snapshot(events, stats, start: date, end: date, label=None, started=None,
+                   rf_context: dict | None = None, watchlist: list[dict] | None = None) -> dict:
+    """Чистая сборка среза из событий (без сети) — используется в run() и в тестах."""
+    started = started or utc_now_iso()
     candidates, review = entities.resolve(events)
     events_by_id = {e.id: e for e in events}
     profile = scoring.load_profile()
-    scores = scoring.score_all(candidates, events_by_id, profile, load_rf_context())
+    cand_dicts = {c.id: c.to_dict() for c in candidates}
+    rf_ctx = case_reference.resolve_context(cand_dicts, rf_context or {})
+    for c in candidates:
+        override = rf_ctx.get(c.id, {}).get("modality")
+        if override and override != c.modality:
+            why = rf_ctx[c.id].get("modality_source", "radar_inputs/rf_context.json")
+            c.flags.append(f"модальность задана вручную: {c.modality} → {override} ({why})")
+            c.modality = override
+    scores = scoring.score_all(candidates, events_by_id, profile, rf_ctx)
+    watch = {}
+    for w in (watchlist if watchlist is not None else case_reference.load_watchlist()):
+        cid = case_reference.find_candidate(cand_dicts, w.get("aliases", []))
+        if cid:
+            watch[w["key"]] = cid
     release = build_release(candidates, scores, events_by_id)
     snap = {
         "schema": "biosborka.radar.snapshot/v1",
@@ -104,17 +155,13 @@ def run(start: date, end: date, out_dir: Path = DEFAULT_OUT, cache: Path | None 
             "manual_review_pairs": len(review),
         },
         "release": release,
+        "watchlist": watch,
+        "rf_context_keys": sorted(rf_ctx),
         "candidates": {c.id: {**c.to_dict(), "score": scores[c.id]} for c in candidates},
         "events": {e.id: e.to_dict() for e in events},
         "manual_review": review,
     }
-    if previous:
-        snap["changes"] = diff(json.loads(previous.read_text(encoding="utf-8")), snap)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"radar_{start.isoformat()}_{end.isoformat()}.json"
-    path.write_text(json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
-    log(f"срез: {path} — {len(events)} событий, {len(candidates)} кандидатов, выпуск {release}")
-    return path
+    return snap
 
 
 def diff(prev: dict, cur: dict) -> dict:

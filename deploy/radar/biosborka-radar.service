@@ -1,0 +1,22 @@
+[Unit]
+Description=BIOSBORKA radar (FastAPI + web UI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=biosborka
+Group=biosborka
+WorkingDirectory=/opt/biosborka/app
+Environment=PYTHONUTF8=1
+ExecStart=/opt/biosborka/venv/bin/uvicorn app.radar_app:app --host 127.0.0.1 --port 8790 --workers 1 --proxy-headers
+Restart=on-failure
+RestartSec=3
+MemoryMax=700M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/biosborka/shared
+
+[Install]
+WantedBy=multi-user.target

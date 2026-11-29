@@ -14,6 +14,7 @@ import math
 from collections import Counter
 from pathlib import Path
 
+from app.radar import scale as scale_mod
 from app.radar.entities import PHASE_ORDER
 from app.radar.models import Candidate, Event
 
@@ -125,7 +126,9 @@ def score_candidate(c, evs, profile, counts, ctx=None) -> dict:
     stops = stop_factors(c, evs, ctx)
     priority = 0.0 if stops else score * (0.6 + 0.4 * coverage)
     rec = recommend(c, evs, axes, score, stops)
+    queue = scale_mod.evaluate(scale_inputs(axes, ctx)).to_dict()
     return {
+        "scale": queue,
         "score": round(score, 1),
         "coverage": round(coverage, 2),
         "priority": round(priority, 1),
@@ -133,6 +136,35 @@ def score_candidate(c, evs, profile, counts, ctx=None) -> dict:
         "stop_factors": stops,
         **rec,
     }
+
+
+AXIS_TO_DOMAIN = {"clinical": "clinical", "rf_need": "access", "competition": "competition",
+                  "rights": "rights", "feasibility": "execution"}
+
+
+def scale_inputs(axes: dict, ctx: dict) -> dict:
+    """Оси радара (0–1) → домены шкалы 0–4. Факт — точка ±0,5 (фаза — косвенная мера
+    доказательности), прокси — коридор ±1, ручная оценка — точка. Экономика — только из
+    денежного вклада маршрута (ctx.economics_mrub) или ручной оценки. Ручная оценка домена
+    (ctx.scale) всегда главнее автоматической."""
+    out = {}
+    for axis, domain in AXIS_TO_DOMAIN.items():
+        ax = axes.get(axis)
+        if not ax or ax["value"] is None:
+            continue
+        v = 4 * ax["value"]
+        spread = {"fact": 0.5, "proxy": 1.0}.get(ax["basis"], 0.0)
+        out[domain] = scale_mod.DomainScore(round(max(0.0, v - spread), 3),
+                                            round(min(4.0, v + spread), 3), ax["basis"],
+                                            ax["why"])
+    if ctx.get("economics_mrub") is not None:
+        out["economics"] = scale_mod.DomainScore(
+            scale_mod.money_to_score(ctx["economics_mrub"]), None, "manual",
+            f"вклад маршрута {ctx['economics_mrub']} млн ₽ (пороги 0 и 50 млн ₽)")
+    for domain, v in (ctx.get("scale") or {}).items():
+        if domain in scale_mod.DOMAINS and v is not None:
+            out[domain] = scale_mod._as_domain(v)
+    return out
 
 
 def _next_trigger(c: Candidate, evs: list[Event]) -> str:

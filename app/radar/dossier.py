@@ -8,13 +8,14 @@ LLM-резюме — опция: текст обязан цитировать ф
 
 from __future__ import annotations
 
-from app.radar import market
+from app.radar import case_reference, market, pharmacoecon
 from app.radar.models import EVENT_TYPES
 
 
 def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> dict:
     c = snapshot["candidates"][candidate_id]
-    ctx = (rf_context or {}).get(candidate_id, {})
+    resolved = case_reference.resolve_context(snapshot["candidates"], rf_context or {})
+    ctx = resolved.get(candidate_id, {})
     evs = sorted(
         (snapshot["events"][i] for i in c["event_ids"]),
         key=lambda e: e.get("event_date") or "",
@@ -57,13 +58,24 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
                         if e["type"] == "trial_stopped" else ""), e) for e in evs]
     if not any(e["type"] == "results_posted" for e in evs):
         gaps.append("Нет опубликованных результатов в реестре — нужны публикации/топлайны спонсора")
+    comparators = case_reference.comparators_for(c["conditions"], [e["title"] for e in evs])
+    team_key = ctx.get("team_dossier")
+    team = case_reference.team_dossier(team_key) if team_key else None
+    demand_block = None
+    if ctx.get("demand"):
+        allowed = pharmacoecon.DemandInputs.__dataclass_fields__
+        inp = pharmacoecon.DemandInputs(**{k: v for k, v in ctx["demand"].items()
+                                           if k in allowed})
+        demand_block = pharmacoecon.demand(inp)
     # 4. Рынок РФ
     market_block = None
     if ctx.get("market"):
         params = market.from_dict(ctx["market"])
         market_block = {"params": params.to_dict(), "scenarios": market.scenarios(params)}
-    else:
+    elif not demand_block:
         gaps.append("Нет параметров модели рынка РФ (когорта, доступ, цена) — расчёт не выполнен")
+    if demand_block and demand_block["missing"]:
+        gaps.append("Модель спроса: не заполнены вводы " + ", ".join(demand_block["missing"]))
     if ctx.get("grls_checked") is None:
         gaps.append("Регистрация в РФ (ГРЛС) не проверена")
     if ctx.get("patents") is None:
@@ -76,12 +88,18 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         "candidate": {k: c[k] for k in ("id", "name", "aliases", "modality", "areas",
                                         "max_phase", "sponsors", "countries", "trial_ids")},
         "merge_evidence": c["merge_evidence"],
+        "scale": s.get("scale"),
+        "team_dossier": team,
+        "watchlist": any(e["details"].get("watchlist") for e in evs),
+        "rf_context": {k: v for k, v in ctx.items() if k not in ("market", "demand")},
         "sections": {
             "cohort": cohort,
             "drug_and_regimen": {"trials": trials_unique, "comparator_rf": comparator,
                                  "conditions": c["conditions"]},
             "clinical_evidence": evidence,
             "rf_demand": market_block,
+            "rf_demand_monthly": demand_block,
+            "comparators": comparators,
             "product_hypothesis": {
                 "action": s["action"], "main_reason": s["main_reason"],
                 "main_risk": s["main_risk"], "revision_trigger": s["revision_trigger"],
@@ -138,8 +156,41 @@ def to_markdown(d: dict) -> str:
                          .replace(",", " "))
     else:
         lines.append("— расчёт не выполнен (нет параметров)")
+    if sec.get("rf_demand_monthly"):
+        dm = sec["rf_demand_monthly"]
+        for y in dm["years"]:
+            lines.append(f"- Помесячная модель, {y['year']}: стартов {_num(y['new'])}, "
+                         f"пациенто-месяцев {_num(y['patient_months'])}, "
+                         f"упаковок {_num(y['packs'])}, оборот {_num(y['revenue_rub'])} ₽")
+        for cv in dm.get("conventional") or []:
+            lines.append(f"- Условный режим (1 ед. = пациенто-месяц), {cv['year']}: "
+                         f"{_num(cv['units'])} ед. → {_num(cv['revenue_rub'])} ₽")
+    sc = d.get("scale")
+    if sc:
+        lines += ["", f"## Очередь экспертизы (шкала 0–100): {sc['s_min']}–{sc['s_max']}, "
+                      f"покрытие {sc['coverage_pct']}% → **{sc['action']}** ({sc['admission']})"]
+    comp = sec.get("comparators")
+    if comp:
+        lines += ["", f"## Опорные КИ организаторов ({', '.join(comp['states'])})"]
+        lines += [f"- {t['id']} {t['name']} ({t['phase']}, {t['disease_state']}, n={t['n']}): "
+                  f"{t['experimental']} vs {t['control']}" for t in comp["trials"]]
+    team = d.get("team_dossier")
+    if team:
+        lines += ["", f"## Досье команды: {team['title']}", team.get("subtitle", "")]
+        for st in team.get("steps", []):
+            lines.append(f"- **{st['step']}** {st['established']} _(источник: {st['source']})_")
+        for r in team.get("rows", []):
+            lines.append(f"- **{r['question']}** {r['data']} → {r['implication']}")
     lines += ["", "## 5. Пробелы в данных"] + [f"- {g}" for g in d["gaps"]]
     if d["merge_evidence"]:
         lines += ["", "## Почему записи объединены в одного кандидата"]
         lines += [f"- {m['a']} ↔ {m['b']}: {m['why']}" for m in d["merge_evidence"]]
     return "\n".join(lines) + "\n"
+
+
+def _num(v) -> str:
+    if v is None:
+        return "н/д"
+    if isinstance(v, float):
+        return f"{v:,.2f}".rstrip("0").rstrip(".").replace(",", " ")
+    return str(v)

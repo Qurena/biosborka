@@ -82,3 +82,15 @@ def fetch_studies(
 
 def study_url(nct_id: str) -> str:
     return f"https://clinicaltrials.gov/study/{nct_id}"
+
+
+def fetch_by_ids(nct_ids: list[str], cache_dir: Path | None = None) -> Iterator[dict]:
+    """Записи отслеживаемых исследований по NCT-номерам (список отслеживания команды)."""
+    ids = sorted({i.strip().upper() for i in nct_ids if i and i.strip()})
+    if not ids:
+        return
+    params = {"filter.ids": ",".join(ids), "pageSize": len(ids), "fields": FIELDS}
+    body, fetched_at = get_json(f"{API}?{urlencode(params)}", cache_dir)
+    for study in body.get("studies", []):
+        yield {"record": study, "fetched_at": fetched_at, "query": f"ids:{','.join(ids)}",
+               "content_hash": content_hash(study), "total": len(ids)}

@@ -1,0 +1,388 @@
+"""Приложение радара (API + веб-интерфейс) на синтетических срезах — без сети и БД."""
+
+import json
+import re
+import shutil
+import subprocess
+from datetime import date
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api import radar as radar_api
+from app.radar import case_reference, snapshot
+from app.radar.events import ctgov_events
+from app.radar_app import WEB, app
+from tests.radar.test_radar_core import drug, study
+
+START, END = date(2026, 11, 1), date(2026, 11, 28)
+RF_CTX = {
+    "BMS-986365": {"cohort": "мКРРПЖ после одного ARPI", "modality": "small_molecule",
+                   "demand": {"annual_new_entries": 2000, "access_share": 0.5,
+                              "uptake_share": 0.15, "months_on_therapy": 6,
+                              "launch_year": 2028, "conventional_price_per_patient_month": 90000},
+                   "license": {"sources": "учебный сценарий"}},
+}
+A = "radar_2026-11-01_2026-11-15.json"
+B = "radar_2026-11-01_2026-11-28.json"
+WATCH = [{"key": "bms-986365", "aliases": ["BMS-986365", "CC-94676", "dezandrodeg"]}]
+
+
+def _events(extra_ncts=()):
+    raws = [
+        study("NCT90000001", [drug("CC-94676", ["BMS-986365"]), drug("Docetaxel")],
+              phases=("PHASE3",), conditions=("Metastatic Castration-resistant Prostate Cancer",),
+              sponsor="Bristol-Myers Squibb"),
+        study("NCT90000002", [drug("ZX-101")], conditions=("Pancreatic Cancer",)),
+        study("NCT90000003", [drug("ZX-101 tablets", ["zetamivir"])],
+              conditions=("Pancreatic Cancer",), countries=("Japan",)),
+        study("NCT90000004", [drug("AB-777")], status="TERMINATED",
+              why="Sponsor decision (business reasons)", conditions=("Obesity",),
+              countries=("China",)),
+    ]
+    raws += [study(n, [drug("QQ-555")], conditions=("Asthma",)) for n in extra_ncts]
+    return [e for r in raws for e in ctgov_events(r, START, END)]
+
+
+@pytest.fixture
+def snapdir(tmp_path, monkeypatch):
+    d = tmp_path / "snapshots"
+    d.mkdir()
+    monkeypatch.setattr(snapshot, "DEFAULT_OUT", d)
+    monkeypatch.setattr(snapshot, "load_rf_context", lambda: RF_CTX)
+    a = snapshot.build_snapshot(_events(), {"ctgov": {"records": 4}}, START, date(2026, 11, 15),
+                                "Срез A", rf_context=RF_CTX, watchlist=WATCH)
+    b = snapshot.build_snapshot(_events(["NCT90000005"]), {"ctgov": {"records": 5}}, START, END,
+                                "Срез B", rf_context=RF_CTX, watchlist=WATCH)
+    b["changes"] = snapshot.diff(a, b)
+    for name, snap in ((A, a), (B, b)):
+        (d / name).write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+    (d / "notes.json").write_text("{}")  # посторонний файл не должен считаться срезом
+    radar_api._load.cache_clear()
+    return d
+
+
+@pytest.fixture
+def client(snapdir):
+    with TestClient(app) as c:
+        yield c
+
+
+
+def test_health_and_index(client):
+    h = client.get("/health").json()
+    assert h["status"] == "ok" and h["snapshots"] == 2
+    page = client.get("/")
+    assert page.status_code == 200 and "БИОСБОРКА" in page.text
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/app.css").status_code == 200
+    assert client.get("/api/docs").status_code == 200
+
+
+def test_list_snapshots_ignores_foreign_files(client):
+    ids = [s["id"] for s in client.get("/api/v1/radar/snapshots").json()]
+    assert ids == [A, B]
+
+
+@pytest.mark.parametrize("bad", ["notes.json", "..%2F..%2Fetc.json", "radar_x.json"])
+def test_snapshot_name_is_validated(client, bad):
+    assert client.get(f"/api/v1/radar/snapshots/{bad}").status_code == 404
+
+
+def test_release_structure(client):
+    r = client.get(f"/api/v1/radar/snapshots/{B}").json()
+    assert r["label"] == "Срез B"
+    assert r["counts"]["events"] > 0
+    assert set(r["events_by_country"]) >= {"US", "JP", "CN"}
+    assert r["release"], "выпуск не пуст"
+    for c in r["release"]:
+        assert {"s_min", "s_max", "action"} <= set(c["queue"])
+        assert 0 <= c["queue"]["s_min"] <= c["queue"]["s_max"] <= 100
+    assert r["watchlist"]["bms-986365"]["id"]
+    assert r["changes"]["previous_label"] == "Срез A"
+
+
+def test_cross_country_merge_into_one_candidate(client):
+    items = client.get(f"/api/v1/radar/snapshots/{B}/candidates", params={"q": "zx"}).json()
+    zx = [c for c in items["items"] if "ZX-101" in c["aliases"]]
+    assert len(zx) == 1 and set(zx[0]["countries"]) == {"US", "CN", "JP"}
+
+
+def test_candidates_filters(client):
+    all_ = client.get(f"/api/v1/radar/snapshots/{B}/candidates").json()
+    us = client.get(f"/api/v1/radar/snapshots/{B}/candidates", params={"country": "JP"}).json()
+    assert 0 < us["total"] <= all_["total"]
+    lic = client.get(f"/api/v1/radar/snapshots/{B}/candidates",
+                     params={"action": "лицензирование"}).json()
+    assert all(c["action"] == "лицензирование" for c in lic["items"])
+    page = client.get(f"/api/v1/radar/snapshots/{B}/candidates", params={"limit": 1}).json()
+    assert len(page["items"]) == 1
+
+
+def test_events_filters_and_three_dates(client):
+    ev = client.get(f"/api/v1/radar/snapshots/{B}/events",
+                    params={"type": "trial_stopped"}).json()
+    assert ev["total"] >= 1
+    e = ev["items"][0]
+    assert e["event_date"] and e["source"]["published_at"] and e["source"]["fetched_at"]
+    assert e["stop_reason"] == "business"
+    cn = client.get(f"/api/v1/radar/snapshots/{B}/events", params={"country": "CN"}).json()
+    assert all("CN" in x["countries"] for x in cn["items"])
+    none = client.get(f"/api/v1/radar/snapshots/{B}/events",
+                      params={"date_from": "2030-01-01"}).json()
+    assert none["total"] == 0
+
+
+def test_event_candidate_ids_point_to_real_candidates(client):
+    s = json.loads((snapshot.DEFAULT_OUT / B).read_text(encoding="utf-8"))
+    for e in s["events"].values():
+        assert set(e["candidate_ids"]) <= set(s["candidates"])
+
+
+def test_bms_dossier_has_team_context_demand_and_comparators(client):
+    rel = client.get(f"/api/v1/radar/snapshots/{B}").json()
+    cid = rel["watchlist"]["bms-986365"]["id"]
+    d = client.get(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/dossier").json()
+    assert d["candidate"]["modality"] == "small_molecule"  # ручное уточнение модальности
+    assert d["sections"]["cohort"] == "мКРРПЖ после одного ARPI"
+    dm = d["sections"]["rf_demand_monthly"]
+    assert dm["years"][0]["patient_months"] == pytest.approx(712.5)
+    assert dm["conventional"][0]["revenue_rub"] == pytest.approx(64_125_000)
+    comp = d["sections"]["comparators"]
+    assert comp and "mCRPC" in comp["states"]
+    assert all("mcrpc" in t["disease_state"].lower() for t in comp["trials"])
+    assert d["team_dossier"] and len(d["team_dossier"]["steps"]) == 14
+    assert d["scale"]["contributions"]["clinical"]["lo"] == 1  # клиника 1–2 из досье команды
+    md = client.get(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/dossier",
+                    params={"format": "md"}).json()["markdown"]
+    assert "Досье команды" in md and "Опорные КИ организаторов" in md
+
+
+def test_dossier_without_context_lists_gaps(client):
+    items = client.get(f"/api/v1/radar/snapshots/{B}/candidates", params={"q": "AB-777"}).json()
+    cid = items["items"][0]["id"]
+    d = client.get(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/dossier").json()
+    gaps = " ".join(d["gaps"])
+    assert "ГРЛС" in gaps and "Патент" in gaps
+    assert d["sections"]["comparators"] is None  # не РПЖ — опорные КИ РПЖ не подмешиваются
+
+
+def test_dossier_unknown_candidate_404(client):
+    assert client.get(f"/api/v1/radar/snapshots/{B}/candidates/nope/dossier").status_code == 404
+
+
+def test_diff_endpoint(client):
+    d = client.get(f"/api/v1/radar/snapshots/{B}/diff/{A}").json()
+    assert d["previous_label"] == "Срез A"
+    assert any(c["priority_before"] is None for c in d["candidates"])  # QQ-555 новый
+
+
+def test_case_reference_and_team_endpoints(client):
+    ref = client.get("/api/v1/radar/case/reference").json()
+    assert len(ref["trials"]) == 35 and ref["trials"][0]["id"] == "KI-01"
+    assert any(x["value"] == 59405 for x in ref["rf_2024"])
+    team = client.get("/api/v1/radar/team").json()
+    assert len(team["acceptance"]) == 17
+    assert [r["code"] for r in team["demand_inputs_bms"]][:3] == ["IN01", "IN02", "IN03"]
+
+
+def test_methodology(client):
+    m = client.get("/api/v1/radar/methodology").json()
+    assert sum(m["weights"].values()) == 100 and m["thresholds"] == [40, 65]
+
+
+def test_scale_endpoint_and_validation(client):
+    r = client.post("/api/v1/radar/scale", json={"scores": {"clinical": {"lo": 1, "hi": 2}}})
+    assert r.json()["s_min"] == 5 and r.json()["s_max"] == 90
+    bad = client.post("/api/v1/radar/scale", json={"scores": {}, "weights": {"clinical": 50}})
+    assert bad.status_code == 422
+
+
+def test_demand_endpoint(client):
+    r = client.post("/api/v1/radar/demand", json={"inputs": {
+        "annual_new_entries": 2000, "access_share": 0.5, "uptake_share": 0.15,
+        "months_on_therapy": 6, "launch_year": 2028, "launch_month": 7}})
+    assert r.status_code == 200
+    assert r.json()["years"][0]["patient_months"] == pytest.approx(262.5)
+    assert client.post("/api/v1/radar/demand", json={"inputs": {
+        "annual_new_entries": 1, "access_share": 1, "uptake_share": 1, "months_on_therapy": 1,
+        "launch_year": 2028, "launch_month": 14}}).status_code == 422
+
+
+@pytest.mark.parametrize("kind,args,check", [
+    ("funnel", {"base": 10000, "steps": [{"label": "a", "share": 0.7},
+                                         {"label": "b", "share": 0.12}]},
+     lambda r: r[-1]["n"] == pytest.approx(840)),
+    ("icer", {"cost_new": 1_800_000, "effect_new": 2.5, "cost_ref": 1_200_000,
+              "effect_ref": 2.0}, lambda r: r["icer"] == pytest.approx(1_200_000)),
+    ("qaly", {"pf_years": 1.5, "pp_years": 1, "u_pf": 0.8, "u_pp": 0.6},
+     lambda r: r["qaly"] == pytest.approx(1.8)),
+    ("cycles", {"starts": 100, "continuation": [1, 0.8, 0.6]},
+     lambda r: r["patient_cycles"] == pytest.approx(240)),
+    ("budget", {"eligible": 1000, "switch_share": 0.2, "extra_cost_per_patient": 300000},
+     lambda r: r["extra_budget_rub"] == 60_000_000),
+    ("cagr", {"n_start": 100, "n_end": 121, "years": 2}, lambda r: r["cagr"] == pytest.approx(.1)),
+])
+def test_pharmacoecon_endpoint(client, kind, args, check):
+    r = client.post("/api/v1/radar/pharmacoecon", json={"kind": kind, "args": args})
+    assert r.status_code == 200 and check(r.json())
+
+
+def test_pharmacoecon_errors(client):
+    assert client.post("/api/v1/radar/pharmacoecon",
+                       json={"kind": "nope", "args": {}}).status_code == 404
+    assert client.post("/api/v1/radar/pharmacoecon",
+                       json={"kind": "icer", "args": {}}).status_code == 422
+
+
+def test_deal_endpoint_reproduces_team_model(client):
+    r = client.post("/api/v1/radar/deal", json={"scenario": "base"}).json()
+    assert r["contribution_after_upfront_mrub"] == pytest.approx(16.956, abs=1e-3)
+    assert client.post("/api/v1/radar/deal", json={"scenario": "zzz"}).status_code == 422
+
+
+def test_recalc_price_change_flips_conclusion(client):
+    rel = client.get(f"/api/v1/radar/snapshots/{B}").json()
+    cid = rel["watchlist"]["bms-986365"]["id"]
+    r = client.post(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc",
+                    json={"overrides": {"net_price_rub": 70000}}).json()
+    assert r["before"]["deal"]["next_step"] == "Запросить права и условия"
+    assert r["after"]["deal"]["next_step"] == "Пересмотреть условия"
+    assert any("знак изменился" in line for line in r["explanation"])
+    assert r["after"]["scale"]["contributions"]["economics"]["lo"] == 0  # вклад < 0 → 0 баллов
+    assert r["before"]["scale"]["contributions"]["economics"]["lo"] > 0
+    metrics = {c["metric"] for c in r["changes"]}
+    assert {"Вклад после аванса", "Порог годового потока"} <= metrics
+
+
+@pytest.mark.parametrize("override,field", [({"uptake_share": 0.25}, "uptake"),
+                                            ({"launch_year": 2030}, "launch")])
+def test_recalc_uptake_and_launch_year(client, override, field):
+    rel = client.get(f"/api/v1/radar/snapshots/{B}").json()
+    cid = rel["watchlist"]["bms-986365"]["id"]
+    r = client.post(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc",
+                    json={"overrides": override}).json()
+    b = r["before"]["deal"]["contribution_after_upfront_mrub"]
+    a = r["after"]["deal"]["contribution_after_upfront_mrub"]
+    assert (a > b) if field == "uptake" else (a < b)
+
+
+def test_recalc_invalid_input_reported(client):
+    rel = client.get(f"/api/v1/radar/snapshots/{B}").json()
+    cid = rel["watchlist"]["bms-986365"]["id"]
+    r = client.post(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc",
+                    json={"overrides": {"access_share": 3}}).json()
+    assert r["after"]["deal"]["ok"] is False
+    assert r["explanation"][0].startswith("Расчёт закрыт")
+
+
+def test_market_endpoint(client):
+    r = client.post("/api/v1/radar/market", json={"years": 1, "params": {
+        "cohort": 1000, "line_biomarker_share": 1, "access_share": 0.6, "uptake_share": 0.2,
+        "duration_months": 6, "packs_per_month": 1, "net_price_rub": 40000,
+        "launch_year": 2028, "ramp": [1.0]}})
+    assert r.json()["scenarios"]["base"]["years"][0]["revenue_rub"] == 28_800_000
+
+
+def test_run_validation(client):
+    assert client.post("/api/v1/radar/runs", json={"date_from": "2026-11-10",
+                                                   "date_to": "2026-11-01"}).status_code == 422
+    assert client.post("/api/v1/radar/runs", json={"date_from": "2024-01-01",
+                                                   "date_to": "2026-11-01"}).status_code == 422
+    assert client.post("/api/v1/radar/runs", json={"date_from": "2026-11-01",
+                                                   "date_to": "2099-01-01"}).status_code == 422
+    assert client.post("/api/v1/radar/runs", json={"date_from": "2026-11-01",
+                                                   "date_to": "2026-11-02",
+                                                   "previous": "x.json"}).status_code == 404
+    assert client.get("/api/v1/radar/runs/nope").status_code == 404
+
+
+def test_run_job_builds_snapshot(client, monkeypatch):
+    def fake_run(start, end, out_dir, cache, max_pages, label, previous, log):
+        log("ctgov: 0 записей")
+        path = out_dir / f"radar_{start}_{end}.json"
+        shutil.copy(out_dir / B, path)
+        return path
+
+    monkeypatch.setattr(snapshot, "run", fake_run)
+    radar_api.JOBS.clear()
+    job = client.post("/api/v1/radar/runs", json={"date_from": "2026-10-01",
+                                                  "date_to": "2026-10-31", "previous": A}).json()
+    for _ in range(50):
+        j = client.get(f"/api/v1/radar/runs/{job['id']}").json()
+        if j["status"] != "running":
+            break
+        import time
+        time.sleep(0.05)
+    assert j["status"] == "done" and j["snapshot"] == "radar_2026-10-01_2026-10-31.json"
+    assert any("ctgov" in line for line in j["log"])
+    assert client.get("/api/v1/radar/runs").json()[0]["id"] == job["id"]
+
+
+def test_run_job_error_is_reported(client, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("CT.gov недоступен")
+
+    monkeypatch.setattr(snapshot, "run", boom)
+    radar_api.JOBS.clear()
+    job = client.post("/api/v1/radar/runs", json={"date_from": "2026-10-01",
+                                                  "date_to": "2026-10-02"}).json()
+    import time
+    for _ in range(50):
+        j = client.get(f"/api/v1/radar/runs/{job['id']}").json()
+        if j["status"] != "running":
+            break
+        time.sleep(0.05)
+    assert j["status"] == "error" and "CT.gov недоступен" in j["error"]
+
+
+# ---------- статический интерфейс ----------
+
+def test_web_assets_reference_existing_api_routes():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    routes = set(app.openapi()["paths"])
+    used = set(re.findall(r'api\(\s*[`"](/[a-z\-]+)', js))
+    assert used, "интерфейс обращается к API"
+    for u in used:
+        assert any(p.startswith("/api/v1/radar" + u) for p in routes), u
+
+
+def test_index_links_all_tabs():
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    tabs = re.findall(r'data-tab="([a-z]+)"', html)
+    assert len(tabs) == 8
+    for t in tabs:
+        assert f'name === "{t}"' in js, f"нет обработчика вкладки {t}"
+
+
+def test_js_escapes_untrusted_strings():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    assert "const esc" in js
+    # Заголовки событий и названия из внешних реестров выводятся только через esc()
+    assert "${e.title}" not in js and "${c.name}" not in js
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="нет node")
+def test_js_syntax_with_node():
+    res = subprocess.run(["node", "--check", str(WEB / "static" / "app.js")],
+                         capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+
+
+def test_team_master_and_case_files_consistent():
+    tm = case_reference.team_master()
+    assert tm["dossiers"]["bms-986365"]["aliases"][0] == "BMS-986365"
+    ids = {t["id"] for t in case_reference.case_data()["trials"]}
+    assert ids == {f"KI-{i:02d}" for i in range(1, 36)}
+    for d in case_reference.case_data()["drugs"]:
+        assert set(d["trial_ids"]) <= ids
+
+
+def test_rf_context_values_have_sources():
+    ctx = json.loads(Path(snapshot.RF_CONTEXT).read_text(encoding="utf-8"))
+    bms = ctx["BMS-986365"]
+    assert set(bms["demand"]["sources"]) >= {f"IN{i:02d}" for i in range(1, 12)}
+    assert bms["demand"]["net_price_per_pack"] is None  # цены упаковки нет — не придумываем
+    assert bms["modality_source"]

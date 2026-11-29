@@ -363,12 +363,16 @@ def resolve(
         members[uf.find(k)].add(k)
 
     candidates = []
+    root_to_id: dict[str, str] = {}
+    used_ids: set[str] = set()
     for root, evs in groups.items():
         keys = members[root]
         names = sorted({n for k in keys for n in display[k]})
         inn_like = sorted(
             (n for n in names if not is_code(n) and re.fullmatch(r"[A-Za-z][A-Za-z \-]{3,}", n)),
-            key=lambda n: (n not in primary_display, len(n.split()), len(n)),
+            # МНН (по стеме ВОЗ) важнее торгового названия одобрения FDA
+            key=lambda n: (not INN_STEM.search(n.lower()), n not in primary_display,
+                           len(n.split()), len(n)),
         )
         codes = sorted(n for n in names if is_code(n))
         name = (inn_like[0].lower() if inn_like else (codes[0] if codes else names[0]))
@@ -386,8 +390,13 @@ def resolve(
             for (a, b), why in sorted(evidence.items())
             if uf.find(a) == root
         ]
+        slug = name.replace(" ", "-") if inn_like else root.split(":", 1)[1].replace(" ", "-")
+        if slug in used_ids:
+            slug = root.split(":", 1)[1].replace(" ", "-")
+        used_ids.add(slug)
+        root_to_id[root] = slug
         cand = Candidate(
-            id=root.split(":", 1)[1].replace(" ", "-"),
+            id=slug,
             name=name,
             aliases=names,
             modality=guess_modality(names, itypes, " ".join(
@@ -410,6 +419,8 @@ def resolve(
         if match and match not in keys:
             cand.flags.append(f"похоже на одобренный в США препарат: {match.split(':', 1)[1]}")
         candidates.append(cand)
+    for ev in events:
+        ev.candidate_ids = sorted({root_to_id.get(r, r) for r in ev.candidate_ids})
     candidates.sort(key=lambda c: c.id)
     review_queue = near_duplicate_pairs(candidates)
     return candidates, review_queue
