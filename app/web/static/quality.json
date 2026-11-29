@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-11-29 23:35",
- "total": 140,
- "passed": 140,
- "seconds": 24.109693,
+ "generated_at": "2026-11-29 23:47",
+ "total": 141,
+ "passed": 141,
+ "seconds": 9.095336,
  "suites": [
   {
    "file": "test_http_and_isolation.py",
@@ -24,8 +24,8 @@
   },
   {
    "file": "test_radar_app.py",
-   "passed": 40,
-   "total": 40,
+   "passed": 41,
+   "total": 41,
    "about": "API и интерфейс: выпуск, фильтры, досье, пересчёт вывода, запуск среза"
   },
   {

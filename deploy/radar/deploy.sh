@@ -12,9 +12,9 @@ set -euo pipefail
 id biosborka >/dev/null 2>&1 || sudo useradd --system --home /opt/biosborka --shell /usr/sbin/nologin biosborka
 sudo mkdir -p /opt/biosborka/releases/$REV
 sudo tar -xzf /tmp/biosborka-$REV.tgz -C /opt/biosborka/releases/$REV
-# срезы, построенные на сервере, переживают выкладку
+# срезы, построенные на сервере, переживают выкладку; эталонные срезы из git обновляются
 sudo mkdir -p /opt/biosborka/shared/snapshots /opt/biosborka/shared/data
-sudo cp -n /opt/biosborka/releases/$REV/snapshots/*.json /opt/biosborka/shared/snapshots/ || true
+sudo cp -f /opt/biosborka/releases/$REV/snapshots/*.json /opt/biosborka/shared/snapshots/
 sudo rm -rf /opt/biosborka/releases/$REV/snapshots
 sudo ln -sfn /opt/biosborka/shared/snapshots /opt/biosborka/releases/$REV/snapshots
 sudo ln -sfn /opt/biosborka/shared/data /opt/biosborka/releases/$REV/data

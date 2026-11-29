@@ -386,3 +386,16 @@ def test_rf_context_values_have_sources():
     assert set(bms["demand"]["sources"]) >= {f"IN{i:02d}" for i in range(1, 12)}
     assert bms["demand"]["net_price_per_pack"] is None  # цены упаковки нет — не придумываем
     assert bms["modality_source"]
+
+
+def test_watchlist_history_alone_does_not_enter_release():
+    old = study("NCT90000009", [drug("CC-94676", ["BMS-986365"])], first_post="2021-01-10",
+                start=("2021-02-01", "ACTUAL"), last_update="2025-01-01",
+                conditions=("Prostate Cancer",))
+    old["record"]["protocolSection"]["statusModule"]["studyFirstSubmitDate"] = "2021-01-05"
+    fresh = study("NCT90000010", [drug("NEW-123")], conditions=("Asthma",))
+    evs = ctgov_events(old, date(1990, 1, 1), END) + ctgov_events(fresh, START, END)
+    s = snapshot.build_snapshot(evs, {}, START, END, rf_context={}, watchlist=WATCH)
+    assert s["watchlist"]["bms-986365"] in s["candidates"]
+    assert s["watchlist"]["bms-986365"] not in s["release"]
+    assert any("NEW" in cid.upper() for cid in s["release"])

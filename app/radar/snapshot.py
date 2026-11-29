@@ -91,10 +91,22 @@ def load_rf_context() -> dict:
     return json.loads(RF_CONTEXT.read_text(encoding="utf-8"))
 
 
-def build_release(candidates, scores, events_by_id, top_n=5, novel_only=True):
+def _in_period(e: Event, start: date | None, end: date | None) -> bool:
+    if start is None or end is None:
+        return True
+    d = (e.event_date or e.source.published_at or "")[:10]
+    return bool(d) and start.isoformat() <= d <= end.isoformat()
+
+
+def build_release(candidates, scores, events_by_id, top_n=5, novel_only=True,
+                  start: date | None = None, end: date | None = None):
+    """Топ кандидатов периода. Нужен хотя бы один факт с датой внутри периода: история
+    отслеживаемых исследований (watchlist) сама по себе в выпуск не попадает."""
     pool = []
     for c in candidates:
         s = scores[c.id]
+        if not any(_in_period(events_by_id[i], start, end) for i in c.event_ids):
+            continue
         if novel_only and (not c.novel or (c.known_approved_us and "approval" not in
                                            {events_by_id[i].type for i in c.event_ids})):
             continue
@@ -140,7 +152,7 @@ def build_snapshot(events, stats, start: date, end: date, label=None, started=No
         cid = case_reference.find_candidate(cand_dicts, w.get("aliases", []))
         if cid:
             watch[w["key"]] = cid
-    release = build_release(candidates, scores, events_by_id)
+    release = build_release(candidates, scores, events_by_id, start=start, end=end)
     snap = {
         "schema": "biosborka.radar.snapshot/v1",
         "label": label or f"{start.isoformat()}..{end.isoformat()}",

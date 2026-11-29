@@ -5,17 +5,17 @@
   "from": "2026-10-01",
   "to": "2026-11-28"
  },
- "run_at": "2026-11-29T20:26:23+00:00",
+ "run_at": "2026-11-29T20:46:52+00:00",
  "sources": {
   "ctgov": {
    "records": 6248,
    "duplicate_records": 0,
-   "seconds": 2.5,
+   "seconds": 1.8,
    "query": "AREA[LastUpdatePostDate]RANGE[2026-10-01,2026-11-28] AND (AREA[Phase]PHASE1 OR AREA[Phase]PHASE2) AND AREA[StudyType]INTERVENTIONAL AND AREA[InterventionType](DRUG OR BIOLOGICAL OR GENETIC) AND AREA[LocationCountry](\"United States\" OR Japan OR China)"
   },
   "openfda": {
    "events": 59,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   "watchlist": {
    "nct_ids": [
