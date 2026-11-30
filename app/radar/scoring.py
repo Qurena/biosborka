@@ -125,10 +125,25 @@ def rights_axis(c: Candidate, evs: list[Event], ctx: dict) -> dict:
         return _axis(0.8, "proxy", "Программу остановили по деловым причинам, поэтому права, "
                                    "скорее всего, доступны. Это нужно подтвердить "
                                    "у правообладателя.")
+    enr = ctx.get("enrichment") or {}
+    rp = enr.get("rospatent")
+    if rp is not None:
+        if rp["n_granted"]:
+            last = rp["latest"] or {}
+            return _axis(0.3, "fact", f"В базе Роспатента мы нашли {rp['n_granted']} выданных "
+                                      "патентов России или ЕАПВ, где упоминается молекула. "
+                                      f"Самый свежий опубликован {last.get('published', '')}. "
+                                      "Для работы в России понадобится лицензия.")
+        if rp["n_ru_ea"]:
+            return _axis(0.5, "fact", f"В базе Роспатента мы нашли {rp['n_ru_ea']} заявок России "
+                                      "или ЕАПВ без выданного патента. Права нужно уточнить "
+                                      "у правообладателя.")
+        return _axis(0.75, "proxy", "В базе Роспатента патентов с этим названием мы не нашли. "
+                                    "Молекула может быть защищена под химическим названием, "
+                                    "окончательно это проверит патентный поверенный.")
     if c.sponsor_classes and set(c.sponsor_classes) <= {"OTHER", "OTHER_GOV", "NETWORK"}:
         return _axis(0.6, "proxy", "Спонсор академический или государственный, "
                                    "такие охотно дают лицензии.")
-    enr = ctx.get("enrichment") or {}
     ob = enr.get("orange_book")
     if ob and ob.get("last_expiry"):
         year = int(ob["last_expiry"][:4])

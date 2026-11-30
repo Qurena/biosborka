@@ -329,11 +329,19 @@ function moleculeCard(m) {
          <ul class="pubs">${pubs.items.map((p) => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a> <span class="dates">${esc(shortDate(String(p.date || "")))}</span></li>`).join("")}</ul>`
       : "Публикаций о молекуле мы пока не нашли."]);
   }
+  const rp = m.rospatent;
+  if (rp) {
+    const ruea = rp.hits.filter((h) => h.office === "RU" || h.office === "EA");
+    rows.push(["Патенты РФ и ЕАПВ", ruea.length
+      ? `Мы нашли ${rp.n_ru_ea} документов, из них выданных патентов ${rp.n_granted}.
+         <ul class="pubs">${ruea.slice(0, 3).map((h) => `<li><a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.title || h.id)}</a> <span class="dates">${esc(h.office)} ${esc(h.kind)} · ${esc(shortDate(h.published))}</span></li>`).join("")}</ul>`
+      : "В базе Роспатента патентов с этим названием мы не нашли."]);
+  }
   if (ob) {
     rows.push(["Патенты США", `Действуют до ${esc(shortDate(ob.last_expiry))}, всего ${ob.n_patents}${ob.substance_patent ? ", есть патент на само вещество" : ""}. <a href="https://www.accessdata.fda.gov/scripts/cder/ob/" target="_blank" rel="noopener">FDA Orange Book</a>`]);
   }
   if (!rows.length) rows.push(["Итог", "В открытых базах мы пока ничего не нашли об этой молекуле."]);
-  return `<div class="card molecule"><div class="story-head">Что мы узнали о молекуле ${hint("Мы собрали эти данные автоматически из открытых баз ChEMBL, Europe PMC и FDA Orange Book. Российский реестр ГРЛС из нашей сети недоступен, регистрацию в России мы проверяем вручную.")}</div>
+  return `<div class="card molecule"><div class="story-head">Что мы узнали о молекуле ${hint("Мы собрали эти данные автоматически из открытых баз ChEMBL, Europe PMC, FDA Orange Book и поисковой платформы Роспатента. Российский реестр ГРЛС из нашей сети недоступен, регистрацию в России мы проверяем вручную.")}</div>
     ${rows.map(([k, v]) => `<div class="story-row"><span>${k}</span><div>${v}</div></div>`).join("")}</div>`;
 }
 function demandYears(dm) {

@@ -8,6 +8,8 @@ User=biosborka
 Group=biosborka
 WorkingDirectory=/opt/biosborka/app
 Environment=PYTHONUTF8=1
+# ROSPATENT_API_KEY и другие секреты: файл создаёт владелец сервера, в git его нет
+EnvironmentFile=-/opt/biosborka/shared/secrets.env
 ExecStart=/opt/biosborka/venv/bin/uvicorn app.radar_app:app --host 127.0.0.1 --port 8790 --workers 1 --proxy-headers
 Restart=on-failure
 RestartSec=3

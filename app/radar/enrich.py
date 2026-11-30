@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app.radar.models import Candidate
-from app.radar.sources import chembl, europepmc, orangebook
+from app.radar.sources import chembl, europepmc, orangebook, rospatent
 from app.radar.sources.http import get_json
 
 LATE_PHASE = 3.0
@@ -41,7 +41,8 @@ def enrich_candidate(c: Candidate, cache: Path | None, fetch=get_json,
                      ob_index: dict | None = None, texts: list[str] | None = None) -> dict:
     names = _names(c)
     res: dict = {"chembl": None, "mechanisms": [], "indications": [], "competitors": None,
-                 "publications": None, "orange_book": None, "sources": [], "errors": []}
+                 "publications": None, "orange_book": None, "rospatent": None,
+                 "sources": [], "errors": []}
     try:
         m = chembl.find_molecule(names, cache, fetch)
         if m:
@@ -110,6 +111,15 @@ def enrich_candidate(c: Candidate, cache: Path | None, fetch=get_json,
                                    "fetched_at": pubs.get("fetched_at")})
     except Exception as exc:
         res["errors"].append(f"Europe PMC: {type(exc).__name__}: {exc}")
+    if rospatent.api_key():
+        try:
+            rp = rospatent.search(names, cache)
+            if rp:
+                res["rospatent"] = rp
+                res["sources"].append({"name": "Роспатент", "url": rp["search_url"],
+                                       "fetched_at": rp.get("fetched_at")})
+        except Exception as exc:  # ключ просрочен или сервис недоступен — видно в отчёте
+            res["errors"].append(f"Роспатент: {type(exc).__name__}: {exc}")
     if ob_index:
         ob = orangebook.lookup(ob_index, names)
         if ob:
@@ -160,6 +170,8 @@ def enrich(candidates: list[Candidate], scores: dict, cache: Path | None, top_n:
                                    if (r["competitors"] or {}).get("from_text")),
         "with_publications": sum(1 for r in out.values() if (r["publications"] or {}).get("count")),
         "with_us_patents": sum(1 for r in out.values() if r["orange_book"]),
+        "rospatent": ("ключ не задан" if not rospatent.api_key() else
+                      sum(1 for r in out.values() if (r["rospatent"] or {}).get("n_ru_ea"))),
         "errors": sum(len(r["errors"]) for r in out.values()),
         "seconds": round(time.perf_counter() - t0, 1),
     })

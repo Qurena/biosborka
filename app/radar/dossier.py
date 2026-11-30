@@ -82,7 +82,8 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         gaps.append(f"В расчёте спроса не заполнены вводы {missing}.")
     if ctx.get("grls_checked") is None:
         gaps.append("Мы ещё не проверили регистрацию в России (ГРЛС).")
-    if ctx.get("patents") is None:
+    rp_checked = ((snapshot.get("enrichment") or {}).get(candidate_id) or {}).get("rospatent")
+    if ctx.get("patents") is None and rp_checked is None:
         gaps.append("Мы ещё не проверили патенты в России и Евразийском патентном ведомстве.")
     for k, ax in s["axes"].items():
         if ax["value"] is None:
@@ -204,6 +205,12 @@ def to_markdown(d: dict) -> str:
         if pubs.get("count"):
             lines.append(f"- Публикаций: {pubs['count']} ({pubs.get('search_url')})")
             lines += [f"  - [{p['title']}]({p['url']}) {p.get('date')}" for p in pubs["items"]]
+        rp = mol.get("rospatent")
+        if rp:
+            lines.append(f"- Роспатент (РФ и ЕАПВ): документов {rp['n_ru_ea']}, "
+                         f"выданных патентов {rp['n_granted']}")
+            lines += [f"  - [{h['title']}]({h['url']}) {h['office']} {h['kind']} {h['published']}"
+                      for h in rp["hits"][:5] if h["office"] in ("RU", "EA")]
         ob = mol.get("orange_book")
         if ob:
             lines.append(f"- Патенты США действуют до {ob['last_expiry']}, всего {ob['n_patents']}")

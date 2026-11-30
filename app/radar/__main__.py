@@ -16,7 +16,20 @@ from pathlib import Path
 from app.radar import dossier, market, snapshot
 
 
+def _load_dotenv() -> None:
+    """ROSPATENT_API_KEY из .env в корне репозитория (файл в .gitignore)."""
+    import os
+
+    env = Path(__file__).resolve().parents[2] / ".env"
+    if env.exists():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            k, _, v = line.partition("=")
+            if k.strip() == "ROSPATENT_API_KEY" and v.strip():
+                os.environ.setdefault("ROSPATENT_API_KEY", v.strip().strip('"'))
+
+
 def main(argv=None) -> int:
+    _load_dotenv()
     ap = argparse.ArgumentParser(prog="python -m app.radar")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="построить датированный срез")

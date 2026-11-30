@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-11-30 13:24",
- "total": 174,
- "passed": 174,
- "seconds": 20.169178,
+ "generated_at": "2026-11-30 14:13",
+ "total": 182,
+ "passed": 182,
+ "seconds": 8.619199,
  "suites": [
   {
    "file": "test_enrich.py",
@@ -39,6 +39,12 @@
    "passed": 15,
    "total": 15,
    "about": "События, даты и склейка одной молекулы под разными названиями работают верно"
+  },
+  {
+   "file": "test_rospatent.py",
+   "passed": 8,
+   "total": 8,
+   "about": "Поиск патентов РФ и ЕАПВ разбирается верно, ключ не попадает в кэш и в git"
   },
   {
    "file": "test_scale.py",
