@@ -282,6 +282,7 @@ async function viewDossier(cid) {
       <div class="card"><div class="score-head"><span class="big">${nf(h.priority, 0)}</span><span class="muted small">приоритет ${hint("Приоритет показывает, насколько срочно стоит заняться молекулой. Полоса ниже показывает оценку от 0 до 100 по шести направлениям. Наведите курсор на направление, чтобы узнать основание.")}</span></div>
         ${intervalBar(sc, true)}${sc ? domainBars(sc.contributions) : ""}</div>
     </div>
+    ${moleculeCard(d.molecule)}
     <div class="folds">
       ${fold("Когорта", `<p>${esc(s.cohort || "— пробел")}</p>${ctx.cohort_source ? `<p class="muted small">${esc(ctx.cohort_source)}</p>` : ""}`)}
       ${fold("Препарат и схема", `<div class="table-wrap"><table><tbody>${trials || "<tr><td class='muted'>—</td></tr>"}</tbody></table></div><p class="small"><b>Компаратор РФ:</b> ${esc(s.drug_and_regimen.comparator_rf || "—")}</p>`, false, count(s.drug_and_regimen.trials.length))}
@@ -297,6 +298,43 @@ async function viewDossier(cid) {
     const blob = new Blob([r.markdown], { type: "text/markdown;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `dossier_${cid}.md`; a.click();
   });
+}
+// Что мы узнали о молекуле из открытых баз: ChEMBL, Europe PMC, FDA Orange Book.
+const ROMAN = { 1: "I", 2: "II", 3: "III", 4: "IV" };
+const cap = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
+function moleculeCard(m) {
+  if (!m) return "";
+  const ch = m.chembl, comp = m.competitors, pubs = m.publications, ob = m.orange_book;
+  const rows = [];
+  if (ch) {
+    const world = ch.first_approval ? `Молекула одобрена в ${ch.first_approval} году.`
+      : ch.max_phase ? `Самая поздняя стадия в мире: ${ROMAN[Math.floor(ch.max_phase)] || ch.max_phase} фаза.` : "";
+    rows.push(["Тип и стадия", `${esc(cap(modalityName(ch.modality || "unknown")))}. ${world} <a href="${esc(ch.url)}" target="_blank" rel="noopener">ChEMBL</a>`]);
+  }
+  const mech = (m.mechanisms || [])[0];
+  if (mech && mech.moa) {
+    rows.push(["Механизм", `${esc(mech.moa)}.${mech.from_text ? ` <span class="muted small">Мы определили механизм по ${mech.basis === "описание исследования" ? "описанию исследования" : "основе международного названия"}.</span>` : ""}`]);
+  }
+  if ((m.indications || []).length) {
+    rows.push(["Показания", m.indications.slice(0, 4).map((x) => `<span class="chip">${esc(x.name)}</span>`).join("")]);
+  }
+  if (comp) {
+    const lead = comp.n_late ? `С тем же механизмом мы нашли ${comp.n_late} препаратов на поздних стадиях, из них ${comp.n_approved} уже одобрены.`
+      : "Препаратов поздних стадий с тем же механизмом мы не нашли.";
+    rows.push(["Конкуренты", `${lead}<div class="pill-row mt-s">${comp.top.slice(0, 6).map((x) => `<span class="chip ${x.phase >= 4 ? "chip-new" : ""}" data-tip="${x.phase >= 4 ? "Одобрен" + (x.approved ? " в " + x.approved + " году" : "") : (ROMAN[Math.floor(x.phase)] || "ранняя") + " фаза"}">${esc((x.name || x.id).toLowerCase())}</span>`).join("")}</div>`]);
+  }
+  if (pubs && pubs.query) {
+    rows.push(["Публикации", pubs.count
+      ? `Мы нашли ${nf(pubs.count)} публикаций. <a href="${esc(pubs.search_url)}" target="_blank" rel="noopener">Все в Europe PMC</a>
+         <ul class="pubs">${pubs.items.map((p) => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a> <span class="dates">${esc(shortDate(String(p.date || "")))}</span></li>`).join("")}</ul>`
+      : "Публикаций о молекуле мы пока не нашли."]);
+  }
+  if (ob) {
+    rows.push(["Патенты США", `Действуют до ${esc(shortDate(ob.last_expiry))}, всего ${ob.n_patents}${ob.substance_patent ? ", есть патент на само вещество" : ""}. <a href="https://www.accessdata.fda.gov/scripts/cder/ob/" target="_blank" rel="noopener">FDA Orange Book</a>`]);
+  }
+  if (!rows.length) rows.push(["Итог", "В открытых базах мы пока ничего не нашли об этой молекуле."]);
+  return `<div class="card molecule"><div class="story-head">Что мы узнали о молекуле ${hint("Мы собрали эти данные автоматически из открытых баз ChEMBL, Europe PMC и FDA Orange Book. Российский реестр ГРЛС из нашей сети недоступен, регистрацию в России мы проверяем вручную.")}</div>
+    ${rows.map(([k, v]) => `<div class="story-row"><span>${k}</span><div>${v}</div></div>`).join("")}</div>`;
 }
 function demandYears(dm) {
   return `<div class="table-wrap"><table><thead><tr><th>Год</th><th class="num">Старты</th><th class="num">Пац.-мес.</th><th class="num">Упаковки</th><th class="num">Оборот, ₽</th><th class="num" title="1 пациенто-месяц = 1 условная единица">Усл. оборот, ₽</th></tr></thead><tbody>
@@ -738,6 +776,8 @@ const TOUR = [
     text: "Сверху мы пишем, что советуем сделать и почему. Ниже указан главный риск и момент, когда мы вернёмся к решению." },
   { hash: dossierHash, sel: ".domains", title: "Из чего складывается оценка",
     text: "Оценку мы собираем из шести направлений, от клинических данных до прав и производства. Наведите курсор на строку, чтобы узнать основание. Штриховка означает, что данных пока нет." },
+  { hash: dossierHash, sel: ".molecule", title: "Что мы узнали о молекуле",
+    text: "Этот блок мы собираем автоматически из открытых баз. Здесь механизм действия, стадия в мире, конкуренты с той же мишенью, свежие публикации и патенты. У каждого пункта есть ссылка на источник." },
   { hash: dossierHash, pick: openFold("Доказательства"), title: "Доказательства с источниками",
     text: "Мы раскрыли раздел с доказательствами. Каждый факт ведёт на первоисточник. Рядом стоит дата события, при наведении видны все три даты." },
   { hash: dossierHash, pick: openFold("Пробелы"), title: "Чего мы пока не знаем",

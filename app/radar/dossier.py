@@ -92,6 +92,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
                                         "max_phase", "sponsors", "countries", "trial_ids")},
         "merge_evidence": c["merge_evidence"],
         "scale": s.get("scale"),
+        "molecule": (snapshot.get("enrichment") or {}).get(candidate_id),
         "team_dossier": team,
         "watchlist": any(e["details"].get("watchlist") for e in evs),
         "rf_context": {k: v for k, v in ctx.items() if k not in ("market", "demand")},
@@ -185,6 +186,27 @@ def to_markdown(d: dict) -> str:
             lines.append(f"- **{st['step']}** {st['established']} _(источник: {st['source']})_")
         for r in team.get("rows", []):
             lines.append(f"- **{r['question']}** {r['data']} → {r['implication']}")
+    mol = d.get("molecule")
+    if mol:
+        lines += ["", "## Что мы узнали о молекуле (ChEMBL, Europe PMC, FDA Orange Book)"]
+        ch = mol.get("chembl")
+        if ch:
+            lines.append(f"- Тип: {ch.get('type')}; стадия в мире: {ch.get('max_phase')}; "
+                         f"первое одобрение: {ch.get('first_approval') or 'нет'} ({ch.get('url')})")
+        for mech in mol.get("mechanisms", [])[:1]:
+            lines.append(f"- Механизм: {mech.get('moa')}")
+        comp = mol.get("competitors")
+        if comp:
+            names = ", ".join(x["name"].lower() for x in comp["top"][:6])
+            lines.append(f"- С тем же механизмом: {comp['n_late']} препаратов поздних стадий, "
+                         f"одобрено {comp['n_approved']} ({names})")
+        pubs = mol.get("publications") or {}
+        if pubs.get("count"):
+            lines.append(f"- Публикаций: {pubs['count']} ({pubs.get('search_url')})")
+            lines += [f"  - [{p['title']}]({p['url']}) {p.get('date')}" for p in pubs["items"]]
+        ob = mol.get("orange_book")
+        if ob:
+            lines.append(f"- Патенты США действуют до {ob['last_expiry']}, всего {ob['n_patents']}")
     lines += ["", "## 5. Пробелы в данных"] + [f"- {g}" for g in d["gaps"]]
     if d["merge_evidence"]:
         lines += ["", "## Почему записи объединены в одного кандидата"]

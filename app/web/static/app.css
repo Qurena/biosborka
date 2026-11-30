@@ -362,6 +362,12 @@ button.sm { padding: 4px 10px; font-size: 12px; }
   background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: 12px; box-shadow: var(--shadow-hover); }
 .tour-offer span { color: var(--muted); font-size: 13px; }
 
+.molecule { margin-top: 14px; display: grid; gap: 10px; }
+.molecule .story-row > div { color: var(--ink-2); }
+.pubs { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.pubs li { margin-bottom: 3px; }
+.mt-s { margin-top: 6px; }
+
 @media (max-width: 760px) {
   .rec { grid-template-columns: 1fr; }
   .top { flex-direction: column; align-items: flex-start; }

@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 
 from app.radar import case_reference, entities, scoring
+from app.radar import enrich as enrich_mod
 from app.radar import events as ev_mod
 from app.radar.models import Event, Source
 from app.radar.sources import ctgov, manual, openfda
@@ -24,6 +25,8 @@ DEFAULT_CACHE = ROOT / "data" / "radar_cache"
 MANUAL_EVENTS = ROOT / "radar_inputs" / "manual_events.json"
 RF_CONTEXT = ROOT / "radar_inputs" / "rf_context.json"
 WATCH_FROM = date(1990, 1, 1)
+ENRICH_CACHE = ROOT / "data" / "enrich_cache"
+ENRICH_TOP = 80  # сколько кандидатов из верха рейтинга обогащать открытыми данными
 
 
 def collect_events(start: date, end: date, cache: Path | None, max_pages=None, log=print):
@@ -116,11 +119,17 @@ def build_release(candidates, scores, events_by_id, top_n=5, novel_only=True,
 
 
 def run(start: date, end: date, out_dir: Path = DEFAULT_OUT, cache: Path | None = DEFAULT_CACHE,
-        max_pages=None, label: str | None = None, previous: Path | None = None, log=print) -> Path:
+        max_pages=None, label: str | None = None, previous: Path | None = None, log=print,
+        enrich_top: int = ENRICH_TOP) -> Path:
     started = utc_now_iso()
     events, stats = collect_events(start, end, cache, max_pages, log)
+    enricher = None
+    if enrich_top:
+        def enricher(cands, scores, always, events_by_id):
+            return enrich_mod.enrich(cands, scores, ENRICH_CACHE, top_n=enrich_top,
+                                     always=always, log=log, events_by_id=events_by_id)
     snap = build_snapshot(events, stats, start, end, label, started,
-                          rf_context=load_rf_context())
+                          rf_context=load_rf_context(), enricher=enricher)
     if previous:
         snap["changes"] = diff(json.loads(previous.read_text(encoding="utf-8")), snap)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -132,7 +141,8 @@ def run(start: date, end: date, out_dir: Path = DEFAULT_OUT, cache: Path | None 
 
 
 def build_snapshot(events, stats, start: date, end: date, label=None, started=None,
-                   rf_context: dict | None = None, watchlist: list[dict] | None = None) -> dict:
+                   rf_context: dict | None = None, watchlist: list[dict] | None = None,
+                   enricher=None) -> dict:
     """Чистая сборка среза из событий (без сети) — используется в run() и в тестах."""
     started = started or utc_now_iso()
     candidates, review = entities.resolve(events)
@@ -152,6 +162,20 @@ def build_snapshot(events, stats, start: date, end: date, label=None, started=No
         cid = case_reference.find_candidate(cand_dicts, w.get("aliases", []))
         if cid:
             watch[w["key"]] = cid
+    enrichment: dict = {}
+    if enricher is not None:
+        # Обогащаем открытыми данными то, что важно для решения, и пересчитываем оценку.
+        enrichment, enr_stats = enricher(candidates, scores, set(watch.values()), events_by_id)
+        stats = {**stats, "enrichment": enr_stats}
+        for c in candidates:
+            ch = (enrichment.get(c.id) or {}).get("chembl") or {}
+            mod = ch.get("modality")
+            if mod and mod != c.modality and not rf_ctx.get(c.id, {}).get("modality"):
+                c.flags.append(f"тип молекулы уточнён по ChEMBL: {c.modality} → {mod}")
+                c.modality = mod
+        for cid, enr in enrichment.items():
+            rf_ctx[cid] = {**rf_ctx.get(cid, {}), "enrichment": enr}
+        scores = scoring.score_all(candidates, events_by_id, profile, rf_ctx)
     release = build_release(candidates, scores, events_by_id, start=start, end=end)
     snap = {
         "schema": "biosborka.radar.snapshot/v1",
@@ -168,7 +192,8 @@ def build_snapshot(events, stats, start: date, end: date, label=None, started=No
         },
         "release": release,
         "watchlist": watch,
-        "rf_context_keys": sorted(rf_ctx),
+        "rf_context_keys": sorted(k for k, v in rf_ctx.items() if set(v) - {"enrichment"}),
+        "enrichment": enrichment,
         "candidates": {c.id: {**c.to_dict(), "score": scores[c.id]} for c in candidates},
         "events": {e.id: e.to_dict() for e in events},
         "manual_review": review,

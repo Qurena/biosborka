@@ -27,6 +27,8 @@ def main(argv=None) -> int:
     r.add_argument("--out", type=Path, default=snapshot.DEFAULT_OUT)
     r.add_argument("--label", default=None)
     r.add_argument("--no-cache", action="store_true")
+    r.add_argument("--enrich-top", type=int, default=snapshot.ENRICH_TOP,
+                   help="сколько кандидатов обогащать (ChEMBL, Europe PMC, Orange Book); 0 — выкл.")
     d = sub.add_parser("dossier", help="досье кандидата из среза")
     d.add_argument("snapshot", type=Path)
     d.add_argument("candidate")
@@ -42,7 +44,8 @@ def main(argv=None) -> int:
     if args.cmd == "run":
         snapshot.run(args.start, args.end, out_dir=args.out,
                      cache=None if args.no_cache else snapshot.DEFAULT_CACHE,
-                     max_pages=args.max_pages, label=args.label, previous=args.previous)
+                     max_pages=args.max_pages, label=args.label, previous=args.previous,
+                     enrich_top=args.enrich_top)
     elif args.cmd == "dossier":
         snap = json.loads(args.snapshot.read_text(encoding="utf-8"))
         doc = dossier.build(snap, args.candidate, snapshot.load_rf_context())

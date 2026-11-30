@@ -43,7 +43,8 @@ def _axis(value, basis, why):
             "basis": basis, "why": why}
 
 
-def clinical_axis(c: Candidate, evs: list[Event]) -> dict:
+def clinical_axis(c: Candidate, evs: list[Event], enr: dict | None = None) -> dict:
+    enr = enr or {}
     base = PHASE_SCORE.get(c.max_phase, 0.1)
     phase_ru = {"Phase 1 (early)": "ранняя I", "Phase 1": "I", "Phase 1/2": "I–II", "Phase 2": "II",
                 "Phase 2/3": "II–III", "Phase 3": "III", "Phase 4": "IV",
@@ -63,10 +64,36 @@ def clinical_axis(c: Candidate, evs: list[Event]) -> dict:
     if "efficacy" in stops:
         base -= 0.3
         notes.append("Одно исследование остановили из-за слабой эффективности.")
+    world = (enr.get("chembl") or {}).get("max_phase") or 0
+    if world >= 4 or (enr.get("chembl") or {}).get("first_approval"):
+        notes.append("По данным ChEMBL молекула уже одобрена в мире.")
+    elif world > PHASE_ORDER.get(c.max_phase, 0) / 2 and world >= 3:
+        notes.append("По данным ChEMBL в мире молекула уже дошла до III фазы.")
+    pubs = (enr.get("publications") or {}).get("count") or 0
+    if pubs >= 10:
+        base += 0.05
+        notes.append(f"О молекуле есть {pubs} публикаций.")
+    elif pubs:
+        notes.append(f"О молекуле есть {pubs} публикаций, данных пока мало.")
     return _axis(base, "fact", " ".join(notes))
 
 
-def competition_axis(c: Candidate, area_modality_counts: Counter) -> dict:
+def _top_names(items: list[dict], k: int = 3) -> str:
+    return ", ".join((x["name"] or x["id"]).lower() for x in items[:k])
+
+
+def competition_axis(c: Candidate, area_modality_counts: Counter, enr: dict | None = None) -> dict:
+    comp = (enr or {}).get("competitors")
+    if comp:
+        n = comp["n_late"]
+        moa = (comp.get("moa") or "").lower()
+        if n:
+            why = (f"У молекулы механизм «{moa}». С той же мишенью мы нашли {n} препаратов "
+                   f"на поздних стадиях или уже одобренных, например {_top_names(comp['top'])}.")
+        else:
+            why = (f"У молекулы механизм «{moa}». Других препаратов поздних стадий с той же "
+                   "мишенью мы не нашли, кандидат может стать первым в своём классе.")
+        return _axis(1 / (1 + n / 3), "fact", why)
     n = max(0, area_modality_counts[(c.areas[0], c.modality)] - 1)
     value = 1 / (1 + n / 5)
     return _axis(value, "proxy",
@@ -75,9 +102,20 @@ def competition_axis(c: Candidate, area_modality_counts: Counter) -> dict:
 
 
 def rf_need_axis(ctx: dict) -> dict:
-    if ctx.get("unmet_need") is None:
-        return _axis(None, "missing", "Данных о потребности в России пока нет.")
-    return _axis(ctx["unmet_need"], "manual", ctx.get("unmet_need_why", "внесено вручную"))
+    if ctx.get("unmet_need") is not None:
+        return _axis(ctx["unmet_need"], "manual", ctx.get("unmet_need_why", "внесено вручную"))
+    comp = (ctx.get("enrichment") or {}).get("competitors")
+    if comp:
+        approved = [x for x in comp["top"] if x["phase"] >= 4]
+        if not comp["n_approved"]:
+            return _axis(0.75, "proxy", "Одобренных препаратов с тем же механизмом в мире нет, "
+                                        "поэтому в России такой терапии, скорее всего, тоже нет. "
+                                        "Реестр ГРЛС из нашей сети недоступен, это оценка.")
+        return _axis(0.45, "proxy", f"В мире уже одобрено {comp['n_approved']} препаратов "
+                                    f"с тем же механизмом, например {_top_names(approved)}. "
+                                    "Часть потребности они, вероятно, закрывают. "
+                                    "Регистрацию в России мы проверим вручную.")
+    return _axis(None, "missing", "Данных о потребности в России пока нет.")
 
 
 def rights_axis(c: Candidate, evs: list[Event], ctx: dict) -> dict:
@@ -90,6 +128,21 @@ def rights_axis(c: Candidate, evs: list[Event], ctx: dict) -> dict:
     if c.sponsor_classes and set(c.sponsor_classes) <= {"OTHER", "OTHER_GOV", "NETWORK"}:
         return _axis(0.6, "proxy", "Спонсор академический или государственный, "
                                    "такие охотно дают лицензии.")
+    enr = ctx.get("enrichment") or {}
+    ob = enr.get("orange_book")
+    if ob and ob.get("last_expiry"):
+        year = int(ob["last_expiry"][:4])
+        kind = "на само вещество" if ob.get("substance_patent") else "на препарат"
+        if year <= 2029:
+            return _axis(0.8, "proxy", f"Патенты США {kind} истекают в {year} году. "
+                                       "Окно для собственного производства скоро откроется.")
+        return _axis(0.3 if ob.get("substance_patent") else 0.45, "proxy",
+                     f"В США действуют патенты {kind} до {year} года. Скорее всего, у них есть "
+                     "евразийские аналоги, поэтому для России понадобится лицензия.")
+    if enr.get("chembl") and "INDUSTRY" in (c.sponsor_classes or []):
+        return _axis(0.4, "proxy", "Молекулу развивает компания-спонсор, такие молекулы обычно "
+                                   "защищены свежими патентами. Для России, скорее всего, "
+                                   "понадобится лицензия.")
     return _axis(None, "missing", "Патенты и права на Россию мы ещё не проверили.")
 
 
@@ -114,9 +167,10 @@ def stop_factors(c: Candidate, evs: list[Event], ctx: dict) -> list[str]:
 
 def score_candidate(c, evs, profile, counts, ctx=None) -> dict:
     ctx = ctx or {}
+    enr = ctx.get("enrichment") or {}
     axes = {
-        "clinical": clinical_axis(c, evs),
-        "competition": competition_axis(c, counts),
+        "clinical": clinical_axis(c, evs, enr),
+        "competition": competition_axis(c, counts, enr),
         "rf_need": rf_need_axis(ctx),
         "rights": rights_axis(c, evs, ctx),
         "feasibility": feasibility_axis(c, profile),
