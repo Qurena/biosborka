@@ -24,17 +24,174 @@ PHASE_LABELS = {
 }
 INTERVENTION_TYPES = {"DRUG", "BIOLOGICAL", "GENETIC"}
 
-# Классификация причин остановки по whyStopped. Порядок важен: безопасность проверяется первой.
-_STOP_RULES = [
-    ("safety", r"safety|toxicit|adverse|death|died|fatal|\bsae\b|clinical hold|risk.benefit"),
-    ("efficacy", r"futil|efficacy|lack of (benefit|response)|endpoint|interim analys|ineffective"),
+# Причина остановки по whyStopped (R02). Храним дословную причину и её разбор: какие мотивы
+# названы, какие прямо исключены («not related to safety»), насколько явно назван вред, к чему
+# относится остановка (исследование, рукав, программа, другое исследование) и какие вещества
+# названы в тексте. «Решение спонсора» само по себе мотива не раскрывает, промежуточный анализ
+# без результата провала не означает, а остановка ничего не говорит о доступности прав.
+STOP_CUES = [
+    (
+        "positive",
+        r"endpoint (had been|has been|was) reached|activity signal (had been|has been|"
+        r"was) observed|sufficient data (had been|has been|were|was) collected|"
+        r"met (its|the) primary (end ?point|objective)",
+    ),
+    (
+        "safety_explicit",
+        r"toxicit|adverse (event|reaction|effect)s?|dose[- ]limiting|\bdlts?\b|"
+        r"\bdeaths?\b|\bdied\b|fatal|\bsaes?\b|safety (issue|event|signal|"
+        r"finding|concern)s?|unfavou?rable benefit[- ]risk|malignanc|"
+        r"urgent safety measure",
+    ),
+    (
+        "efficacy",
+        r"futil|lack of (efficacy|benefit|response|activity)|(did not|didn't|failed to|"
+        r"does not|do not|could not) (meet|demonstrate|support|achieve|show|yield)|"
+        r"not (achieved|met)\b|no significant improvement|ineffective|"
+        r"insufficient (efficacy|activity)|\befficacy\b",
+    ),
+    ("safety_implied", r"clinical hold|safety data|benefit[- ]risk|\bsafety\b"),
     (
         "business",
-        r"business|strateg|sponsor.{0,20}decision|company decision|portfolio|priorit|fund|"
-        r"financ|budget|commercial|acquisi|merger|resource|license|partner",
+        r"business|strateg|portfolio|reprioriti|prioriti[sz]|funding|financ|budget|"
+        r"commercial|acquisi|merger|resourc|development goals|program(me)? "
+        r"considerations|company'?s assets|treatment landscape|could no longer be "
+        r"supplied|licens|partner",
     ),
-    ("enrollment", r"enrol|accrual|recruit|slow"),
+    (
+        "enrollment",
+        r"(slow|low|poor|insufficient|limited|lack of) (enrol|accrual|recruit)|"
+        r"\baccrual\b|(enrol|recruit)\w* (challenges|difficult\w*|issues|"
+        r"was slow|rate)|disinterest|unable to (enrol|recruit)",
+    ),
+    ("interim", r"interim analys"),
+    (
+        "sponsor_decision",
+        r"sponsor'?s?\s*decision|company decision|sponsor (has )?decided|"
+        r"decided to (discontinue|terminate|stop)|terminated by the sponsor|"
+        r"decision of the sponsor",
+    ),
+    ("administrative", r"administrative"),
 ]
+_NEGATION = re.compile(
+    r"\bnot\b|\bno\b|\bnon[- ]|\bwithout\b|\bunrelated\b|"
+    r"\bindependent(ly)?\b|n't\b|\bnor\b|\brather than\b"
+)
+_CLAUSES = re.compile(r"[.;!?]\s|\bbut\b|\bhowever\b|\bwhereas\b")
+STOP_PRIMARY_ORDER = (
+    "safety_explicit",
+    "efficacy",
+    "positive",
+    "safety_implied",
+    "business",
+    "enrollment",
+    "interim",
+    "sponsor_decision",
+    "administrative",
+)
+# Ключ для совместимости со старыми срезами и фильтрами (models.STOP_REASONS)
+LEGACY_REASON = {
+    "safety_explicit": "safety",
+    "safety_implied": "safety_unclear",
+    "efficacy": "efficacy",
+    "positive": "positive",
+    "business": "business",
+    "enrollment": "enrollment",
+    "interim": "interim",
+    "sponsor_decision": "sponsor_decision",
+    "administrative": "other",
+}
+STOP_LABELS_RU = {
+    "safety": "вред или риск для пациентов назван прямо",
+    "safety_unclear": "упомянута безопасность, вред прямо не назван",
+    "efficacy": "недостаточная эффективность",
+    "positive": "цель достигнута досрочно",
+    "business": "деловое или стратегическое решение",
+    "enrollment": "трудности с набором",
+    "interim": "анализ или пересмотр данных без названного итога",
+    "sponsor_decision": "решение спонсора без названного мотива",
+    "other": "другая причина",
+    "unknown": "причина не указана",
+}
+
+
+def interpret_stop(why: str | None, names: list[str] | None = None) -> dict:
+    """Разбор whyStopped: мотивы, исключённые мотивы, уровень и названные вещества."""
+    out = {
+        "quote": why,
+        "labels": [],
+        "excluded": [],
+        "primary": "unknown",
+        "level": "trial",
+        "named": [],
+        "explicit_harm": False,
+    }
+    if not why or not why.strip():
+        return out
+    text = why.lower()
+    # «другой препарат с лучшим профилем безопасности» — не причина остановки этого препарата
+    text_cues = re.sub(r"better (safety|efficacy)[/ a-z]{0,30}profile", " ", text)
+    # «завершат наблюдение за безопасностью по протоколу» — процедура, а не причина
+    text_cues = re.sub(
+        r"safety (follow[- ]?up|monitoring|assessments?|visits?|reporting)", " ", text_cues
+    )
+    found, excluded = set(), set()
+    for clause in _CLAUSES.split(text_cues):
+        for label, pattern in STOP_CUES:
+            for m in re.finditer(pattern, clause):
+                prefix = " ".join(clause[: m.start()].split()[-12:])
+                prefix = re.sub(r"\bno longer\b|\bnot only\b", " ", prefix)
+                if _NEGATION.search(prefix) or re.search(r"non[- ]$", clause[: m.start()]):
+                    excluded.add(label)
+                else:
+                    found.add(label)
+    # «review of safety and efficacy data» без итога — не вред и не провал
+    if (
+        re.search(r"review(ing)? (of )?(the )?(available )?safety( and efficacy)? data", text)
+        and "safety_explicit" not in found
+    ):
+        found.discard("safety_implied")
+        found.discard("efficacy")
+        found.add("interim")
+    if "positive" in found:
+        found.discard("efficacy")
+    if found & {"safety_explicit"}:
+        found.discard("safety_implied")
+    if "safety_implied" in excluded or "safety_explicit" in excluded:
+        excluded.update({"safety_implied", "safety_explicit"})
+    labels = [x for x in STOP_PRIMARY_ORDER if x in found]
+    out["labels"] = [LEGACY_REASON[x] for x in labels]
+    out["excluded"] = sorted({LEGACY_REASON[x] for x in excluded if x not in found})
+    out["primary"] = LEGACY_REASON[labels[0]] if labels else "other"
+    out["explicit_harm"] = "safety_explicit" in found
+    if re.search(
+        r"related (clinical )?(trial|study)|another (clinical )?(trial|study)|"
+        r"parent study|other (clinical )?(trial|study)",
+        text,
+    ):
+        out["level"] = "related_trial"
+    elif re.search(
+        r"\b(arm|cohort|part)\b.{0,60}\b(terminat|stopp|clos|halt)|"
+        r"(terminat|stopp|clos|halt).{0,60}\b(arm|cohort)\b",
+        text,
+    ):
+        out["level"] = "arm"
+    elif re.search(
+        r"program|development (goals|plan)|all (remaining )?(studies|trials)|"
+        r"company'?s assets",
+        text,
+    ):
+        out["level"] = "program"
+    for n in names or []:
+        n_l = n.lower().strip()
+        if len(n_l) >= 4 and re.search(r"(?<![a-z0-9])" + re.escape(n_l) + r"(?![a-z0-9])", text):
+            out["named"].append(n)
+    return out
+
+
+def classify_stop(why: str | None) -> str:
+    """Главный мотив остановки (ключ STOP_REASONS)."""
+    return interpret_stop(why)["primary"]
 
 
 def phase_label(phases: list[str] | None) -> str | None:
@@ -45,24 +202,6 @@ def phase_label(phases: list[str] | None) -> str | None:
         return labels[0]
     numbers = [lab.replace("Phase ", "") for lab in labels]
     return "Phase " + "/".join(numbers)  # «Phase 1/2», «Phase 2/3» — совмещённые фазы
-
-
-def classify_stop(why: str | None) -> str:
-    if not why or not why.strip():
-        return "unknown"
-    text = why.lower()
-    # Отрицания («not related to safety», «no safety concerns») не делают причину safety.
-    text = re.sub(
-        r"(not|un)\s*(related|due|attributable|associated)\s+(to|with)\s+(any\s+)?"
-        r"(safety|efficacy)[\w\s]{0,20}|no\s+(new\s+)?(safety|efficacy)\s+"
-        r"(concerns?|issues?|signals?|findings?)|without\s+(any\s+)?safety\s+\w+",
-        " ",
-        text,
-    )
-    for reason, pattern in _STOP_RULES:
-        if re.search(pattern, text):
-            return reason
-    return "other"
 
 
 def _in(d: str | None, start: date, end: date) -> bool:
@@ -131,6 +270,10 @@ def ctgov_events(raw: dict, start: date, end: date) -> list[Event]:
         "has_results": bool(study.get("hasResults")),
         "intervention_other_names": other_names,
         "intervention_types": itypes,
+        "arm_roles": arm_roles(arms),
+        "arm_descriptions": [
+            g.get("description") for g in arms.get("armGroups", []) or [] if g.get("description")
+        ][:8],
         "brief_summary": (p.get("descriptionModule", {}).get("briefSummary") or "")[:1500],
     }
 
@@ -164,10 +307,40 @@ def ctgov_events(raw: dict, start: date, end: date) -> list[Event]:
     overall = status.get("overallStatus")
     if overall in {"TERMINATED", "SUSPENDED", "WITHDRAWN"} and _in(last_update, start, end):
         why = status.get("whyStopped")
-        ev = make("trial_stopped", last_update, last_update, stop_reason=classify_stop(why))
+        names = sorted({n for i in interventions for n in [i, *other_names.get(i, [])]})
+        stop = interpret_stop(why, names)
+        ev = make("trial_stopped", last_update, last_update, stop_reason=stop["primary"])
         ev.details["why_stopped"] = why
+        ev.details["stop"] = stop
+        # CT.gov хранит только текущий статус: дата — обновление записи, остановка могла
+        # произойти раньше (R07). Это видно в досье рядом с датой.
+        ev.details["date_basis"] = "last_update"
         events.append(ev)
     return events
+
+
+def arm_roles(arms: dict) -> dict[str, str]:
+    """Роль вмешательства по группам CT.gov: исследуемое, контроль или фоновая терапия
+    (есть и в исследуемой, и в контрольной группе). Без групп роль не определена."""
+    kinds: dict[str, set[str]] = {}
+    for g in arms.get("armGroups", []) or []:
+        for n in g.get("interventionNames", []) or []:
+            name = re.sub(r"^[A-Za-z ]+:\s*", "", n).strip()
+            kinds.setdefault(name, set()).add(g.get("type") or "")
+    out = {}
+    for name, ks in kinds.items():
+        exp = "EXPERIMENTAL" in ks
+        ctrl = bool(ks & {"ACTIVE_COMPARATOR", "PLACEBO_COMPARATOR", "SHAM_COMPARATOR"})
+        out[name] = (
+            "background"
+            if exp and ctrl
+            else "investigational"
+            if exp
+            else "control"
+            if ctrl
+            else "undetermined"
+        )
+    return out
 
 
 def openfda_events(raw: dict) -> list[Event]:
@@ -188,9 +361,7 @@ def openfda_events(raw: dict) -> list[Event]:
     iso = f"{status_date[:4]}-{status_date[4:6]}-{status_date[6:8]}" if status_date else None
     docs = sub.get("application_docs", []) or []
     published = min((d.get("date") for d in docs if d.get("date")), default=None)
-    published_iso = (
-        f"{published[:4]}-{published[4:6]}-{published[6:8]}" if published else iso
-    )
+    published_iso = f"{published[:4]}-{published[4:6]}-{published[6:8]}" if published else iso
     names = ingredients or openfda.get("generic_name", []) or brands
     title = f"FDA {raw['kind'].replace('_', ' ')}: {', '.join(brands or names)} ({number})"
     return [

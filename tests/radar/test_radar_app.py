@@ -18,11 +18,27 @@ from tests.radar.test_radar_core import drug, study
 
 START, END = date(2026, 11, 1), date(2026, 11, 28)
 RF_CTX = {
-    "BMS-986365": {"cohort": "мКРРПЖ после одного ARPI", "modality": "small_molecule",
-                   "demand": {"annual_new_entries": 2000, "access_share": 0.5,
-                              "uptake_share": 0.15, "months_on_therapy": 6,
-                              "launch_year": 2028, "conventional_price_per_patient_month": 90000},
-                   "license": {"sources": "учебный сценарий"}},
+    "BMS-986365": {
+        "cohort": "мКРРПЖ после одного ARPI",
+        "modality": "small_molecule",
+        "demand": {
+            "annual_new_entries": 2000,
+            "access_share": 0.5,
+            "uptake_share": 0.15,
+            "months_on_therapy": 6,
+            "launch_year": 2028,
+            "conventional_price_per_patient_month": 90000,
+        },
+        "license": {
+            "sources": "учебный сценарий",
+            "profile": {
+                "asset": "BMS-986365",
+                "kind": "training",
+                "label": "Учебный сценарий лицензии BMS‑986365",
+                "valuation": "2025-06-30",
+            },
+        },
+    },
 }
 A = "radar_2026-11-01_2026-11-15.json"
 B = "radar_2026-11-01_2026-11-28.json"
@@ -31,15 +47,28 @@ WATCH = [{"key": "bms-986365", "aliases": ["BMS-986365", "CC-94676", "dezandrode
 
 def _events(extra_ncts=()):
     raws = [
-        study("NCT90000001", [drug("CC-94676", ["BMS-986365"]), drug("Docetaxel")],
-              phases=("PHASE3",), conditions=("Metastatic Castration-resistant Prostate Cancer",),
-              sponsor="Bristol-Myers Squibb"),
+        study(
+            "NCT90000001",
+            [drug("CC-94676", ["BMS-986365"]), drug("Docetaxel")],
+            phases=("PHASE3",),
+            conditions=("Metastatic Castration-resistant Prostate Cancer",),
+            sponsor="Bristol-Myers Squibb",
+        ),
         study("NCT90000002", [drug("ZX-101")], conditions=("Pancreatic Cancer",)),
-        study("NCT90000003", [drug("ZX-101 tablets", ["zetamivir"])],
-              conditions=("Pancreatic Cancer",), countries=("Japan",)),
-        study("NCT90000004", [drug("AB-777")], status="TERMINATED",
-              why="Sponsor decision (business reasons)", conditions=("Obesity",),
-              countries=("China",)),
+        study(
+            "NCT90000003",
+            [drug("ZX-101 tablets", ["zetamivir"])],
+            conditions=("Pancreatic Cancer",),
+            countries=("Japan",),
+        ),
+        study(
+            "NCT90000004",
+            [drug("AB-777")],
+            status="TERMINATED",
+            why="Sponsor decision (business reasons)",
+            conditions=("Obesity",),
+            countries=("China",),
+        ),
     ]
     raws += [study(n, [drug("QQ-555")], conditions=("Asthma",)) for n in extra_ncts]
     return [e for r in raws for e in ctgov_events(r, START, END)]
@@ -51,10 +80,24 @@ def snapdir(tmp_path, monkeypatch):
     d.mkdir()
     monkeypatch.setattr(snapshot, "DEFAULT_OUT", d)
     monkeypatch.setattr(snapshot, "load_rf_context", lambda: RF_CTX)
-    a = snapshot.build_snapshot(_events(), {"ctgov": {"records": 4}}, START, date(2026, 11, 15),
-                                "Срез A", rf_context=RF_CTX, watchlist=WATCH)
-    b = snapshot.build_snapshot(_events(["NCT90000005"]), {"ctgov": {"records": 5}}, START, END,
-                                "Срез B", rf_context=RF_CTX, watchlist=WATCH)
+    a = snapshot.build_snapshot(
+        _events(),
+        {"ctgov": {"records": 4}},
+        START,
+        date(2026, 11, 15),
+        "Срез A",
+        rf_context=RF_CTX,
+        watchlist=WATCH,
+    )
+    b = snapshot.build_snapshot(
+        _events(["NCT90000005"]),
+        {"ctgov": {"records": 5}},
+        START,
+        END,
+        "Срез B",
+        rf_context=RF_CTX,
+        watchlist=WATCH,
+    )
     b["changes"] = snapshot.diff(a, b)
     for name, snap in ((A, a), (B, b)):
         (d / name).write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
@@ -67,7 +110,6 @@ def snapdir(tmp_path, monkeypatch):
 def client(snapdir):
     with TestClient(app) as c:
         yield c
-
 
 
 def test_health_and_index(client):
@@ -113,24 +155,25 @@ def test_candidates_filters(client):
     all_ = client.get(f"/api/v1/radar/snapshots/{B}/candidates").json()
     us = client.get(f"/api/v1/radar/snapshots/{B}/candidates", params={"country": "JP"}).json()
     assert 0 < us["total"] <= all_["total"]
-    lic = client.get(f"/api/v1/radar/snapshots/{B}/candidates",
-                     params={"action": "лицензирование"}).json()
+    lic = client.get(
+        f"/api/v1/radar/snapshots/{B}/candidates", params={"action": "лицензирование"}
+    ).json()
     assert all(c["action"] == "лицензирование" for c in lic["items"])
     page = client.get(f"/api/v1/radar/snapshots/{B}/candidates", params={"limit": 1}).json()
     assert len(page["items"]) == 1
 
 
 def test_events_filters_and_three_dates(client):
-    ev = client.get(f"/api/v1/radar/snapshots/{B}/events",
-                    params={"type": "trial_stopped"}).json()
+    ev = client.get(f"/api/v1/radar/snapshots/{B}/events", params={"type": "trial_stopped"}).json()
     assert ev["total"] >= 1
     e = ev["items"][0]
     assert e["event_date"] and e["source"]["published_at"] and e["source"]["fetched_at"]
     assert e["stop_reason"] == "business"
     cn = client.get(f"/api/v1/radar/snapshots/{B}/events", params={"country": "CN"}).json()
     assert all("CN" in x["countries"] for x in cn["items"])
-    none = client.get(f"/api/v1/radar/snapshots/{B}/events",
-                      params={"date_from": "2030-01-01"}).json()
+    none = client.get(
+        f"/api/v1/radar/snapshots/{B}/events", params={"date_from": "2030-01-01"}
+    ).json()
     assert none["total"] == 0
 
 
@@ -154,9 +197,10 @@ def test_bms_dossier_has_team_context_demand_and_comparators(client):
     assert all("mcrpc" in t["disease_state"].lower() for t in comp["trials"])
     assert d["team_dossier"] and len(d["team_dossier"]["steps"]) == 14
     assert d["scale"]["contributions"]["clinical"]["lo"] == 1  # клиника 1–2 из досье команды
-    md = client.get(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/dossier",
-                    params={"format": "md"}).json()["markdown"]
-    assert "Досье команды" in md and "Опорные КИ организаторов" in md
+    md = client.get(
+        f"/api/v1/radar/snapshots/{B}/candidates/{cid}/dossier", params={"format": "md"}
+    ).json()["markdown"]
+    assert "Досье команды" in md and "С кем сравниваем" in md
 
 
 def test_dossier_without_context_lists_gaps(client):
@@ -200,40 +244,88 @@ def test_scale_endpoint_and_validation(client):
 
 
 def test_demand_endpoint(client):
-    r = client.post("/api/v1/radar/demand", json={"inputs": {
-        "annual_new_entries": 2000, "access_share": 0.5, "uptake_share": 0.15,
-        "months_on_therapy": 6, "launch_year": 2028, "launch_month": 7}})
+    r = client.post(
+        "/api/v1/radar/demand",
+        json={
+            "inputs": {
+                "annual_new_entries": 2000,
+                "access_share": 0.5,
+                "uptake_share": 0.15,
+                "months_on_therapy": 6,
+                "launch_year": 2028,
+                "launch_month": 7,
+            }
+        },
+    )
     assert r.status_code == 200
     assert r.json()["years"][0]["patient_months"] == pytest.approx(262.5)
-    assert client.post("/api/v1/radar/demand", json={"inputs": {
-        "annual_new_entries": 1, "access_share": 1, "uptake_share": 1, "months_on_therapy": 1,
-        "launch_year": 2028, "launch_month": 14}}).status_code == 422
+    assert (
+        client.post(
+            "/api/v1/radar/demand",
+            json={
+                "inputs": {
+                    "annual_new_entries": 1,
+                    "access_share": 1,
+                    "uptake_share": 1,
+                    "months_on_therapy": 1,
+                    "launch_year": 2028,
+                    "launch_month": 14,
+                }
+            },
+        ).status_code
+        == 422
+    )
 
 
-@pytest.mark.parametrize("kind,args,check", [
-    ("funnel", {"base": 10000, "steps": [{"label": "a", "share": 0.7},
-                                         {"label": "b", "share": 0.12}]},
-     lambda r: r[-1]["n"] == pytest.approx(840)),
-    ("icer", {"cost_new": 1_800_000, "effect_new": 2.5, "cost_ref": 1_200_000,
-              "effect_ref": 2.0}, lambda r: r["icer"] == pytest.approx(1_200_000)),
-    ("qaly", {"pf_years": 1.5, "pp_years": 1, "u_pf": 0.8, "u_pp": 0.6},
-     lambda r: r["qaly"] == pytest.approx(1.8)),
-    ("cycles", {"starts": 100, "continuation": [1, 0.8, 0.6]},
-     lambda r: r["patient_cycles"] == pytest.approx(240)),
-    ("budget", {"eligible": 1000, "switch_share": 0.2, "extra_cost_per_patient": 300000},
-     lambda r: r["extra_budget_rub"] == 60_000_000),
-    ("cagr", {"n_start": 100, "n_end": 121, "years": 2}, lambda r: r["cagr"] == pytest.approx(.1)),
-])
+@pytest.mark.parametrize(
+    "kind,args,check",
+    [
+        (
+            "funnel",
+            {"base": 10000, "steps": [{"label": "a", "share": 0.7}, {"label": "b", "share": 0.12}]},
+            lambda r: r[-1]["n"] == pytest.approx(840),
+        ),
+        (
+            "icer",
+            {"cost_new": 1_800_000, "effect_new": 2.5, "cost_ref": 1_200_000, "effect_ref": 2.0},
+            lambda r: r["icer"] == pytest.approx(1_200_000),
+        ),
+        (
+            "qaly",
+            {"pf_years": 1.5, "pp_years": 1, "u_pf": 0.8, "u_pp": 0.6},
+            lambda r: r["qaly"] == pytest.approx(1.8),
+        ),
+        (
+            "cycles",
+            {"starts": 100, "continuation": [1, 0.8, 0.6]},
+            lambda r: r["patient_cycles"] == pytest.approx(240),
+        ),
+        (
+            "budget",
+            {"eligible": 1000, "switch_share": 0.2, "extra_cost_per_patient": 300000},
+            lambda r: r["extra_budget_rub"] == 60_000_000,
+        ),
+        (
+            "cagr",
+            {"n_start": 100, "n_end": 121, "years": 2},
+            lambda r: r["cagr"] == pytest.approx(0.1),
+        ),
+    ],
+)
 def test_pharmacoecon_endpoint(client, kind, args, check):
     r = client.post("/api/v1/radar/pharmacoecon", json={"kind": kind, "args": args})
     assert r.status_code == 200 and check(r.json())
 
 
 def test_pharmacoecon_errors(client):
-    assert client.post("/api/v1/radar/pharmacoecon",
-                       json={"kind": "nope", "args": {}}).status_code == 404
-    assert client.post("/api/v1/radar/pharmacoecon",
-                       json={"kind": "icer", "args": {}}).status_code == 422
+    assert (
+        client.post("/api/v1/radar/pharmacoecon", json={"kind": "nope", "args": {}}).status_code
+        == 404
+    )
+    assert (
+        client.post("/api/v1/radar/pharmacoecon", json={"kind": "icer", "args": {}}).status_code
+        == 422
+    )
 
 
 def test_deal_endpoint_reproduces_team_model(client):
@@ -245,24 +337,28 @@ def test_deal_endpoint_reproduces_team_model(client):
 def test_recalc_price_change_flips_conclusion(client):
     rel = client.get(f"/api/v1/radar/snapshots/{B}").json()
     cid = rel["watchlist"]["bms-986365"]["id"]
-    r = client.post(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc",
-                    json={"overrides": {"net_price_rub": 70000}}).json()
+    r = client.post(
+        f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc",
+        json={"overrides": {"net_price_rub": 70000}},
+    ).json()
     assert r["before"]["deal"]["next_step"] == "Запросить права и условия"
     assert r["after"]["deal"]["next_step"] == "Пересмотреть условия"
-    assert any("знак изменился" in line for line in r["explanation"])
+    assert any("Знак вклада изменился" in line for line in r["explanation"])
     assert r["after"]["scale"]["contributions"]["economics"]["lo"] == 0  # вклад < 0 → 0 баллов
     assert r["before"]["scale"]["contributions"]["economics"]["lo"] > 0
     metrics = {c["metric"] for c in r["changes"]}
     assert {"Вклад после аванса", "Порог годового потока"} <= metrics
 
 
-@pytest.mark.parametrize("override,field", [({"uptake_share": 0.25}, "uptake"),
-                                            ({"launch_year": 2030}, "launch")])
+@pytest.mark.parametrize(
+    "override,field", [({"uptake_share": 0.25}, "uptake"), ({"launch_year": 2030}, "launch")]
+)
 def test_recalc_uptake_and_launch_year(client, override, field):
     rel = client.get(f"/api/v1/radar/snapshots/{B}").json()
     cid = rel["watchlist"]["bms-986365"]["id"]
-    r = client.post(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc",
-                    json={"overrides": override}).json()
+    r = client.post(
+        f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc", json={"overrides": override}
+    ).json()
     b = r["before"]["deal"]["contribution_after_upfront_mrub"]
     a = r["after"]["deal"]["contribution_after_upfront_mrub"]
     assert (a > b) if field == "uptake" else (a < b)
@@ -271,30 +367,60 @@ def test_recalc_uptake_and_launch_year(client, override, field):
 def test_recalc_invalid_input_reported(client):
     rel = client.get(f"/api/v1/radar/snapshots/{B}").json()
     cid = rel["watchlist"]["bms-986365"]["id"]
-    r = client.post(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc",
-                    json={"overrides": {"access_share": 3}}).json()
-    assert r["after"]["deal"]["ok"] is False
-    assert r["explanation"][0].startswith("Расчёт закрыт")
+    r = client.post(
+        f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc",
+        json={"overrides": {"access_share": 3}},
+    )
+    assert r.status_code == 422 and "access_share" in r.text
 
 
 def test_market_endpoint(client):
-    r = client.post("/api/v1/radar/market", json={"years": 1, "params": {
-        "cohort": 1000, "line_biomarker_share": 1, "access_share": 0.6, "uptake_share": 0.2,
-        "duration_months": 6, "packs_per_month": 1, "net_price_rub": 40000,
-        "launch_year": 2028, "ramp": [1.0]}})
+    r = client.post(
+        "/api/v1/radar/market",
+        json={
+            "years": 1,
+            "params": {
+                "cohort": 1000,
+                "line_biomarker_share": 1,
+                "access_share": 0.6,
+                "uptake_share": 0.2,
+                "duration_months": 6,
+                "packs_per_month": 1,
+                "net_price_rub": 40000,
+                "launch_year": 2028,
+                "ramp": [1.0],
+            },
+        },
+    )
     assert r.json()["scenarios"]["base"]["years"][0]["revenue_rub"] == 28_800_000
 
 
 def test_run_validation(client):
-    assert client.post("/api/v1/radar/runs", json={"date_from": "2026-11-10",
-                                                   "date_to": "2026-11-01"}).status_code == 422
-    assert client.post("/api/v1/radar/runs", json={"date_from": "2024-01-01",
-                                                   "date_to": "2026-11-01"}).status_code == 422
-    assert client.post("/api/v1/radar/runs", json={"date_from": "2026-11-01",
-                                                   "date_to": "2099-01-01"}).status_code == 422
-    assert client.post("/api/v1/radar/runs", json={"date_from": "2026-11-01",
-                                                   "date_to": "2026-11-02",
-                                                   "previous": "x.json"}).status_code == 404
+    assert (
+        client.post(
+            "/api/v1/radar/runs", json={"date_from": "2026-11-10", "date_to": "2026-11-01"}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/v1/radar/runs", json={"date_from": "2024-01-01", "date_to": "2026-11-01"}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/v1/radar/runs", json={"date_from": "2026-11-01", "date_to": "2099-01-01"}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/v1/radar/runs",
+            json={"date_from": "2026-11-01", "date_to": "2026-11-02", "previous": "x.json"},
+        ).status_code
+        == 404
+    )
     assert client.get("/api/v1/radar/runs/nope").status_code == 404
 
 
@@ -307,13 +433,16 @@ def test_run_job_builds_snapshot(client, monkeypatch):
 
     monkeypatch.setattr(snapshot, "run", fake_run)
     radar_api.JOBS.clear()
-    job = client.post("/api/v1/radar/runs", json={"date_from": "2026-10-01",
-                                                  "date_to": "2026-10-31", "previous": A}).json()
+    job = client.post(
+        "/api/v1/radar/runs",
+        json={"date_from": "2026-10-01", "date_to": "2026-10-31", "previous": A},
+    ).json()
     for _ in range(50):
         j = client.get(f"/api/v1/radar/runs/{job['id']}").json()
         if j["status"] != "running":
             break
         import time
+
         time.sleep(0.05)
     assert j["status"] == "done" and j["snapshot"] == "radar_2026-10-01_2026-10-31.json"
     assert any("ctgov" in line for line in j["log"])
@@ -326,9 +455,11 @@ def test_run_job_error_is_reported(client, monkeypatch):
 
     monkeypatch.setattr(snapshot, "run", boom)
     radar_api.JOBS.clear()
-    job = client.post("/api/v1/radar/runs", json={"date_from": "2026-10-01",
-                                                  "date_to": "2026-10-02"}).json()
+    job = client.post(
+        "/api/v1/radar/runs", json={"date_from": "2026-10-01", "date_to": "2026-10-02"}
+    ).json()
     import time
+
     for _ in range(50):
         j = client.get(f"/api/v1/radar/runs/{job['id']}").json()
         if j["status"] != "running":
@@ -338,6 +469,7 @@ def test_run_job_error_is_reported(client, monkeypatch):
 
 
 # ---------- статический интерфейс ----------
+
 
 def test_web_assets_reference_existing_api_routes():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
@@ -366,8 +498,9 @@ def test_js_escapes_untrusted_strings():
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="нет node")
 def test_js_syntax_with_node():
-    res = subprocess.run(["node", "--check", str(WEB / "static" / "app.js")],
-                         capture_output=True, text=True)
+    res = subprocess.run(
+        ["node", "--check", str(WEB / "static" / "app.js")], capture_output=True, text=True
+    )
     assert res.returncode == 0, res.stderr
 
 
@@ -389,9 +522,14 @@ def test_rf_context_values_have_sources():
 
 
 def test_watchlist_history_alone_does_not_enter_release():
-    old = study("NCT90000009", [drug("CC-94676", ["BMS-986365"])], first_post="2021-01-10",
-                start=("2021-02-01", "ACTUAL"), last_update="2025-01-01",
-                conditions=("Prostate Cancer",))
+    old = study(
+        "NCT90000009",
+        [drug("CC-94676", ["BMS-986365"])],
+        first_post="2021-01-10",
+        start=("2021-02-01", "ACTUAL"),
+        last_update="2025-01-01",
+        conditions=("Prostate Cancer",),
+    )
     old["record"]["protocolSection"]["statusModule"]["studyFirstSubmitDate"] = "2021-01-05"
     fresh = study("NCT90000010", [drug("NEW-123")], conditions=("Asthma",))
     evs = ctgov_events(old, date(1990, 1, 1), END) + ctgov_events(fresh, START, END)
@@ -448,6 +586,7 @@ def test_no_external_scripts_or_fonts():
 
 # ---------- минимальный интерфейс (UX): мало текста, всё кликабельно ----------
 
+
 def test_tabs_are_short():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     labels = re.findall(r'data-tab="[a-z]+">([^<]+)</a>', html)
@@ -456,15 +595,17 @@ def test_tabs_are_short():
 
 def test_details_are_collapsed_and_explanations_in_hints():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
-    assert "<details class=\"fold\"" in js  # подробности по запросу
+    assert '<details class="fold"' in js  # подробности по запросу
     assert js.count("hint(") >= 8  # пояснения — в подсказках, а не абзацами
-    assert "class=\"lead\"" not in js  # нет абзацев-вступлений
+    assert 'class="lead"' not in js  # нет абзацев-вступлений
 
 
 def test_cards_and_rows_are_clickable_with_keyboard():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     assert "data-href=" in js and 'e.key === "Enter"' in js
-    assert js.count('tabindex="0"') >= 4
+    # карточки выпуска — нативные ссылки и раскрывающиеся строки (доступны с клавиатуры, W07)
+    assert js.count('tabindex="0"') + js.count('class="btn-link') >= 4
+    assert '<details class="li change">' in js
 
 
 def test_case_step_03_has_sliders_with_debounced_recalc():
@@ -476,13 +617,27 @@ def test_case_step_03_has_sliders_with_debounced_recalc():
 
 def test_diff_lists_only_novel_molecules_sorted():
     def cand(cid, prio, action, novel=True, known=False):
-        return {"name": cid, "event_ids": [], "novel": novel, "known_approved_us": known,
-                "score": {"priority": prio, "action": action}}
+        return {
+            "name": cid,
+            "event_ids": [],
+            "novel": novel,
+            "known_approved_us": known,
+            "score": {"priority": prio, "action": action},
+        }
+
     prev = {"label": "A", "release": [], "candidates": {"X1": cand("X1", 50, "наблюдать")}}
-    cur = {"label": "B", "release": [], "events": {}, "candidates": {
-        "X1": cand("X1", 52, "лицензирование"), "N9": cand("N9", 70, "разработка"),
-        "N2": cand("N2", 40, "наблюдать"), "bsa": cand("bsa", 99, "наблюдать", novel=False),
-        "old": cand("old", 99, "производство", known=True)}}
+    cur = {
+        "label": "B",
+        "release": [],
+        "events": {},
+        "candidates": {
+            "X1": cand("X1", 52, "лицензирование"),
+            "N9": cand("N9", 70, "разработка"),
+            "N2": cand("N2", 40, "наблюдать"),
+            "bsa": cand("bsa", 99, "наблюдать", novel=False),
+            "old": cand("old", 99, "производство", known=True),
+        },
+    }
     d = snapshot.diff(prev, cur)
     ids = [c["candidate"] for c in d["candidates"]]
     assert ids == ["X1", "N9", "N2"]  # смена маршрута первой; дженерики и одобренные исключены
@@ -490,9 +645,10 @@ def test_diff_lists_only_novel_molecules_sorted():
 
 # ---------- кэш, расчёт без кнопок, тур ----------
 
+
 def test_assets_are_versioned_and_cache_headers_set(client):
     page = client.get("/")
-    m = re.search(r'/static/app\.js\?v=([0-9a-f]{10})', page.text)
+    m = re.search(r"/static/app\.js\?v=([0-9a-f]{10})", page.text)
     assert m and f"/static/app.css?v={m.group(1)}" in page.text
     assert page.headers["cache-control"] == "no-cache"
     assert "immutable" in client.get(f"/static/app.js?v={m.group(1)}").headers["cache-control"]
@@ -514,7 +670,7 @@ def test_scale_uses_clickable_scores():
 def test_tour_steps_target_existing_elements():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     html = (WEB / "index.html").read_text(encoding="utf-8")
-    block = js[js.index("const TOUR = ["):js.index("const tour = {")]
+    block = js[js.index("const TOUR = [") : js.index("const tour = {")]
     sels = re.findall(r'sel: "([^"]+)"', block)
     assert len(sels) >= 12
     markup = js + html
@@ -535,7 +691,7 @@ ADVERSATIVE = re.compile(r" — | – |\bно\b|\bоднако\b|\bзато\b|\b
 
 
 def _user_texts(js):
-    tour = js[js.index("const TOUR = ["):js.index("const tour = {")]
+    tour = js[js.index("const TOUR = [") : js.index("const tour = {")]
     texts = re.findall(r'(?:text|title): "([^"]+)"', tour)
     texts += re.findall(r'hint\("([^"]+)"\)', js)
     return texts

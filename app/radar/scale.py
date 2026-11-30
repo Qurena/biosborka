@@ -28,14 +28,21 @@ DOMAIN_LABELS = {
     "rights": "Права",
     "execution": "Исполнение",
 }
-DEFAULT_WEIGHTS = {"clinical": 20, "access": 15, "competition": 10, "economics": 25,
-                   "rights": 15, "execution": 15}
+DEFAULT_WEIGHTS = {
+    "clinical": 20,
+    "access": 15,
+    "competition": 10,
+    "economics": 25,
+    "rights": 15,
+    "execution": 15,
+}
 STOP_DOMAINS = ("clinical", "rights", "execution")
 LOW_THRESHOLD = 40.0
 HIGH_THRESHOLD = 65.0
 MIN_COVERAGE_PCT = 50.0
 MONEY_LOW_MRUB = 0.0
 MONEY_HIGH_MRUB = 50.0
+WEIGHTS_VERSION = "Izvarino_Master v0.7 · 20/15/10/25/15/15 · пороги 40/65"
 
 QUEUE_ACTIONS = {
     "stop": "Стоп маршрута",
@@ -80,16 +87,29 @@ class ScaleResult:
     action: str
     contributions: dict = field(default_factory=dict)
     stops: list = field(default_factory=list)
+    # Доля шкалы, на которую данные сузили диапазон: 100 — все домены точные, 0 — ничего
+    # не известно. Это не вероятность успеха и не уверенность в выводе.
+    informative_pct: float = 0.0
 
     @property
     def midpoint(self) -> float:
         return round((self.s_min + self.s_max) / 2, 2)
 
     def to_dict(self) -> dict:
-        return {"s_min": self.s_min, "s_max": self.s_max, "midpoint": self.midpoint,
-                "coverage_pct": self.coverage_pct, "admission": self.admission,
-                "action_key": self.action_key, "action": self.action,
-                "contributions": self.contributions, "stops": self.stops}
+        return {
+            "s_min": self.s_min,
+            "s_max": self.s_max,
+            "midpoint": self.midpoint,
+            "coverage_pct": self.coverage_pct,
+            "informative_pct": self.informative_pct,
+            "admission": self.admission,
+            "action_key": self.action_key,
+            "action": self.action,
+            "contributions": self.contributions,
+            "stops": self.stops,
+            "weights_version": WEIGHTS_VERSION,
+            "note": "Шкала ранжирует очередь экспертизы. Это не вероятность успеха.",
+        }
 
 
 def validate_weights(weights: dict) -> dict:
@@ -104,29 +124,43 @@ def validate_weights(weights: dict) -> dict:
     return {d: float(weights[d]) for d in DOMAINS}
 
 
-def evaluate(scores: dict, weights: dict | None = None,
-             thresholds: tuple[float, float] = (LOW_THRESHOLD, HIGH_THRESHOLD)) -> ScaleResult:
+def evaluate(
+    scores: dict,
+    weights: dict | None = None,
+    thresholds: tuple[float, float] = (LOW_THRESHOLD, HIGH_THRESHOLD),
+) -> ScaleResult:
     """scores: {domain: DomainScore | (lo, hi) | число | None}."""
     w = validate_weights(weights or DEFAULT_WEIGHTS)
     low, high = thresholds
     norm = {d: _as_domain(scores.get(d)) for d in DOMAINS}
-    s_min = s_max = coverage = 0.0
+    s_min = s_max = coverage = informative = 0.0
     contributions = {}
     for d in DOMAINS:
         ds = norm[d]
         if ds.known:
             lo_c, hi_c = w[d] * ds.lo / 4, w[d] * ds.hi / 4
-            coverage += w[d]
+            # Коридор во всю шкалу [0, 4] ничего не сужает: в покрытие он не идёт (R05).
+            if ds.hi - ds.lo < 4:
+                coverage += w[d]
+            informative += w[d] * (1 - (ds.hi - ds.lo) / 4)
         else:
             lo_c, hi_c = 0.0, w[d]
         s_min += lo_c
         s_max += hi_c
-        contributions[d] = {"label": DOMAIN_LABELS[d], "weight": w[d], "lo": ds.lo, "hi": ds.hi,
-                            "from": round(lo_c, 2), "to": round(hi_c, 2), "basis": ds.basis,
-                            "why": ds.why}
+        contributions[d] = {
+            "label": DOMAIN_LABELS[d],
+            "weight": w[d],
+            "lo": ds.lo,
+            "hi": ds.hi,
+            "from": round(lo_c, 2),
+            "to": round(hi_c, 2),
+            "basis": ds.basis,
+            "why": ds.why,
+        }
     # Покрытие = сумма весов блоков, по которым есть оценка или обоснованный коридор.
-    stops = [DOMAIN_LABELS[d] for d in STOP_DOMAINS
-             if norm[d].known and norm[d].hi == 0 and w[d] > 0]
+    stops = [
+        DOMAIN_LABELS[d] for d in STOP_DOMAINS if norm[d].known and norm[d].hi == 0 and w[d] > 0
+    ]
     s_min, s_max = round(s_min, 2), round(s_max, 2)
     if stops or (s_max == 0 and coverage == 100):
         admission, key = "Стоп", "stop"
@@ -142,12 +176,22 @@ def evaluate(scores: dict, weights: dict | None = None,
             key = "clarify"
         else:
             key = "watch"
-    return ScaleResult(s_min, s_max, round(coverage, 2), admission, key, QUEUE_ACTIONS[key],
-                       contributions, stops)
+    return ScaleResult(
+        s_min,
+        s_max,
+        round(coverage, 2),
+        admission,
+        key,
+        QUEUE_ACTIONS[key],
+        contributions,
+        stops,
+        round(informative, 2),
+    )
 
 
-def money_to_score(contribution_mrub: float, low: float = MONEY_LOW_MRUB,
-                   high: float = MONEY_HIGH_MRUB) -> float:
+def money_to_score(
+    contribution_mrub: float, low: float = MONEY_LOW_MRUB, high: float = MONEY_HIGH_MRUB
+) -> float:
     """Денежный вклад маршрута → оценка 0–4 с насыщением (0/12,5/25/37,5/50 → 0/1/2/3/4)."""
     if high <= low:
         raise ValueError("Верхний денежный порог должен быть больше нижнего")

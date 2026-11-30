@@ -18,10 +18,31 @@ import openpyxl
 OUT = Path(__file__).resolve().parents[1] / "app" / "radar" / "reference" / "case_prostate"
 SOURCE_URL = "https://disk.yandex.ru/d/NH6u6Gr4hYk0FQ"
 
-TRIAL_KEYS = ["id", "name", "publications", "phase", "disease_state", "population", "n",
-              "experimental", "control", "progression_endpoint", "progression_result", "os",
-              "orr", "pr_rate", "safety", "context", "sources", "checked_at", "status_pfs",
-              "status_os", "status_orr", "status_pr", "status_safety"]
+TRIAL_KEYS = [
+    "id",
+    "name",
+    "publications",
+    "phase",
+    "disease_state",
+    "population",
+    "n",
+    "experimental",
+    "control",
+    "progression_endpoint",
+    "progression_result",
+    "os",
+    "orr",
+    "pr_rate",
+    "safety",
+    "context",
+    "sources",
+    "checked_at",
+    "status_pfs",
+    "status_os",
+    "status_orr",
+    "status_pr",
+    "status_safety",
+]
 
 
 def _rows(ws):
@@ -52,9 +73,11 @@ def convert(xlsx: Path) -> dict[str, list]:
     drugs = _table(wb["Препараты"], "МНН", ["inn", "trials", "trial_ids", "role", "rf_context"])
     for d in drugs:
         d["trial_ids"] = [x.strip() for x in d["trial_ids"].split(";") if x.strip()]
-    reg = _table(wb["Регистрация РФ"], "МНН или режим",
-                 ["inn", "product", "indication", "check_level", "grls_status", "sources",
-                  "checked_at"])
+    reg = _table(
+        wb["Регистрация РФ"],
+        "МНН или режим",
+        ["inn", "product", "indication", "check_level", "grls_status", "sources", "checked_at"],
+    )
     criteria = _table(wb["Критерии"], "Код", ["code", "name", "definition", "context", "source"])
     rf = []
     for vals in _rows(wb["РФ 2024"]):
@@ -63,25 +86,42 @@ def convert(xlsx: Path) -> dict[str, list]:
                 value = float(vals[1].replace(",", "."))
             except ValueError:
                 continue
-            rf.append({"indicator": vals[0], "value": value, "unit": vals[2],
-                       "page": vals[3], "source": vals[4],
-                       "citation": "Каприн, Старинский, Шахзадова. Состояние онкологической "
-                                   "помощи населению России в 2024 году, табл. 51"})
-    meta = {"source_url": SOURCE_URL, "file": xlsx.name,
-            "sha256": hashlib.sha256(xlsx.read_bytes()).hexdigest(),
-            "note": "Справочник организаторов, версия 21.11.2026. Результаты сравниваются внутри "
-                    "КИ; разные популяции и конечные точки нельзя ранжировать напрямую."}
-    return {"trials": trials, "drugs": drugs, "rf_registration": reg, "criteria": criteria,
-            "rf_2024": rf, "meta": [meta]}
+            rf.append(
+                {
+                    "indicator": vals[0],
+                    "value": value,
+                    "unit": vals[2],
+                    "page": vals[3],
+                    "source": vals[4],
+                    "citation": "Каприн, Старинский, Шахзадова. Состояние онкологической "
+                    "помощи населению России в 2024 году, табл. 51",
+                }
+            )
+    meta = {
+        "source_url": SOURCE_URL,
+        "file": xlsx.name,
+        "sha256": hashlib.sha256(xlsx.read_bytes()).hexdigest(),
+        "note": "Справочник организаторов, версия 21.11.2026. Результаты сравниваются внутри "
+        "КИ; разные популяции и конечные точки нельзя ранжировать напрямую.",
+    }
+    return {
+        "trials": trials,
+        "drugs": drugs,
+        "rf_registration": reg,
+        "criteria": criteria,
+        "rf_2024": rf,
+        "meta": [meta],
+    }
 
 
 def main(argv: list[str]) -> None:
     data = convert(Path(argv[1]))
     OUT.mkdir(parents=True, exist_ok=True)
     for name, rows in data.items():
-        (OUT / f"{name}.json").write_text(json.dumps(rows if name != "meta" else rows[0],
-                                                     ensure_ascii=False, indent=1),
-                                          encoding="utf-8")
+        (OUT / f"{name}.json").write_text(
+            json.dumps(rows if name != "meta" else rows[0], ensure_ascii=False, indent=1),
+            encoding="utf-8",
+        )
         print(f"{name}: {len(rows)}")
 
 

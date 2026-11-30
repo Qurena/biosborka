@@ -43,10 +43,23 @@
   "modality": "small_molecule",
   "modality_source": "Пероральная форма: 300/400 мг дважды в сутки, капсулы по 100 мг (IN07–IN09, рабочая книга команды; rechARge, doi 10.1080/14796694.2025.2502318)",
   "license": {
-   "sources": "Учебный сценарий лицензии команды v0.5 (лист «Сценарий лицензии», дата оценки 30.06.2025). Все параметры сделки — допущения для проверки порога; фактическая цена, упаковка и права BMS-986365 в РФ неизвестны."
+   "sources": "Учебный сценарий лицензии команды v0.5 (лист «Сценарий лицензии», дата оценки 30.06.2025). Все параметры сделки — допущения для проверки порога; фактическая цена, упаковка и права BMS-986365 в РФ неизвестны.",
+   "profile": {
+    "asset": "BMS-986365",
+    "kind": "training",
+    "label": "Учебный сценарий лицензии BMS‑986365. Дата оценки 30.06.2025. Цена, упаковка, поток пациентов и коммерческие условия — допущения.",
+    "indication": "мКРРПЖ после одного предшествующего ARPI",
+    "territory": "Россия",
+    "line": "после одного ARPI",
+    "valuation": "2025-06-30",
+    "version": "команда 49А, сценарий v0.5",
+    "rights_note": "Наличие патентной семьи — отдельный факт. Доступность прав в России и условия сделки неизвестны до подтверждения правообладателя."
+   }
   },
   "team_route": "наблюдать",
-  "team_reason": "Данные I фазы получены в одной группе пациентов без сравнения с другим лечением. Мы советуем следить за программой и параллельно проверить, сколько таких пациентов в России и какие права можно получить."
+  "team_reason": "Данные I фазы получены в одной группе пациентов без сравнения с другим лечением. Мы советуем следить за программой и параллельно проверить, сколько таких пациентов в России и какие права можно получить.",
+  "team_author": "команда 49А (Андрей Деев, книга Izvarino_Master v0.7)",
+  "team_date": "2026-11-29"
  },
  "MariTide": {
   "cohort": "У «Листаты» и MARITIME-1 есть пересечение среди взрослых без СД2 с ИМТ от 30. При ИМТ 28–<30 дополнительно сверить сопутствующие состояния и ограничения.",
@@ -57,6 +70,81 @@
   "grls_checked": null,
   "team_action": "Наблюдать как угрозу портфелю: III фаза, регистрация, цена и поставки в РФ",
   "team_route": "наблюдать",
-  "team_reason": "MariTide может потеснить препарат «Листата» из портфеля компании. Выпускать такой препарат компания не может, поэтому мы советуем следить за ним как за конкурентом."
+  "team_reason": "MariTide может потеснить препарат «Листата» из портфеля компании. Выпускать такой препарат компания не может, поэтому мы советуем следить за ним как за конкурентом.",
+  "team_author": "команда 49А (Андрей Деев, книга Izvarino_Master v0.7)",
+  "team_date": "2026-11-29"
+ },
+ "pociredir": {
+  "_source_note": "Внесено 30.11.2026 по аудиту Андрея (03_TRACKER, R02) и сверено с первоисточником в SEC.",
+  "external_signals": [
+   {
+    "date": "2026-06-01",
+    "kind": "regulatory_risk",
+    "summary": "Fulcrum прекратил программу pociredir при серповидноклеточной анемии после позиции FDA: подавление комплекса PRC2 несёт риск злокачественных опухолей как класс (опыт таземетостата). Новых сигналов безопасности у получавших pociredir компания не наблюдала. Это риск класса, а не наблюдение у пациентов на самом препарате",
+    "quote": "the FDA raised concerns regarding the potential malignancy risk associated with pociredir's inhibition of the PRC2 complex",
+    "source": "Fulcrum Therapeutics, сообщение от 01.06.2026 (SEC, Exhibit 99.1)",
+    "url": "https://www.sec.gov/Archives/edgar/data/1680581/000119312526251394/fulc-ex99_1.htm",
+    "status": "requires_check",
+    "checked_by": "аудит Андрея 30.11.2026, сверено с SEC 30.11.2026",
+    "route": "все",
+    "scope": "program",
+    "ask": {
+     "who": "клиницист",
+     "question": "Переносится ли риск класса PRC2, который назвало FDA, на применение pociredir в России, и есть ли путь к регистрации?"
+    }
+   }
+  ]
+ },
+ "QA102": {
+  "_source_note": "Внесено 30.11.2026 по аудиту Андрея (R02, W01). Числа взяты из раздела результатов NCT05536752, вывод о значимости из сообщения спонсора.",
+  "clinical_readout": {
+   "trial": "NCT05536752",
+   "primary_endpoint": "Изменение объёма мягких друз к 12-му месяцу, мм³",
+   "timepoint": "12 месяцев",
+   "groups": [
+    {
+     "name": "QA102 200 мг",
+     "n": 32,
+     "value": 0.057
+    },
+    {
+     "name": "QA102 400 мг",
+     "n": 37,
+     "value": 0.033
+    },
+    {
+     "name": "Плацебо",
+     "n": 39,
+     "value": 0.081
+    }
+   ],
+   "enrolled": 150,
+   "analysed": 108,
+   "primary_met": false,
+   "result": "Спонсор сообщил, что по первичной точке статистически значимой разницы между группами нет. Снижение скорости роста друз и площади географической атрофии относится к другим показателям и не заменяет первичную точку.",
+   "quote": "the primary efficacy endpoint did not demonstrate a statistically significant difference between groups",
+   "source": "MingMed Biotechnology, сообщение 06.05.2026 (PR Newswire, ARVO 2026); CT.gov NCT05536752, раздел результатов",
+   "url": "https://www.prnewswire.com/news-releases/mingmed-biotechnology-presents-positive-phase-ii-data-of-oral-qa102-for-the-treatment-of-intermediate-age-related-macular-degeneration-amd-at-association-for-research-in-vision-and-ophthalmology-arvo-2026-302763418.html",
+   "registry_url": "https://clinicaltrials.gov/study/NCT05536752?tab=results",
+   "status": "requires_check",
+   "ask": {
+    "who": "клиницист",
+    "question": "Достаточно ли сигналов по вторичным показателям (скорость роста друз, площадь атрофии) для перехода к III фазе при недостигнутой первичной точке?"
+   }
+  },
+  "external_signals": [
+   {
+    "date": "2026-05-06",
+    "kind": "efficacy_readout",
+    "summary": "Первичная точка II фазы не достигла статистической значимости (сообщение спонсора). Подгрупповые и вторичные сигналы преимущество не подтверждают",
+    "quote": "the primary efficacy endpoint did not demonstrate a statistically significant difference between groups",
+    "source": "MingMed Biotechnology, сообщение 06.05.2026 (PR Newswire)",
+    "url": "https://www.prnewswire.com/news-releases/mingmed-biotechnology-presents-positive-phase-ii-data-of-oral-qa102-for-the-treatment-of-intermediate-age-related-macular-degeneration-amd-at-association-for-research-in-vision-and-ophthalmology-arvo-2026-302763418.html",
+    "status": "requires_check",
+    "checked_by": "аудит Андрея 30.11.2026, сверено с PR Newswire 30.11.2026",
+    "route": "все",
+    "scope": "trial"
+   }
+  ]
  }
 }

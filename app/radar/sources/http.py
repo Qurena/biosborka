@@ -35,13 +35,20 @@ def utc_now_iso() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
-def fetch(url: str, *, timeout: float = TIMEOUT_SECONDS, attempts: int = ATTEMPTS,
-          max_bytes: int = MAX_BYTES, sleep: Callable[[float], None] = time.sleep,
-          opener: Callable = urllib.request.urlopen) -> bytes:
+def fetch(
+    url: str,
+    *,
+    timeout: float = TIMEOUT_SECONDS,
+    attempts: int = ATTEMPTS,
+    max_bytes: int = MAX_BYTES,
+    sleep: Callable[[float], None] = time.sleep,
+    opener: Callable = urllib.request.urlopen,
+) -> bytes:
     if urlsplit(url).scheme.lower() not in ("http", "https"):
         raise FetchError(f"Разрешены только http(s)-адреса: {url}")
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
-                                                   "Accept": "application/json, */*"})
+    request = urllib.request.Request(
+        url, headers={"User-Agent": USER_AGENT, "Accept": "application/json, */*"}
+    )
     last: Exception | None = None
     for attempt in range(1, attempts + 1):
         try:
@@ -60,8 +67,20 @@ def fetch(url: str, *, timeout: float = TIMEOUT_SECONDS, attempts: int = ATTEMPT
     raise FetchError(f"Не удалось загрузить {url}: {last}") from last
 
 
-def get_json(url: str, cache_dir: Path | None = None, refresh: bool = False,
-             fetcher: Callable[[str], bytes] | None = None) -> tuple[dict, str]:
+class Offline(FetchError):
+    """Режим повтора: ответа нет в архиве, а сеть запрещена."""
+
+
+# Режим «повтор по сохранённым данным» (R07, R11): реестры читаются только из архива ответов.
+OFFLINE = False
+
+
+def get_json(
+    url: str,
+    cache_dir: Path | None = None,
+    refresh: bool = False,
+    fetcher: Callable[[str], bytes] | None = None,
+) -> tuple[dict, str]:
     """Вернуть (json, fetched_at). С cache_dir повторный запуск читает тот же ответ."""
     path = None
     if cache_dir is not None:
@@ -71,6 +90,8 @@ def get_json(url: str, cache_dir: Path | None = None, refresh: bool = False,
         if path.exists() and not refresh:
             stored = json.loads(path.read_text(encoding="utf-8"))
             return stored["body"], stored["fetched_at"]
+    if OFFLINE:
+        raise Offline(f"Нет сохранённого ответа для {url}")
     body = json.loads((fetcher or fetch)(url).decode("utf-8"))
     fetched_at = utc_now_iso()
     if path is not None:

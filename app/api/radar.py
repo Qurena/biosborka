@@ -24,7 +24,7 @@ from app.radar import scale as scale_mod
 from app.radar.models import EVENT_TYPES
 
 router = APIRouter(prefix="/api/v1/radar", tags=["radar"])
-SNAP_RE = re.compile(r"^radar_\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.json$")
+SNAP_RE = re.compile(r"^radar_\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}(_r\d{1,3})?\.json$")
 
 
 def snap_dir() -> Path:
@@ -45,25 +45,87 @@ def _snapshot(name: str) -> dict:
     return _load(str(path), path.stat().st_mtime)
 
 
-def _brief(c: dict) -> dict:
+EVENT_RANK = {
+    "approval": 0,
+    "trial_stopped": 1,
+    "results_posted": 2,
+    "new_indication": 3,
+    "rejection": 4,
+    "submission": 5,
+    "primary_completion": 6,
+    "enrollment_started": 7,
+    "trial_registered": 8,
+}
+
+
+def _decisive_event(c: dict, s: dict | None) -> dict | None:
+    """Решающее событие карточки: самое значимое событие кандидата внутри периода."""
+    if not s:
+        return None
+    period = s.get("period") or {}
+    lo, hi = period.get("from", ""), period.get("to", "9999")
+    evs = [s["events"][i] for i in c["event_ids"] if i in s["events"]]
+    inside = [e for e in evs if lo <= (e.get("event_date") or "")[:10] <= hi] or evs
+    if not inside:
+        return None
+    e = min(inside, key=lambda e: (EVENT_RANK.get(e["type"], 9), e["id"]))
+    d = e["details"]
+    return {
+        "type": e["type"],
+        "label": EVENT_TYPES.get(e["type"], e["type"]),
+        "title": e["title"],
+        "date": e.get("event_date"),
+        "url": e["source"]["url"],
+        "record_id": e["source"]["record_id"],
+        "why_stopped": d.get("why_stopped"),
+        "date_basis": d.get("date_basis"),
+    }
+
+
+def _brief(c: dict, s: dict | None = None) -> dict:
     sc = c["score"]
     q = sc.get("scale") or {}
-    return {"id": c["id"], "name": c["name"], "aliases": c["aliases"][:6],
-            "modality": c["modality"], "areas": c["areas"], "max_phase": c["max_phase"],
-            "countries": c["countries"], "sponsors": c["sponsors"][:3],
-            "priority": sc["priority"], "score": sc["score"], "coverage": sc["coverage"],
-            "action": sc["action"], "main_reason": sc["main_reason"],
-            "stop_factors": sc["stop_factors"], "n_events": len(c["event_ids"]),
-            "flags": c.get("flags", []),
-            "queue": {k: q.get(k) for k in ("s_min", "s_max", "coverage_pct", "action",
-                                            "admission")}}
+    cons = sc.get("constraints") or []
+    return {
+        "id": c["id"],
+        "name": c["name"],
+        "aliases": c["aliases"][:6],
+        "modality": c["modality"],
+        "areas": c["areas"],
+        "max_phase": c["max_phase"],
+        "countries": c["countries"],
+        "sponsors": c["sponsors"][:3],
+        "conditions": c.get("conditions", [])[:3],
+        "priority": sc["priority"],
+        "score": sc["score"],
+        "coverage": sc["coverage"],
+        "action": sc["action"],
+        "main_reason": sc["main_reason"],
+        "auto_action": sc.get("auto_action"),
+        "action_source": sc.get("action_source"),
+        "status": sc.get("status"),
+        "next_action": sc.get("next_action"),
+        "route_limits": [x for x in cons if x["kind"] == "stop"],
+        "checks": [x for x in cons if x["kind"] == "check"],
+        "stop_factors": sc["stop_factors"],
+        "n_events": len(c["event_ids"]),
+        "flags": c.get("flags", []),
+        "event": _decisive_event(c, s),
+        "queue": {
+            k: q.get(k)
+            for k in ("s_min", "s_max", "coverage_pct", "informative_pct", "action", "admission")
+        },
+    }
 
 
 def _eligible(c: dict) -> bool:
+    if "eligible" in c:
+        return bool(c["eligible"])
     return c["novel"] and not c["known_approved_us"]
 
 
 # ---------- Срезы и выпуск ----------
+
 
 @router.get("/snapshots")
 def list_snapshots():
@@ -72,41 +134,83 @@ def list_snapshots():
         if not SNAP_RE.match(path.name):
             continue
         s = _snapshot(path.name)
-        out.append({"id": path.name, "label": s["label"], "period": s["period"],
-                    "run_at": s["run_at"], "counts": s["counts"]})
+        out.append(
+            {
+                "id": path.name,
+                "label": s["label"],
+                "period": s["period"],
+                "run_at": s["run_at"],
+                "counts": s["counts"],
+                "version": s.get("version", "r1"),
+                "previous": s.get("previous"),
+                "has_changes": bool(s.get("changes")),
+                "method": (s.get("method") or {}).get("version"),
+            }
+        )
     return out
 
 
 @router.get("/snapshots/{name}")
 def get_release(name: str, limit: int = Query(50, ge=1, le=500)):
     s = _snapshot(name)
-    ranked = sorted((c for c in s["candidates"].values() if _eligible(c)),
-                    key=lambda c: (-c["score"]["priority"], c["id"]))
-    watch = {k: _brief(s["candidates"][cid]) for k, cid in (s.get("watchlist") or {}).items()
-             if cid in s["candidates"]}
+    ranked = sorted(
+        (c for c in s["candidates"].values() if _eligible(c)),
+        key=lambda c: (-c["score"]["priority"], c["id"]),
+    )
+    watch = {
+        k: _brief(s["candidates"][cid], s)
+        for k, cid in (s.get("watchlist") or {}).items()
+        if cid in s["candidates"]
+    }
     by_type: dict[str, int] = {}
     by_country: dict[str, int] = {}
+    by_decision: dict[str, int] = {}
     for e in s["events"].values():
         by_type[e["type"]] = by_type.get(e["type"], 0) + 1
         for c in e["countries"] or ["—"]:
             by_country[c] = by_country.get(c, 0) + 1
+        if e["type"] in ("approval", "new_indication", "submission", "rejection"):
+            juris = "FDA (США)" if e["source"]["name"] == "openfda" else e["source"]["name"]
+            by_decision[juris] = by_decision.get(juris, 0) + 1
+    counts = dict(s["counts"])
+    counts.setdefault("novel_signal", sum(1 for c in s["candidates"].values() if c["novel"]))
+    review = s.get("manual_review", [])
     return {
-        "id": name, "label": s["label"], "period": s["period"], "run_at": s["run_at"],
-        "sources": s["sources"], "counts": s["counts"],
-        "events_by_type": by_type, "events_by_country": by_country,
-        "release": [_brief(s["candidates"][c]) for c in s["release"]],
+        "id": name,
+        "label": s["label"],
+        "period": s["period"],
+        "run_at": s["run_at"],
+        "version": s.get("version", "r1"),
+        "method": s.get("method"),
+        "previous": s.get("previous"),
+        "sources": s["sources"],
+        "counts": counts,
+        "events_by_type": by_type,
+        # страны площадок исследований (CT.gov) и юрисдикции решений регуляторов — раздельно
+        "events_by_country": by_country,
+        "events_by_site_country": by_country,
+        "decisions_by_jurisdiction": by_decision,
+        "release": [_brief(s["candidates"][c], s) for c in s["release"]],
         "watchlist": watch,
         "ranking": [_brief(c) for c in ranked[:limit]],
         "changes": s.get("changes"),
-        "manual_review": s.get("manual_review", [])[:50],
+        "manual_review": review[:50],
+        "manual_review_total": len(review),
     }
 
 
 @router.get("/snapshots/{name}/candidates")
-def list_candidates(name: str, q: str | None = None, action: str | None = None,
-                    modality: str | None = None, area: str | None = None,
-                    country: str | None = None, novel_only: bool = True,
-                    offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=500)):
+def list_candidates(
+    name: str,
+    q: str | None = None,
+    action: str | None = None,
+    modality: str | None = None,
+    area: str | None = None,
+    country: str | None = None,
+    novel_only: bool = True,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=500),
+):
     s = _snapshot(name)
     ql = (q or "").strip().lower()
     items = []
@@ -121,18 +225,34 @@ def list_candidates(name: str, q: str | None = None, action: str | None = None,
             continue
         if country and country not in c["countries"]:
             continue
-        if ql and not any(ql in a.lower() for a in [c["id"], c["name"], *c["aliases"],
-                                                     *c["sponsors"], *c["conditions"]]):
+        if ql and not any(
+            ql in a.lower()
+            for a in [c["id"], c["name"], *c["aliases"], *c["sponsors"], *c["conditions"]]
+        ):
             continue
         items.append(c)
     items.sort(key=lambda c: (-c["score"]["priority"], c["id"]))
-    return {"total": len(items), "items": [_brief(c) for c in items[offset:offset + limit]]}
+    page = items[offset : offset + limit]
+    return {
+        "total": len(items),
+        "offset": offset,
+        "returned": len(page),
+        "sort": "priority desc, id asc",
+        "items": [_brief(c) for c in page],
+    }
 
 
 @router.get("/snapshots/{name}/events")
-def get_events(name: str, type: str | None = None, country: str | None = None,
-               q: str | None = None, date_from: str | None = None, date_to: str | None = None,
-               limit: int = Query(200, ge=1, le=2000)):
+def get_events(
+    name: str,
+    type: str | None = None,
+    country: str | None = None,
+    q: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(200, ge=1, le=2000),
+):
     s = _snapshot(name)
     ql = (q or "").lower()
     evs = []
@@ -147,8 +267,16 @@ def get_events(name: str, type: str | None = None, country: str | None = None,
         if ql and ql not in (e["title"] + " " + " ".join(e["interventions"])).lower():
             continue
         evs.append(e)
-    evs.sort(key=lambda e: e.get("event_date") or "", reverse=True)
-    return {"total": len(evs), "types": EVENT_TYPES, "items": evs[:limit]}
+    evs.sort(key=lambda e: (e.get("event_date") or "", e["id"]), reverse=True)
+    page = evs[offset : offset + limit]
+    return {
+        "total": len(evs),
+        "offset": offset,
+        "returned": len(page),
+        "sort": "event_date desc, id desc",
+        "types": EVENT_TYPES,
+        "items": page,
+    }
 
 
 @router.get("/snapshots/{name}/candidates/{candidate_id}/dossier")
@@ -158,16 +286,33 @@ def get_dossier(name: str, candidate_id: str, format: str = "json"):
         raise HTTPException(404, "Кандидат не найден в срезе")
     doc = dossier.build(s, candidate_id, snapshot.load_rf_context())
     if format == "md":
-        return {"markdown": dossier.to_markdown(doc)}
+        stem = name.removesuffix(".json")
+        return {
+            "markdown": dossier.to_markdown(doc),
+            "filename": f"dossier_{candidate_id}_{stem}.md",
+        }
     return doc
 
 
 @router.get("/snapshots/{name}/diff/{previous}")
-def get_diff(name: str, previous: str):
-    return snapshot.diff(_snapshot(previous), _snapshot(name))
+def get_diff(
+    name: str, previous: str, offset: int = Query(0, ge=0), limit: int = Query(500, ge=1, le=5000)
+):
+    d = snapshot.diff(_snapshot(previous), _snapshot(name))
+    d["offset"], d["candidates"] = offset, d["candidates"][offset : offset + limit]
+    d["returned"] = len(d["candidates"])
+    return d
+
+
+@router.get("/snapshots/{name}/review")
+def get_review(name: str, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000)):
+    """Очередь ручного разрешения склейки: все пары, конфликты первыми (R01)."""
+    items = _snapshot(name).get("manual_review", [])
+    return {"total": len(items), "offset": offset, "items": items[offset : offset + limit]}
 
 
 # ---------- Справочники ----------
+
 
 @router.get("/case/reference")
 def case_ref():
@@ -177,8 +322,18 @@ def case_ref():
 @router.get("/team")
 def team():
     tm = case_reference.team_master()
-    return {k: tm.get(k) for k in ("source", "acceptance", "cusdev", "center_requests",
-                                   "demand_inputs_bms", "comparator_packs", "deal_threshold")}
+    return {
+        k: tm.get(k)
+        for k in (
+            "source",
+            "acceptance",
+            "cusdev",
+            "center_requests",
+            "demand_inputs_bms",
+            "comparator_packs",
+            "deal_threshold",
+        )
+    }
 
 
 @router.get("/methodology")
@@ -196,6 +351,7 @@ def methodology():
 
 
 # ---------- Калькуляторы ----------
+
 
 class MarketRequest(BaseModel):
     params: dict
@@ -250,23 +406,26 @@ def calc_pharmacoecon(req: PharmacoRequest):
     a = req.args
     try:
         if req.kind == "funnel":
-            return pharmacoecon.funnel(float(a["base"]),
-                                       [(s["label"], s.get("share")) for s in a["steps"]])
+            return pharmacoecon.funnel(
+                float(a["base"]), [(s["label"], s.get("share")) for s in a["steps"]]
+            )
         if req.kind == "icer":
-            out = pharmacoecon.icer(a["cost_new"], a["effect_new"], a["cost_ref"],
-                                    a["effect_ref"])
+            out = pharmacoecon.icer(a["cost_new"], a["effect_new"], a["cost_ref"], a["effect_ref"])
             out["cer_new"] = pharmacoecon.cer(a["cost_new"], a["effect_new"])
             out["cer_ref"] = pharmacoecon.cer(a["cost_ref"], a["effect_ref"])
             return out
         if req.kind == "qaly":
-            return {"qaly": pharmacoecon.qaly(a["pf_years"], a["pp_years"], a["u_pf"],
-                                              a["u_pp"], a.get("ae_loss", 0.0))}
+            return {
+                "qaly": pharmacoecon.qaly(
+                    a["pf_years"], a["pp_years"], a["u_pf"], a["u_pp"], a.get("ae_loss", 0.0)
+                )
+            }
         if req.kind == "cycles":
-            return {"patient_cycles": pharmacoecon.patient_cycles(a["starts"],
-                                                                  a["continuation"])}
+            return {"patient_cycles": pharmacoecon.patient_cycles(a["starts"], a["continuation"])}
         if req.kind == "budget":
-            return pharmacoecon.budget_impact(a["eligible"], a["switch_share"],
-                                              a["extra_cost_per_patient"])
+            return pharmacoecon.budget_impact(
+                a["eligible"], a["switch_share"], a["extra_cost_per_patient"]
+            )
         if req.kind == "cagr":
             return {"cagr": pharmacoecon.cagr(a["n_start"], a["n_end"], a["years"])}
     except (KeyError, ValueError, TypeError) as exc:
@@ -274,37 +433,79 @@ def calc_pharmacoecon(req: PharmacoRequest):
     raise HTTPException(404, f"Неизвестный расчёт: {req.kind}")
 
 
+class DealOverrides(BaseModel):
+    """Допущения сделки. Неизвестное поле или значение вне диапазона → 422 с именем поля."""
+
+    model_config = {"extra": "forbid"}
+    annual_new_entries: float | None = Field(None, ge=0, le=1_000_000)
+    access_share: float | None = Field(None, ge=0, le=1)
+    uptake_share: float | None = Field(None, ge=0, le=1)
+    months_on_therapy: int | None = Field(None, ge=1, le=120)
+    launch_year: int | None = Field(None, ge=2020, le=2060)
+    net_price_rub: float | None = Field(None, ge=0, le=100_000_000)
+    variable_cost_rub: float | None = Field(None, ge=0, le=100_000_000)
+    royalty_share: float | None = Field(None, ge=0, le=1)
+    fixed_cost_mrub_per_year: float | None = Field(None, ge=0, le=100_000)
+    preparation_mrub: float | None = Field(None, ge=0, le=100_000)
+    upfront_mrub: float | None = Field(None, ge=0, le=100_000)
+    discount_rate: float | None = Field(None, gt=-1, le=1)
+
+
 class DealRequest(BaseModel):
-    scenario: str = "base"
-    overrides: dict = Field(default_factory=dict)
+    scenario: str = Field("base", pattern="^(low|base|high)$")
+    overrides: DealOverrides = Field(default_factory=DealOverrides)
 
 
 @router.post("/deal")
 def calc_deal(req: DealRequest):
+    """Общий метод сделки — только учебный сценарий BMS-986365, ответ подписан."""
     try:
-        return pharmacoecon.license_deal(pharmacoecon.license_params(req.scenario,
-                                                                     **req.overrides))
+        res = pharmacoecon.license_deal(
+            pharmacoecon.license_params(req.scenario, **req.overrides.model_dump(exclude_none=True))
+        )
     except (ValueError, TypeError) as exc:
         raise HTTPException(422, str(exc)) from exc
+    if not res.get("ok"):
+        raise HTTPException(422, "; ".join(res.get("errors", [])))
+    return {**res, "label": recalc.TRAINING_LABEL, "profile": recalc.TRAINING_PROFILE}
 
 
 class RecalcRequest(BaseModel):
-    scenario: str = "base"
-    overrides: dict = Field(default_factory=dict)
+    scenario: str = Field("base", pattern="^(low|base|high)$")
+    overrides: DealOverrides = Field(default_factory=DealOverrides)
+    mode: str = Field("own", pattern="^(own|training)$")
 
 
 @router.post("/snapshots/{name}/candidates/{candidate_id}/recalc")
 def recalc_candidate(name: str, candidate_id: str, req: RecalcRequest):
+    """Расчёт по собственному профилю кандидата. Без профиля — «недостаточно данных» и
+    список вводов; учебный пример BMS-986365 открывается только при mode=training."""
     s = _snapshot(name)
     if candidate_id not in s["candidates"]:
         raise HTTPException(404, "Кандидат не найден в срезе")
-    ctx = case_reference.resolve_context(s["candidates"], snapshot.load_rf_context())
-    base = (ctx.get(candidate_id) or {}).get("license") or {}
+    pinned = s.get("rf_context")
+    if pinned is not None:
+        ctx = pinned.get(candidate_id) or {}
+    else:
+        ctx = (
+            case_reference.resolve_context(s["candidates"], snapshot.load_rf_context()).get(
+                candidate_id
+            )
+            or {}
+        )
     try:
-        return recalc.compare(s["candidates"][candidate_id], req.scenario, req.overrides,
-                              {k: v for k, v in base.items() if k != "sources"})
+        res = recalc.for_candidate(
+            s["candidates"][candidate_id],
+            ctx,
+            req.scenario,
+            req.overrides.model_dump(exclude_none=True),
+            req.mode,
+        )
     except (ValueError, TypeError) as exc:
         raise HTTPException(422, str(exc)) from exc
+    if res["status"] == "ready" and not res["after"]["deal"].get("ok"):
+        raise HTTPException(422, "; ".join(res["after"]["deal"].get("errors", [])))
+    return {**res, "snapshot": name}
 
 
 # ---------- Запуск нового среза (период выбирает эксперт) ----------
@@ -329,9 +530,16 @@ def _run_job(job_id: str, req: RunRequest):
 
     try:
         prev = snap_dir() / req.previous if req.previous else None
-        path = snapshot.run(req.date_from, req.date_to, out_dir=snap_dir(),
-                            cache=snapshot.DEFAULT_CACHE, max_pages=req.max_pages,
-                            label=req.label, previous=prev, log=log)
+        path = snapshot.run(
+            req.date_from,
+            req.date_to,
+            out_dir=snap_dir(),
+            cache=snapshot.DEFAULT_CACHE,
+            max_pages=req.max_pages,
+            label=req.label,
+            previous=prev,
+            log=log,
+        )
         job.update(status="done", snapshot=path.name)
     except Exception as exc:  # видно в интерфейсе, сервер не падает
         job.update(status="error", error=f"{type(exc).__name__}: {exc}")
@@ -342,8 +550,8 @@ def _run_job(job_id: str, req: RunRequest):
 def start_run(req: RunRequest):
     if req.date_to < req.date_from:
         raise HTTPException(422, "Конец периода раньше начала")
-    if (req.date_to - req.date_from).days > 400:
-        raise HTTPException(422, "Период не длиннее 400 дней")
+    if (req.date_to - req.date_from).days + 1 > 400:
+        raise HTTPException(422, "Период не длиннее 400 календарных дней (обе даты включаются)")
     if req.date_to > date.today():
         raise HTTPException(422, "Конец периода в будущем")
     if req.previous:
@@ -352,9 +560,13 @@ def start_run(req: RunRequest):
         if any(j["status"] == "running" for j in JOBS.values()):
             raise HTTPException(409, "Уже идёт построение среза — дождитесь окончания")
         job_id = uuid.uuid4().hex[:12]
-        JOBS[job_id] = {"id": job_id, "status": "running", "log": [],
-                        "request": json.loads(req.model_dump_json()),
-                        "started_at": datetime.now().isoformat(timespec="seconds")}
+        JOBS[job_id] = {
+            "id": job_id,
+            "status": "running",
+            "log": [],
+            "request": json.loads(req.model_dump_json()),
+            "started_at": datetime.now().isoformat(timespec="seconds"),
+        }
     threading.Thread(target=_run_job, args=(job_id, req), daemon=True).start()
     return JOBS[job_id]
 

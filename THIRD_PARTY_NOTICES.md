@@ -27,6 +27,7 @@
 | Ruff | 0.17.1 | MIT | dev | Проверка и форматирование |
 | NumPy | 2.4.6 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | dev | Тесты ML-контрактов (в ML-образе NumPy входит в `requirements-ml.txt`) |
 | jsonschema | 4.26.0 | MIT | dev | Проверка JSON-схем контрактов в тестах |
+| openpyxl | 3.1.5 | MIT | dev | Импорт рабочей книги команды (scripts/import_team_master.py) |
 
 `psycopg` распространяется по LGPL-3.0: библиотека используется как зависимость без изменений.
 
@@ -59,6 +60,7 @@
 | attrs | 26.1.0 | MIT | dev (зависимость jsonschema) |
 | jsonschema-specifications | 2025.9.1 | MIT | dev (зависимость jsonschema) |
 | referencing | 0.37.0 | MIT | dev (зависимость jsonschema) |
+| et-xmlfile | 2.0.0 | MIT | dev (зависимость openpyxl) |
 | rpds-py | 2026.9.1 | MIT | dev (зависимость referencing) |
 | certifi | 2026.10.19 | MPL-2.0 | dev (зависимость HTTPX) |
 | colorama | 0.4.6 | BSD | dev (только Windows) |

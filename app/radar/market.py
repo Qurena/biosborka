@@ -67,7 +67,7 @@ def forecast(params: MarketParams, years: int = 5, scenario: str = "base") -> di
         new = [treated_patients(p, ramps[m // 12]) / 12 for m in range(12 * years)]
         for i, ramp in enumerate(ramps):
             months = range(12 * i, 12 * i + 12)
-            active = [sum(new[max(0, t - dur + 1): t + 1]) for t in months]
+            active = [sum(new[max(0, t - dur + 1) : t + 1]) for t in months]
             started = sum(new[t] for t in months)
             continuing = sum(active) / 12 - started / 12
             packs = sum(active) * p.packs_per_month

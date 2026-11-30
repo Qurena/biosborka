@@ -4,15 +4,20 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
-rows = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((HERE / "results").glob("*.json"))]
+rows = [
+    json.loads(p.read_text(encoding="utf-8")) for p in sorted((HERE / "results").glob("*.json"))
+]
 
 
 def composite(r):
     # Weights reflect the radar: dedup/merge across languages (T1) and lens retrieval with a
     # Russian query (T2 ru) matter most; parity across doc languages; aliases are a minor signal.
-    return (0.35 * r["t1"]["acc1"] + 0.35 * r["t2"]["ru"]["map"]
-            + 0.15 * (1 - r["t2"]["ru"]["lang_gap"])
-            + 0.15 * (r["t3"]["zh"] + r["t3"]["ja"] + r["t3"]["ru"]) / 3)
+    return (
+        0.35 * r["t1"]["acc1"]
+        + 0.35 * r["t2"]["ru"]["map"]
+        + 0.15 * (1 - r["t2"]["ru"]["lang_gap"])
+        + 0.15 * (r["t3"]["zh"] + r["t3"]["ja"] + r["t3"]["ru"]) / 3
+    )
 
 
 rows.sort(key=composite, reverse=True)

@@ -8,17 +8,34 @@ from app.radar.sources import rospatent
 from tests.radar.test_enrich import cand
 
 KEY = "test-jwt-not-real"
-BODY = {"total": 3, "available": 3, "hits": [
-    {"id": "RU2800000C2_20240101", "common": {"publishing_office": "RU", "kind": "C2",
-                                              "publication_date": "2024.01.01",
-                                              "application": {"filing_date": "2021.05.05"}},
-     "biblio": {"ru": {"title": "ПРОИЗВОДНЫЕ ТЕСТИНИБА", "patentee": [{"name": "Акме (US)"}]}}},
-    {"id": "EA0000040000B1_20230301", "common": {"publishing_office": "EA", "kind": "A1",
-                                                 "publication_date": "2023.03.01"},
-     "biblio": {"en": {"title": "TESTINIB SALTS"}}},
-    {"id": "UA0000000001C2_20200101", "common": {"publishing_office": "UA", "kind": "C2",
-                                                 "publication_date": "2020.01.01"},
-     "biblio": {"ru": {"title": "ДРУГОЕ"}}}]}
+BODY = {
+    "total": 3,
+    "available": 3,
+    "hits": [
+        {
+            "id": "RU2800000C2_20240101",
+            "common": {
+                "publishing_office": "RU",
+                "kind": "C2",
+                "publication_date": "2024.01.01",
+                "application": {"filing_date": "2021.05.05"},
+            },
+            "biblio": {
+                "ru": {"title": "ПРОИЗВОДНЫЕ ТЕСТИНИБА", "patentee": [{"name": "Акме (US)"}]}
+            },
+        },
+        {
+            "id": "EA0000040000B1_20230301",
+            "common": {"publishing_office": "EA", "kind": "A1", "publication_date": "2023.03.01"},
+            "biblio": {"en": {"title": "TESTINIB SALTS"}},
+        },
+        {
+            "id": "UA0000000001C2_20200101",
+            "common": {"publishing_office": "UA", "kind": "C2", "publication_date": "2020.01.01"},
+            "biblio": {"ru": {"title": "ДРУГОЕ"}},
+        },
+    ],
+}
 
 
 def test_translit_inn():
@@ -59,8 +76,9 @@ def test_search_summary_and_cache_without_key(tmp_path):
 
 def _rights(rp):
     c = cand(modality="small_molecule")
-    sc = scoring.score_candidate(c, [], scoring.load_profile(), Counter(),
-                                 {"enrichment": {"rospatent": rp}})
+    sc = scoring.score_candidate(
+        c, [], scoring.load_profile(), Counter(), {"enrichment": {"rospatent": rp}}
+    )
     return sc["axes"]["rights"]
 
 
@@ -86,6 +104,7 @@ def test_enrich_records_rospatent_error(monkeypatch):
 
     def boom(url, payload, key):
         raise PermissionError("401")
+
     monkeypatch.setattr(rospatent, "_post", boom)
     r = enrich.enrich_candidate(cand(), None, lambda url, cache=None: ({}, "t"))
     assert r["rospatent"] is None and any("Роспатент" in e for e in r["errors"])
@@ -93,9 +112,11 @@ def test_enrich_records_rospatent_error(monkeypatch):
 
 def test_service_reads_key_from_untracked_file():
     from pathlib import Path
+
     root = Path(__file__).resolve().parents[2]
     unit = (root / "deploy/radar/biosborka-radar.service").read_text(encoding="utf-8")
     assert "EnvironmentFile=-/opt/biosborka/shared/secrets.env" in unit
     assert ".env" in (root / ".gitignore").read_text(encoding="utf-8")
-    assert "ROSPATENT_API_KEY=" not in json.dumps([p.read_text(encoding="utf-8", errors="ignore")
-                                                   for p in (root / "deploy/radar").iterdir()])
+    assert "ROSPATENT_API_KEY=" not in json.dumps(
+        [p.read_text(encoding="utf-8", errors="ignore") for p in (root / "deploy/radar").iterdir()]
+    )

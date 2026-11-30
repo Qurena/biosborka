@@ -2,11 +2,14 @@
 
 Срез = (период, дата запуска, параметры) → события, кандидаты, баллы, выпуск, журнал источников.
 Сырые ответы API кэшируются, поэтому повторный запуск с теми же входами даёт тот же результат.
+Новая сборка того же периода получает суффикс версии (`_r2`) и не перезаписывает прежнюю.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import time
 from dataclasses import asdict
 from datetime import date
@@ -16,7 +19,8 @@ from app.radar import case_reference, entities, scoring
 from app.radar import enrich as enrich_mod
 from app.radar import events as ev_mod
 from app.radar.models import Event, Source
-from app.radar.sources import ctgov, manual, openfda
+from app.radar.scale import WEIGHTS_VERSION
+from app.radar.sources import ctgov, http, manual, openfda
 from app.radar.sources.http import utc_now_iso
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,31 +31,46 @@ RF_CONTEXT = ROOT / "radar_inputs" / "rf_context.json"
 WATCH_FROM = date(1990, 1, 1)
 ENRICH_CACHE = ROOT / "data" / "enrich_cache"
 ENRICH_TOP = 80  # сколько кандидатов из верха рейтинга обогащать открытыми данными
+RESULTS_TOP = 30  # для скольких верхних кандидатов читать первичную точку из CT.gov
 
 
 def collect_events(start: date, end: date, cache: Path | None, max_pages=None, log=print):
     stats, events, seen_hashes = {}, [], set()
     t0 = time.perf_counter()
     raw_count = dup = 0
+    total = None
     for raw in ctgov.fetch_studies(start, end, cache_dir=cache, max_pages=max_pages):
         raw_count += 1
+        total = raw.get("total", total)
         if raw["content_hash"] in seen_hashes:
             dup += 1
             continue
         seen_hashes.add(raw["content_hash"])
         events.extend(ev_mod.ctgov_events(raw, start, end))
-    stats["ctgov"] = {"records": raw_count, "duplicate_records": dup,
-                      "seconds": round(time.perf_counter() - t0, 1),
-                      "query": ctgov.build_query(start, end)}
+    stats["ctgov"] = {
+        "records": raw_count,
+        "duplicate_records": dup,
+        "total_reported": total,
+        "partial": bool(total and raw_count < total),
+        "seconds": round(time.perf_counter() - t0, 1),
+        "query": ctgov.build_query(start, end),
+        "status": "checked",
+        "coverage": "центры исследований в США, Японии и Китае (CT.gov)",
+    }
     log(f"ctgov: {raw_count} записей → {len(events)} событий")
     t0 = time.perf_counter()
     fda = []
     try:
         for raw in openfda.fetch_approvals(start, end, cache_dir=cache):
             fda.extend(ev_mod.openfda_events(raw))
-        stats["openfda"] = {"events": len(fda), "seconds": round(time.perf_counter() - t0, 1)}
+        stats["openfda"] = {
+            "events": len(fda),
+            "seconds": round(time.perf_counter() - t0, 1),
+            "status": "checked",
+            "coverage": "решения FDA (США)",
+        }
     except Exception as exc:  # источник недоступен — видно в отчёте, срез не падает
-        stats["openfda"] = {"error": f"{type(exc).__name__}: {exc}"}
+        stats["openfda"] = {"error": f"{type(exc).__name__}: {exc}", "status": "error"}
     events.extend(fda)
     log(f"openfda: {len(fda)} событий")
     # Список отслеживания команды: история исследований до конца периода (as-of), без фильтра
@@ -66,15 +85,29 @@ def collect_events(start: date, end: date, cache: Path | None, max_pages=None, l
             for e in ev_mod.ctgov_events(raw, WATCH_FROM, end):
                 e.details["watchlist"] = by_nct.get(e.details.get("nct_id"))
                 wl_events.append(e)
-        stats["watchlist"] = {"nct_ids": wl_ids, "events": len(wl_events),
-                              "seconds": round(time.perf_counter() - t0, 1)}
+        stats["watchlist"] = {
+            "nct_ids": wl_ids,
+            "events": len(wl_events),
+            "seconds": round(time.perf_counter() - t0, 1),
+            "status": "checked",
+        }
     except Exception as exc:  # источник недоступен — видно в отчёте
-        stats["watchlist"] = {"nct_ids": wl_ids, "error": f"{type(exc).__name__}: {exc}"}
+        stats["watchlist"] = {
+            "nct_ids": wl_ids,
+            "error": f"{type(exc).__name__}: {exc}",
+            "status": "error",
+        }
     events.extend(wl_events)
     log(f"watchlist: {len(wl_events)} событий")
     rows = manual.load_manual_events(MANUAL_EVENTS)
     man = ev_mod.manual_events(rows, start, end, utc_now_iso())
-    stats["manual"] = {"events": len(man), "file": str(MANUAL_EVENTS.relative_to(ROOT))}
+    # Пустой файл ручного ввода не означает «проверили, событий нет» (R08, W06).
+    stats["manual"] = {
+        "events": len(man),
+        "file": str(MANUAL_EVENTS.relative_to(ROOT)),
+        "status": "has_events" if man else "not_checked",
+        "coverage": "национальные регуляторы Японии и Китая вносятся вручную",
+    }
     events.extend(man)
     # Повторы одного события (одна запись пришла дважды) не увеличивают результат.
     unique = {}
@@ -94,6 +127,11 @@ def load_rf_context() -> dict:
     return json.loads(RF_CONTEXT.read_text(encoding="utf-8"))
 
 
+def _sha(obj) -> str:
+    raw = json.dumps(obj, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:12]
+
+
 def _in_period(e: Event, start: date | None, end: date | None) -> bool:
     if start is None or end is None:
         return True
@@ -101,48 +139,158 @@ def _in_period(e: Event, start: date | None, end: date | None) -> bool:
     return bool(d) and start.isoformat() <= d <= end.isoformat()
 
 
-def build_release(candidates, scores, events_by_id, top_n=5, novel_only=True,
-                  start: date | None = None, end: date | None = None):
+def eligibility(c, evs: list[Event]) -> tuple[bool, str]:
+    """Одно правило для выпуска, каталога и сравнения (W01): новая молекула или вещество,
+    впервые одобренное FDA в этом окне. Возвращает (проходит, причина исключения)."""
+    has_approval = any(e.type == "approval" for e in evs)
+    if not c.novel:
+        return False, "нет кода разработки или основы МНН: вероятно, старый препарат"
+    if c.known_approved_us and not has_approval:
+        return False, "уже одобрен в США до окна"
+    return True, ""
+
+
+def build_release(
+    candidates,
+    scores,
+    events_by_id,
+    top_n=5,
+    novel_only=True,
+    start: date | None = None,
+    end: date | None = None,
+):
     """Топ кандидатов периода. Нужен хотя бы один факт с датой внутри периода: история
     отслеживаемых исследований (watchlist) сама по себе в выпуск не попадает."""
     pool = []
     for c in candidates:
         s = scores[c.id]
-        if not any(_in_period(events_by_id[i], start, end) for i in c.event_ids):
+        evs = [events_by_id[i] for i in c.event_ids]
+        if not any(_in_period(e, start, end) for e in evs):
             continue
-        if novel_only and (not c.novel or (c.known_approved_us and "approval" not in
-                                           {events_by_id[i].type for i in c.event_ids})):
+        if novel_only and not eligibility(c, evs)[0]:
             continue
         pool.append((s["priority"], c.id))
     pool.sort(key=lambda x: (-x[0], x[1]))
     return [cid for _, cid in pool[:top_n]]
 
 
-def run(start: date, end: date, out_dir: Path = DEFAULT_OUT, cache: Path | None = DEFAULT_CACHE,
-        max_pages=None, label: str | None = None, previous: Path | None = None, log=print,
-        enrich_top: int = ENRICH_TOP) -> Path:
+def snapshot_path(out_dir: Path, start: date, end: date, version: str | None = None) -> Path:
+    suffix = f"_{version}" if version else ""
+    return out_dir / f"radar_{start.isoformat()}_{end.isoformat()}{suffix}.json"
+
+
+def write_atomic(path: Path, data: dict) -> None:
+    """Атомарная запись: читатель видит либо прежний файл, либо новый целиком (R11)."""
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def run(
+    start: date,
+    end: date,
+    out_dir: Path = DEFAULT_OUT,
+    cache: Path | None = DEFAULT_CACHE,
+    max_pages=None,
+    label: str | None = None,
+    previous: Path | None = None,
+    log=print,
+    enrich_top: int = ENRICH_TOP,
+    version: str | None = None,
+    offline: bool = False,
+    results_top: int = RESULTS_TOP,
+) -> Path:
+    """Сборка среза. offline=True — повтор по сохранённым ответам реестров (без сети)."""
     started = utc_now_iso()
-    events, stats = collect_events(start, end, cache, max_pages, log)
+    prev_offline = http.OFFLINE
+    http.OFFLINE = offline
+    try:
+        events, stats = collect_events(start, end, cache, max_pages, log)
+    finally:
+        http.OFFLINE = prev_offline
+    stats["mode"] = "replay" if offline else "fetch"
     enricher = None
     if enrich_top:
+
         def enricher(cands, scores, always, events_by_id):
-            return enrich_mod.enrich(cands, scores, ENRICH_CACHE, top_n=enrich_top,
-                                     always=always, log=log, events_by_id=events_by_id)
-    snap = build_snapshot(events, stats, start, end, label, started,
-                          rf_context=load_rf_context(), enricher=enricher)
+            return enrich_mod.enrich(
+                cands,
+                scores,
+                ENRICH_CACHE,
+                top_n=enrich_top,
+                always=always,
+                log=log,
+                events_by_id=events_by_id,
+            )
+
+    snap = build_snapshot(
+        events,
+        stats,
+        start,
+        end,
+        label,
+        started,
+        rf_context=load_rf_context(),
+        enricher=enricher,
+        results=(lambda nct: ctgov.fetch_results(nct, cache)) if results_top else None,
+        results_top=results_top,
+        log=log,
+    )
+    path = snapshot_path(out_dir, start, end, version)
+    snap["id"] = path.name
+    snap["version"] = version or "r1"
     if previous:
-        snap["changes"] = diff(json.loads(previous.read_text(encoding="utf-8")), snap)
+        prev = json.loads(previous.read_text(encoding="utf-8"))
+        snap["previous"] = previous.name
+        snap["changes"] = diff(prev, snap)
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"radar_{start.isoformat()}_{end.isoformat()}.json"
-    path.write_text(json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
-    log(f"срез: {path} — {snap['counts']['events']} событий, "
-        f"{snap['counts']['candidates']} кандидатов, выпуск {snap['release']}")
+    write_atomic(path, snap)
+    log(
+        f"срез: {path} — {snap['counts']['events']} событий, "
+        f"{snap['counts']['candidates']} кандидатов, выпуск {snap['release']}"
+    )
     return path
 
 
-def build_snapshot(events, stats, start: date, end: date, label=None, started=None,
-                   rf_context: dict | None = None, watchlist: list[dict] | None = None,
-                   enricher=None) -> dict:
+def _attach_results(candidates, scores, events_by_id, fetch, top: int, always: set, log=print):
+    """Для верха рейтинга с размещёнными результатами читаем первичную точку CT.gov."""
+    ranked = sorted(candidates, key=lambda c: -scores[c.id]["priority"])[:top]
+    picked = {c.id for c in ranked} | set(always)
+    n = 0
+    for c in candidates:
+        if c.id not in picked:
+            continue
+        for i in c.event_ids:
+            e = events_by_id[i]
+            if e.type != "results_posted" or e.details.get("primary_outcome") is not None:
+                continue
+            nct = e.details.get("nct_id")
+            try:
+                raw = fetch(nct)
+                po = ctgov.primary_outcome(raw["record"]) or {"status": "not_found"}
+                po["fetched_at"] = raw["fetched_at"]
+            except Exception as exc:  # источник недоступен — пометка в событии
+                po = {"status": "error", "error": f"{type(exc).__name__}: {exc}"}
+            e.details["primary_outcome"] = po
+            n += 1
+    log(f"первичные точки: прочитано {n}")
+    return n
+
+
+def build_snapshot(
+    events,
+    stats,
+    start: date,
+    end: date,
+    label=None,
+    started=None,
+    rf_context: dict | None = None,
+    watchlist: list[dict] | None = None,
+    enricher=None,
+    results=None,
+    results_top: int = RESULTS_TOP,
+    log=print,
+) -> dict:
     """Чистая сборка среза из событий (без сети) — используется в run() и в тестах."""
     started = started or utc_now_iso()
     candidates, review = entities.resolve(events)
@@ -156,9 +304,10 @@ def build_snapshot(events, stats, start: date, end: date, label=None, started=No
             why = rf_ctx[c.id].get("modality_source", "radar_inputs/rf_context.json")
             c.flags.append(f"модальность задана вручную: {c.modality} → {override} ({why})")
             c.modality = override
-    scores = scoring.score_all(candidates, events_by_id, profile, rf_ctx)
+    as_of = end.isoformat()
+    scores = scoring.score_all(candidates, events_by_id, profile, rf_ctx, as_of)
     watch = {}
-    for w in (watchlist if watchlist is not None else case_reference.load_watchlist()):
+    for w in watchlist if watchlist is not None else case_reference.load_watchlist():
         cid = case_reference.find_candidate(cand_dicts, w.get("aliases", []))
         if cid:
             watch[w["key"]] = cid
@@ -175,38 +324,134 @@ def build_snapshot(events, stats, start: date, end: date, label=None, started=No
                 c.modality = mod
         for cid, enr in enrichment.items():
             rf_ctx[cid] = {**rf_ctx.get(cid, {}), "enrichment": enr}
-        scores = scoring.score_all(candidates, events_by_id, profile, rf_ctx)
+        scores = scoring.score_all(candidates, events_by_id, profile, rf_ctx, as_of)
+    if results is not None:
+        n = _attach_results(
+            candidates, scores, events_by_id, results, results_top, set(watch.values()), log
+        )
+        stats = {**stats, "results": {"read": n, "status": "checked"}}
     release = build_release(candidates, scores, events_by_id, start=start, end=end)
+    elig = {}
+    for c in candidates:
+        ok, why = eligibility(c, [events_by_id[i] for i in c.event_ids])
+        elig[c.id] = (ok, why)
+    manual_ctx = {
+        cid: {k: v for k, v in ctx.items() if k != "enrichment"}
+        for cid, ctx in rf_ctx.items()
+        if set(ctx) - {"enrichment"}
+    }
     snap = {
-        "schema": "biosborka.radar.snapshot/v1",
+        "schema": "biosborka.radar.snapshot/v2",
         "label": label or f"{start.isoformat()}..{end.isoformat()}",
         "period": {"from": start.isoformat(), "to": end.isoformat()},
         "run_at": started,
+        "method": {
+            "version": scoring.METHOD_VERSION,
+            "weights": WEIGHTS_VERSION,
+            "rf_context_sha": _sha(rf_context or {}),
+            "events_sha": _sha(sorted(events_by_id)),
+        },
         "sources": stats,
         "profile_weights": profile["weights"],
         "counts": {
             "events": len(events),
             "candidates": len(candidates),
-            "novel_candidates": sum(1 for c in candidates if c.novel and not c.known_approved_us),
+            # Сигнал новизны: код разработки или основа МНН (до проверки одобрения в США).
+            "novel_signal": sum(1 for c in candidates if c.novel),
+            # Прошли правило новых кандидатов: то же правило, что у выпуска и каталога.
+            "novel_candidates": sum(1 for ok, _ in elig.values() if ok),
             "manual_review_pairs": len(review),
+            "manual_review_conflicts": sum(1 for r in review if r.get("kind") == "conflict"),
         },
         "release": release,
         "watchlist": watch,
-        "rf_context_keys": sorted(k for k, v in rf_ctx.items() if set(v) - {"enrichment"}),
+        "rf_context_keys": sorted(manual_ctx),
+        # Ручной контекст закрепляется в срезе: старое досье не меняется при правке файла.
+        "rf_context": manual_ctx,
         "enrichment": enrichment,
-        "candidates": {c.id: {**c.to_dict(), "score": scores[c.id]} for c in candidates},
+        "candidates": {
+            c.id: {
+                **c.to_dict(),
+                "eligible": elig[c.id][0],
+                "excluded_why": elig[c.id][1],
+                "score": scores[c.id],
+            }
+            for c in candidates
+        },
         "events": {e.id: e.to_dict() for e in events},
         "manual_review": review,
     }
     return snap
 
 
+AXIS_CAUSE = {
+    "competition": "группа сравнения",
+    "clinical": "событие кандидата",
+    "rights": "уточнение данных",
+    "rf_need": "уточнение данных",
+    "feasibility": "метод или словарь",
+}
+
+
+def _causes(old: dict, cur: dict, new_events: list[str], prev_method, cur_method) -> list[dict]:
+    """Разложение изменения приоритета на факторы (R06, W05). Причиной называем только то,
+    что подтверждено пересчётом: изменившуюся ось и её основание."""
+    if old is None:
+        return [
+            {
+                "kind": "new",
+                "label": "Впервые в выпуске",
+                "detail": "В предыдущем срезе записи не было.",
+            }
+        ]
+    out = []
+    ax_old, ax_new = old["score"].get("axes", {}), cur["score"].get("axes", {})
+    for k, a in ax_new.items():
+        b = ax_old.get(k) or {}
+        if a.get("value") != b.get("value"):
+            kind = AXIS_CAUSE.get(k, "уточнение данных")
+            if k == "competition" and a.get("basis") == "proxy" and not new_events:
+                kind = "состав выборки"
+            elif k == "clinical" and not new_events:
+                kind = "уточнение данных"
+            out.append(
+                {
+                    "kind": kind,
+                    "axis": k,
+                    "before": b.get("value"),
+                    "after": a.get("value"),
+                    "why_before": b.get("why"),
+                    "why_after": a.get("why"),
+                }
+            )
+    if prev_method != cur_method:
+        out.append({"kind": "метод или словарь", "detail": f"{prev_method} → {cur_method}"})
+    if old["score"].get("action_source") != cur["score"].get("action_source"):
+        out.append(
+            {
+                "kind": "ручное решение",
+                "detail": f"{old['score'].get('action_source')} → "
+                f"{cur['score'].get('action_source')}",
+            }
+        )
+    if not out:
+        out.append(
+            {
+                "kind": "причина не установлена",
+                "detail": "Оси совпадают, сдвиг даёт округление или покрытие.",
+            }
+        )
+    return out
+
+
 def diff(prev: dict, cur: dict) -> dict:
-    """Изменения между срезами: новые кандидаты, сдвиги приоритета и их причинные события."""
+    """Изменения между срезами: новые кандидаты, сдвиги приоритета и их подтверждённые
+    причины. События, совпавшие по времени, причиной не называются (W05)."""
     changes = []
+    prev_method = (prev.get("method") or {}).get("version", "до 2026-12-01")
+    cur_method = (cur.get("method") or {}).get("version")
     for cid, c in cur["candidates"].items():
-        # в отчёт об изменениях идут только новые молекулы (как в выпуске), не дженерики
-        if not c.get("novel", True) or c.get("known_approved_us"):
+        if not c.get("eligible", c.get("novel", True) and not c.get("known_approved_us")):
             continue
         old = prev["candidates"].get(cid)
         new_events = [e for e in c["event_ids"] if not old or e not in old["event_ids"]]
@@ -214,23 +459,32 @@ def diff(prev: dict, cur: dict) -> dict:
         after = c["score"]["priority"]
         action_changed = old is not None and old["score"]["action"] != c["score"]["action"]
         if old is None or abs(after - before) >= 1 or action_changed:
-            changes.append({
-                "candidate": cid,
-                "name": c["name"],
-                "priority_before": before,
-                "priority_after": after,
-                "delta": None if before is None else round(after - before, 1),
-                "action_before": old["score"]["action"] if old else None,
-                "action_after": c["score"]["action"],
-                "caused_by": [
-                    {"id": e, "type": cur["events"][e]["type"],
-                     "title": cur["events"][e]["title"],
-                     "event_date": cur["events"][e]["event_date"],
-                     "url": cur["events"][e]["source"]["url"]}
-                    for e in new_events
-                ],
-            })
-    # сначала сменившие маршрут, затем по величине сдвига; новые — по приоритету
+            kind = "new" if old is None else "action" if action_changed else "priority"
+            changes.append(
+                {
+                    "candidate": cid,
+                    "name": c["name"],
+                    "kind": kind,
+                    "priority_before": before,
+                    "priority_after": after,
+                    "delta": None if before is None else round(after - before, 1),
+                    "action_before": old["score"]["action"] if old else None,
+                    "action_after": c["score"]["action"],
+                    "causes": _causes(old, c, new_events, prev_method, cur_method),
+                    # события окна: появились в этот период, причинная связь не утверждается
+                    "caused_by": [
+                        {
+                            "id": e,
+                            "type": cur["events"][e]["type"],
+                            "title": cur["events"][e]["title"],
+                            "event_date": cur["events"][e]["event_date"],
+                            "url": cur["events"][e]["source"]["url"],
+                        }
+                        for e in new_events
+                    ],
+                }
+            )
+
     def order(x):
         route_kept = x["action_before"] is None or x["action_before"] == x["action_after"]
         size = abs(x["delta"]) if x["delta"] is not None else x["priority_after"]
@@ -239,9 +493,13 @@ def diff(prev: dict, cur: dict) -> dict:
     changes.sort(key=order)
     return {
         "previous_label": prev.get("label"),
+        "previous_id": prev.get("id"),
+        "previous_method": prev_method,
+        "method": cur_method,
         "new_in_release": [c for c in cur["release"] if c not in prev.get("release", [])],
         "dropped_from_release": [c for c in prev.get("release", []) if c not in cur["release"]],
-        "candidates": changes[:200],
+        "total": len(changes),
+        "candidates": changes,
     }
 
 

@@ -60,7 +60,8 @@ python scripts/build_known_drugs.py --cutoff 2026-10-01
 python -m app.radar run --from 2026-10-01 --to 2026-10-31 --label "Срез A"
 python -m app.radar run --from 2026-10-01 --to 2026-11-28 --label "Срез B" --previous snapshots/radar_2026-10-01_2026-10-31.json
 # 3) досье и пересчёт рынка
-python -m app.radar dossier snapshots/radar_2026-10-01_2026-11-28.json FTX6058 --md dossier.md
+python -m app.radar dossier snapshots/radar_2026-10-01_2026-11-28_r2.json pociredir --md dossier.md
+#    (алиас тоже работает: FTX-6058 → pociredir; неизвестный ID — подсказка, а не KeyError)
 python -m app.radar market radar_inputs/rf_context.example.json EXAMPLE --price 35000 --uptake 0.25 --launch 2029
 # 4) API (Swagger на /docs); радар-эндпоинты не требуют БД
 DATABASE_URL=postgresql+psycopg://x@localhost/x uvicorn app.main:app --port 8000

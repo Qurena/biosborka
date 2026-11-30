@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
@@ -22,17 +23,30 @@ WATCHLIST = ROOT / "radar_inputs" / "watchlist.json"
 
 # Состояния болезни из дерева организаторов → ключевые слова в conditions/названиях КИ
 DISEASE_STATES = {
-    "mCRPC": ("metastatic castration-resistant", "mcrpc", "metastatic castration resistant",
-              "мкррпж"),
+    "mCRPC": (
+        "metastatic castration-resistant",
+        "mcrpc",
+        "metastatic castration resistant",
+        "мкррпж",
+    ),
     "nmCRPC": ("non-metastatic castration", "nmcrpc", "нмкррпж"),
-    "mHSPC": ("hormone-sensitive", "hormone sensitive", "castration-sensitive", "mhspc",
-              "mcspc", "мгчрпж"),
+    "mHSPC": (
+        "hormone-sensitive",
+        "hormone sensitive",
+        "castration-sensitive",
+        "mhspc",
+        "mcspc",
+        "мгчрпж",
+    ),
 }
-PROSTATE = ("prostate", "предстатель", "рпж")
+PROSTATE = ("prostate", "предстатель", "рпж", "crpc", "hspc", "cspc", "кррпж")
 
 
 def _norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9а-я]+", "", (s or "").lower())
+    """Ключ поиска алиаса: Unicode сохраняется (китайские и японские названия не
+    превращаются в пустую строку), регистр и знаки препинания отбрасываются."""
+    text = unicodedata.normalize("NFKC", s or "").casefold()
+    return re.sub(r"[\W_]+", "", text)
 
 
 @lru_cache(maxsize=1)
@@ -59,8 +73,14 @@ def load_watchlist() -> list[dict]:
         items.extend(json.loads(WATCHLIST.read_text(encoding="utf-8")))
     for key, d in team_master().get("dossiers", {}).items():
         if not any(i.get("key") == key for i in items):
-            items.append({"key": key, "aliases": d["aliases"], "nct_ids": d["tracked_nct"],
-                          "why": d.get("action", "")})
+            items.append(
+                {
+                    "key": key,
+                    "aliases": d["aliases"],
+                    "nct_ids": d["tracked_nct"],
+                    "why": d.get("action", ""),
+                }
+            )
     return items
 
 
@@ -69,45 +89,220 @@ def is_prostate(texts: list[str]) -> bool:
     return any(k in t for k in PROSTATE)
 
 
+# Состояния болезни с учётом отрицаний (R04): «non-metastatic CRPC» не означает mCRPC.
+_STATE_RX = {
+    "nmCRPC": r"non[- ]?metastatic,? castrat\w*[- ]?resist|\bnm-?crpc\b|\bm0 crpc\b|"
+    r"неметастатическ\w* кастрац|нмкррпж",
+    "mCRPC": r"(?<![a-z-])metastatic,? castrat\w*[- ]?resist|\bmcrpc\b|мкррпж|"
+    r"(?<!не)метастатическ\w* кастрац\w*[- ]резист|hormone[- ]refractory",
+    "mHSPC": r"metastatic,? (hormone|castrat\w*)[- ]?(sensitive|naive)|\bmhspc\b|\bmcspc\b|"
+    r"мгчрпж|гормоночувствительн",
+    "BCR": r"biochemical\w* (recurren|relaps|failure)|rising psa|биохимическ\w* рецидив",
+    "localized": r"locali[sz]ed prostate|clinically locali[sz]ed|локализованн",
+}
+STATE_LABELS = {
+    "nmCRPC": "неметастатический кастрационно-резистентный РПЖ",
+    "mCRPC": "метастатический кастрационно-резистентный РПЖ",
+    "mHSPC": "метастатический гормоночувствительный РПЖ",
+    "BCR": "биохимический рецидив",
+    "localized": "локализованный РПЖ",
+}
+_ARPI = (
+    r"(abirateron|enzalutamid|apalutamid|darolutamid|arpi|\bnha\b|androgen receptor "
+    r"pathway inhibitor|novel hormonal|ar[- ]targeted|second[- ]generation (anti)?androgen|"
+    r"абиратерон|энзалутамид|апалутамид|даролутамид)"
+)
+_TAXANE = r"(docetaxel|cabazitaxel|taxane|доцетаксел|кабазитаксел|таксан|химиотерап)"
+
+
 def disease_states(texts: list[str]) -> list[str]:
     t = " ".join(texts).lower()
-    return [s for s, keys in DISEASE_STATES.items() if any(k in t for k in keys)]
+    found = [s for s, rx in _STATE_RX.items() if re.search(rx, t)]
+    # «non-metastatic CRPC» внутри строки не даёт mCRPC
+    if "nmCRPC" in found and "mCRPC" in found:
+        rest = re.sub(_STATE_RX["nmCRPC"], " ", t)
+        if not re.search(_STATE_RX["mCRPC"], rest):
+            found.remove("mCRPC")
+    return found
 
 
-def comparators_for(conditions: list[str], titles: list[str] | None = None) -> dict | None:
-    """Опорные КИ организаторов для той же болезни и состояния (кейс 3: конкуренты)."""
-    texts = list(conditions) + list(titles or [])
+def therapy_line(texts: list[str]) -> dict:
+    """Предшествующее лечение и биомаркеры по тексту когорты. Неизвестное — None."""
+    t = " ".join(texts).lower()
+    after = (
+        r"(after|following|progress\w* (on|after|following)|prior|previously treated|"
+        r"refractory to|resistant to|после|на фоне|предшествующ\w*)"
+    )
+    prior_arpi = bool(re.search(after + r".{0,60}" + _ARPI, t))
+    prior_taxane = bool(re.search(after + r".{0,60}" + _TAXANE, t))
+    naive_taxane = bool(
+        re.search(
+            r"(taxane|chemotherapy|chemo)[- ]na[iï]ve|без (предшествующ\w* )?"
+            r"(химиотерап|таксан)|до химиотерап|без таксан",
+            t,
+        )
+    )
+    first = bool(re.search(r"first[- ]line|1st[- ]line|treatment[- ]na[iï]ve|первая линия", t))
+    if prior_taxane and not naive_taxane:
+        line = "post_taxane"
+    elif prior_arpi:
+        line = "post_arpi"
+    elif first or naive_taxane:
+        line = "first_line"
+    else:
+        line = None
+    bio = sorted(
+        {
+            b
+            for b, rx in (
+                ("PSMA", r"psma"),
+                ("HRR", r"\bhrr\b|brca|\batm\b"),
+                ("PD-L1", r"pd-?l1"),
+                ("AR-V7", r"ar-?v7"),
+            )
+            if re.search(rx, t)
+        }
+    )
+    return {
+        "line": line,
+        "prior_arpi": prior_arpi,
+        "prior_taxane": prior_taxane and not naive_taxane,
+        "biomarkers": bio,
+    }
+
+
+LINE_LABELS = {
+    "post_taxane": "после таксанов",
+    "post_arpi": "после ARPI без таксанов",
+    "first_line": "первая линия или до химиотерапии",
+}
+
+
+def reference_profile(trial: dict) -> dict:
+    """Состояние, линия и биомаркер опорного КИ организаторов."""
+    ds = trial["disease_state"]
+    pop = trial.get("population", "")
+    if ds.startswith("нмКРРПЖ"):
+        state = "nmCRPC"
+    elif ds.startswith("mCRPC") or "гормонорефрактерный" in pop:
+        state = "mCRPC"
+    elif ds.startswith("mHSPC"):
+        state = "mHSPC"
+    elif "биохимический рецидив" in ds.lower():
+        state = "BCR"
+    else:
+        state = "ADT"
+    return {"state": state, **therapy_line([pop])}
+
+
+def comparators_for(
+    conditions: list[str], titles: list[str] | None = None, cohort: str | None = None
+) -> dict | None:
+    """С кем сравнивать (кейс 3, R04). Опорные КИ организаторов делятся на «клинически
+    сопоставимые» (то же состояние, та же линия, тот же отбор по биомаркеру), «косвенные»
+    (то же состояние, другая или неизвестная линия) и «для ручного поиска» (состояние не
+    определено). Исследования другого состояния не показываются вовсе."""
+    texts = list(conditions) + list(titles or []) + ([cohort] if cohort else [])
     if not is_prostate(texts):
         return None
     states = disease_states(texts)
+    me = therapy_line(texts)
     trials = case_data()["trials"]
-    picked = [t for t in trials if not states or any(s.lower() in t["disease_state"].lower()
-                                                     for s in states)]
-    return {
+    base = {
         "disease": "Рак предстательной железы",
-        "states": states or ["состояние не определено по названию — показаны все КИ"],
-        "trials": picked,
+        "states": states,
+        "state_labels": [STATE_LABELS[s] for s in states],
+        "line": me["line"],
+        "line_label": LINE_LABELS.get(me["line"]),
+        "biomarkers": me["biomarkers"],
         "registration_rf": case_data()["rf_registration"],
         "rf_2024": case_data()["rf_2024"],
-        "note": case_data()["meta"].get("note") if isinstance(case_data()["meta"], dict)
-        else "",
+        "rf_standard": "Не сверено: стандарт лечения в России требует собственного "
+        "российского основания (клинические рекомендации Минздрава).",
+        "note": case_data()["meta"].get("note") if isinstance(case_data()["meta"], dict) else "",
+    }
+    if not states:
+        return {
+            **base,
+            "status": "state_unknown",
+            "comparable": [],
+            "indirect": [],
+            "trials": [],
+            "ask": "Уточните состояние болезни и линию терапии. Сравнение подберём "
+            "после ответа клинициста, весь справочник открыт для ручного поиска.",
+        }
+    comparable, indirect = [], []
+    for t in trials:
+        ref = reference_profile(t)
+        if ref["state"] not in states:
+            continue
+        reasons, limits = [f"то же состояние: {STATE_LABELS.get(ref['state'], ref['state'])}"], []
+        same_line = True
+        if ref["state"] in ("mCRPC", "mHSPC") or me["line"]:
+            if me["line"] is None:
+                same_line = False
+                limits.append("линия терапии кандидата не определена")
+            elif ref["line"] is None:
+                same_line = False
+                limits.append("линия терапии в опорном КИ не указана")
+            elif ref["line"] != me["line"]:
+                same_line = False
+                limits.append(f"другая линия: {LINE_LABELS.get(ref['line'], ref['line'])}")
+            else:
+                reasons.append(f"та же линия: {LINE_LABELS[me['line']]}")
+        sel = set(ref["biomarkers"]) - set(me["biomarkers"])
+        if sel:
+            same_line = False
+            limits.append("отбор по биомаркеру " + ", ".join(sorted(sel)))
+        if len(states) > 1:
+            same_line = False
+            limits.append("когорта кандидата смешанная")
+        row = {
+            **t,
+            "match": "comparable" if same_line else "indirect",
+            "why": "; ".join(reasons),
+            "limits": "; ".join(limits),
+            "design": "контрольная группа: " + t["control"]
+            if "нет" not in t["control"].lower()
+            else "без контрольной группы",
+        }
+        (comparable if same_line else indirect).append(row)
+    if not comparable and not indirect:
+        return {
+            **base,
+            "status": "no_match",
+            "comparable": [],
+            "indirect": [],
+            "trials": [],
+            "ask": "В справочнике организаторов нет исследований для этого состояния. "
+            "Сравнение нужно искать вручную.",
+        }
+    return {
+        **base,
+        "status": "mixed" if len(states) > 1 else "ok",
+        "comparable": comparable,
+        "indirect": indirect,
+        "trials": comparable + indirect,
     }
 
 
 def alias_index(candidates: dict) -> dict[str, str]:
-    """{нормализованный алиас: id кандидата} для поиска контекста по коду/МНН."""
+    """{нормализованный алиас: id кандидата} для поиска контекста по коду/МНН.
+    Пустой ключ не создаётся: строка без букв и цифр ни с чем не совпадает."""
     idx = {}
-    for cid, c in candidates.items():
+    for cid, c in sorted(candidates.items()):
         for a in [cid, c.get("name", ""), *c.get("aliases", [])]:
-            if a:
-                idx.setdefault(_norm(a), cid)
+            k = _norm(a)
+            if k:
+                idx.setdefault(k, cid)
     return idx
 
 
 def find_candidate(candidates: dict, names: list[str]) -> str | None:
     idx = alias_index(candidates)
     for n in names:
-        cid = idx.get(_norm(n))
+        k = _norm(n)
+        cid = idx.get(k) if k else None
         if cid:
             return cid
     return None
@@ -130,7 +325,8 @@ def resolve_context(candidates: dict, rf_context: dict) -> dict:
             ctx.setdefault("team_dossier", key)
             if d.get("scale"):
                 ctx.setdefault("scale", {}).update(
-                    {k: v for k, v in d["scale"].items() if k not in ctx.get("scale", {})})
+                    {k: v for k, v in d["scale"].items() if k not in ctx.get("scale", {})}
+                )
     return out
 
 

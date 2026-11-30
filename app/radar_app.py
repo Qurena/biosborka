@@ -24,6 +24,32 @@ WEB = Path(__file__).parent / "web"
 VERSION = "1.1.0"
 
 
+def revision() -> str:
+    """Коммит сборки: файл REVISION (пишет deploy.sh) или git в рабочей копии."""
+    import os
+    import subprocess
+
+    env = os.environ.get("RADAR_REVISION")
+    if env:
+        return env
+    rev_file = Path(__file__).resolve().parents[1] / "REVISION"
+    if rev_file.exists():
+        return rev_file.read_text(encoding="utf-8").strip()
+    try:
+        return (
+            subprocess.run(
+                ["git", "rev-parse", "HEAD"],
+                capture_output=True,
+                text=True,
+                timeout=3,
+                cwd=Path(__file__).resolve().parents[1],
+            ).stdout.strip()
+            or "unknown"
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
 def asset_version() -> str:
     h = hashlib.sha256()
     for name in ("app.js", "app.css"):
@@ -34,12 +60,17 @@ def asset_version() -> str:
 def render_index() -> str:
     v = asset_version()
     html = (WEB / "index.html").read_text(encoding="utf-8")
-    return (html.replace('href="/static/app.css"', f'href="/static/app.css?v={v}"')
-                .replace('src="/static/app.js"', f'src="/static/app.js?v={v}"'))
+    return html.replace('href="/static/app.css"', f'href="/static/app.css?v={v}"').replace(
+        'src="/static/app.js"', f'src="/static/app.js?v={v}"'
+    )
 
 
-app = FastAPI(title="БИОСБОРКА · Радар перспективных молекул", version=VERSION,
-              docs_url="/api/docs", openapi_url="/api/openapi.json")
+app = FastAPI(
+    title="БИОСБОРКА · Радар перспективных молекул",
+    version=VERSION,
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+)
 app.include_router(radar_router)
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 
@@ -50,8 +81,9 @@ async def cache_headers(request: Request, call_next):
     path = request.url.path
     if path.startswith("/static/"):
         versioned = "v=" in request.url.query
-        response.headers["Cache-Control"] = ("public, max-age=31536000, immutable" if versioned
-                                             else "no-cache")
+        response.headers["Cache-Control"] = (
+            "public, max-age=31536000, immutable" if versioned else "no-cache"
+        )
     elif path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
@@ -60,9 +92,20 @@ async def cache_headers(request: Request, call_next):
 @app.get("/health", tags=["health"])
 def health():
     from app.radar import snapshot
+    from app.radar.scale import WEIGHTS_VERSION
+    from app.radar.scoring import METHOD_VERSION
 
     snaps = sorted(p.name for p in snapshot.DEFAULT_OUT.glob("radar_*.json"))
-    return {"status": "ok", "version": VERSION, "assets": asset_version(), "snapshots": len(snaps)}
+    return {
+        "status": "ok",
+        "version": VERSION,
+        "assets": asset_version(),
+        "commit": revision(),
+        "method": METHOD_VERSION,
+        "weights": WEIGHTS_VERSION,
+        "snapshots": len(snaps),
+        "snapshot_ids": snaps,
+    }
 
 
 @app.get("/", include_in_schema=False)

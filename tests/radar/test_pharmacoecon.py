@@ -22,8 +22,15 @@ def test_cagr_not_computed(a, b, t):
 
 # --- кейс 2: воронка 10 000 → 840 → 504 → 403 ---
 def test_funnel_case2_example():
-    rows = pe.funnel(10_000, [("пригодный тест", 0.7), ("нужный вариант", 0.12),
-                              ("клинические критерии", 0.6), ("начало терапии", 0.8)])
+    rows = pe.funnel(
+        10_000,
+        [
+            ("пригодный тест", 0.7),
+            ("нужный вариант", 0.12),
+            ("клинические критерии", 0.6),
+            ("начало терапии", 0.8),
+        ],
+    )
     assert [round(r["n"], 1) for r in rows] == [10000, 7000, 840, 504, 403.2]
 
 
@@ -51,8 +58,10 @@ def test_icer_example():
     assert r["position"] == "Больше эффект и затраты"
 
 
-@pytest.mark.parametrize("cn,en,pos", [
-    (900, 3.0, "Доминирует"), (1500, 1.0, "Доминируется"), (800, 1.5, "Меньше эффект")])
+@pytest.mark.parametrize(
+    "cn,en,pos",
+    [(900, 3.0, "Доминирует"), (1500, 1.0, "Доминируется"), (800, 1.5, "Меньше эффект")],
+)
 def test_icer_quadrants(cn, en, pos):
     assert pe.icer(cn, en, 1000, 2.0)["position"].startswith(pos)
 
@@ -111,9 +120,15 @@ def test_indivisible_dose_stops_at_mg():
 
 # --- Андрей: архив v0.5: 2000 × 50% × 15% = 150 стартов → 712,5 пациенто-мес → 64,125 млн ₽ ---
 def archive_inputs(**kw):
-    base = dict(annual_new_entries=2000, access_share=0.5, uptake_share=0.15,
-                months_on_therapy=6, launch_year=2028, launch_month=1,
-                conventional_price_per_patient_month=90_000)
+    base = dict(
+        annual_new_entries=2000,
+        access_share=0.5,
+        uptake_share=0.15,
+        months_on_therapy=6,
+        launch_year=2028,
+        launch_month=1,
+        conventional_price_per_patient_month=90_000,
+    )
     base.update(kw)
     return DemandInputs(**base)
 
@@ -154,10 +169,19 @@ def test_missing_inputs_flagged_not_invented():
 
 def test_physical_packs_with_carryover():
     # 1 пациент/мес, 300 мг×2, 100 мг/ед → 6 ед/сут; упаковка 60 ед = 10 дней
-    inp = DemandInputs(annual_new_entries=12, access_share=1, uptake_share=1,
-                       months_on_therapy=1, launch_year=2027, launch_month=1,
-                       mg_per_dose=300, doses_per_day=2, mg_per_unit=100,
-                       units_per_pack=60, net_price_per_pack=1000)
+    inp = DemandInputs(
+        annual_new_entries=12,
+        access_share=1,
+        uptake_share=1,
+        months_on_therapy=1,
+        launch_year=2027,
+        launch_month=1,
+        mg_per_dose=300,
+        doses_per_day=2,
+        mg_per_unit=100,
+        units_per_pack=60,
+        net_price_per_pack=1000,
+    )
     r = pe.demand(inp)
     jan, feb = r["months"][0], r["months"][1]
     assert jan["units"] == approx(31 * 6) and jan["packs"] == 4  # ceil(186/60)
@@ -168,9 +192,18 @@ def test_physical_packs_with_carryover():
 
 def test_carryover_between_months_of_one_course():
     # 2 мес. курса: накопл. 31+28=59 дней ×6 = 354 ед → ceil(5.9)=6 уп, янв 4 → фев 2 новых
-    inp = DemandInputs(annual_new_entries=12, access_share=1, uptake_share=1,
-                       months_on_therapy=2, launch_year=2027, launch_month=1,
-                       mg_per_dose=300, doses_per_day=2, mg_per_unit=100, units_per_pack=60)
+    inp = DemandInputs(
+        annual_new_entries=12,
+        access_share=1,
+        uptake_share=1,
+        months_on_therapy=2,
+        launch_year=2027,
+        launch_month=1,
+        mg_per_dose=300,
+        doses_per_day=2,
+        mg_per_unit=100,
+        units_per_pack=60,
+    )
     r = pe.demand(inp)
     # февраль: пациент января (2 новых уп) + пациент февраля (3 уп)
     assert r["months"][1]["packs"] == 5
@@ -188,9 +221,16 @@ def test_bad_launch_month():
 
 
 # --- «Порог сделки»: условные упаковки на единицу годового потока и дисконт 16% ---
-THRESHOLD_KW = dict(access_share=0.5, uptake_share=0.15, months_on_therapy=6,
-                    launch_year=2028, launch_month=1, years=list(range(2026, 2034)),
-                    rate=0.16, valuation=date(2025, 6, 30))
+THRESHOLD_KW = dict(
+    access_share=0.5,
+    uptake_share=0.15,
+    months_on_therapy=6,
+    launch_year=2028,
+    launch_month=1,
+    years=list(range(2026, 2034)),
+    rate=0.16,
+    valuation=date(2025, 6, 30),
+)
 
 
 def test_units_per_unit_flow_matches_andrey():
@@ -200,8 +240,9 @@ def test_units_per_unit_flow_matches_andrey():
 
 
 def test_discounted_units_match_andrey():
-    r = pe.license_threshold(**THRESHOLD_KW, margin_per_unit_rub=50_000,
-                             pv_fixed_costs_rub=50_000_000)
+    r = pe.license_threshold(
+        **THRESHOLD_KW, margin_per_unit_rub=50_000, pv_fixed_costs_rub=50_000_000
+    )
     by_year = {x["year"]: x["pv_units"] for x in r["rows"]}
     assert by_year[2028] == approx(0.211910224081472, rel=1e-9)
     assert by_year[2029] == approx(0.230755234934453, rel=1e-9)
@@ -229,8 +270,9 @@ def test_lower_price_raises_threshold():
 
 def test_later_launch_raises_threshold():
     a = pe.license_threshold(**THRESHOLD_KW, margin_per_unit_rub=5e4, pv_fixed_costs_rub=9e7)
-    b = pe.license_threshold(**(THRESHOLD_KW | {"launch_year": 2030}),
-                             margin_per_unit_rub=5e4, pv_fixed_costs_rub=9e7)
+    b = pe.license_threshold(
+        **(THRESHOLD_KW | {"launch_year": 2030}), margin_per_unit_rub=5e4, pv_fixed_costs_rub=9e7
+    )
     assert b["threshold_flow"] > a["threshold_flow"]
 
 
@@ -266,8 +308,10 @@ def test_license_yearly_plan_matches_andrey():
 
 
 def test_license_scenarios_order():
-    res = {s: pe.license_deal(pe.license_params(s))["contribution_after_upfront_mrub"]
-           for s in pe.LICENSE_SCENARIOS}
+    res = {
+        s: pe.license_deal(pe.license_params(s))["contribution_after_upfront_mrub"]
+        for s in pe.LICENSE_SCENARIOS
+    }
     assert res["low"] < res["base"] < res["high"]
 
 

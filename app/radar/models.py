@@ -18,7 +18,21 @@ EVENT_TYPES = {
     "rejection": "Отказ / CRL / отзыв",
 }
 
-STOP_REASONS = ("safety", "efficacy", "business", "enrollment", "other", "unknown")
+# safety — вред назван прямо; safety_unclear — безопасность упомянута без названного вреда;
+# sponsor_decision — решение спонсора без мотива; interim — анализ без названного итога;
+# positive — цель достигнута досрочно. Остановка не говорит о доступности прав (R02).
+STOP_REASONS = (
+    "safety",
+    "safety_unclear",
+    "efficacy",
+    "positive",
+    "business",
+    "enrollment",
+    "interim",
+    "sponsor_decision",
+    "other",
+    "unknown",
+)
 
 
 @dataclass

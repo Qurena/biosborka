@@ -6,10 +6,23 @@ from app.radar import snapshot
 
 
 def test_market_endpoint_reproduces_case_example(client):
-    r = client.post("/api/v1/radar/market", json={"years": 1, "params": {
-        "cohort": 1000, "line_biomarker_share": 1, "access_share": 0.6, "uptake_share": 0.2,
-        "duration_months": 6, "packs_per_month": 1, "net_price_rub": 40000,
-        "launch_year": 2028, "ramp": [1.0]}})
+    r = client.post(
+        "/api/v1/radar/market",
+        json={
+            "years": 1,
+            "params": {
+                "cohort": 1000,
+                "line_biomarker_share": 1,
+                "access_share": 0.6,
+                "uptake_share": 0.2,
+                "duration_months": 6,
+                "packs_per_month": 1,
+                "net_price_rub": 40000,
+                "launch_year": 2028,
+                "ramp": [1.0],
+            },
+        },
+    )
     assert r.status_code == 200
     assert r.json()["scenarios"]["base"]["years"][0]["revenue_rub"] == 28_800_000
 

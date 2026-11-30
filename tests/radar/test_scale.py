@@ -18,13 +18,34 @@ CASES = [
     ("Все на среднем уровне", profile(2, 2, 2, 2, 2, 2), 50, 50, 100, "Пройдено", "Наблюдать"),
     ("Сильная клиника", profile(4, 1, 2, 1, 2, 2), 50, 50, 100, "Пройдено", "Наблюдать"),
     ("Сильнее экономика", profile(1, 2, 3, 3, 1, 2), 50, 50, 100, "Пройдено", "Наблюдать"),
-    ("Все верхние ориентиры", profile(4, 4, 4, 4, 4, 4), 100, 100, 100, "Пройдено",
-     "Углубить разбор"),
-    ("Неизвестна экономика", profile(2, 2, 2, None, 2, 2), 37.5, 62.5, 75, "Пройдено",
-     "Уточнить решающий факт"),
+    (
+        "Все верхние ориентиры",
+        profile(4, 4, 4, 4, 4, 4),
+        100,
+        100,
+        100,
+        "Пройдено",
+        "Углубить разбор",
+    ),
+    (
+        "Неизвестна экономика",
+        profile(2, 2, 2, None, 2, 2),
+        37.5,
+        62.5,
+        75,
+        "Пройдено",
+        "Уточнить решающий факт",
+    ),
     ("Нет права на действие", profile(4, 4, 4, 4, 0, 4), 85, 85, 100, "Стоп", "Стоп маршрута"),
-    ("BMS-986365 · лицензия", profile((1, 2), None, None, None, None, None), 5, 90, 20,
-     "Проверить", "Проверить ограничение"),
+    (
+        "BMS-986365 · лицензия",
+        profile((1, 2), None, None, None, None, None),
+        5,
+        90,
+        20,
+        "Проверить",
+        "Проверить ограничение",
+    ),
 ]
 
 
@@ -88,8 +109,14 @@ def test_weights_must_sum_to_100():
 
 
 def test_custom_weights_change_score():
-    w = {"clinical": 40, "access": 10, "competition": 10, "economics": 20, "rights": 10,
-         "execution": 10}
+    w = {
+        "clinical": 40,
+        "access": 10,
+        "competition": 10,
+        "economics": 20,
+        "rights": 10,
+        "execution": 10,
+    }
     assert evaluate(profile(4, 0, 0, 0, 0 + 2, 4), w).s_min == 40 + 5 + 10
 
 
@@ -99,8 +126,9 @@ def test_invalid_domain_scores_rejected(bad):
         DomainScore(*bad)
 
 
-@pytest.mark.parametrize("mrub,expected", [(0, 0), (12.5, 1), (25, 2), (37.5, 3), (50, 4),
-                                           (-10, 0), (80, 4)])
+@pytest.mark.parametrize(
+    "mrub,expected", [(0, 0), (12.5, 1), (25, 2), (37.5, 3), (50, 4), (-10, 0), (80, 4)]
+)
 def test_money_scale(mrub, expected):
     assert money_to_score(mrub) == expected
 

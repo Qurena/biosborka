@@ -4,14 +4,16 @@
 set -euo pipefail
 TARGET="${1:?укажите user@host}"
 REV="$(git rev-parse --short HEAD)"
+FULL_REV="$(git rev-parse HEAD)"
 git archive --format=tar HEAD app scripts snapshots radar_inputs docs/team deploy/radar pyproject.toml \
   | gzip > "/tmp/biosborka-$REV.tgz"
 scp -q "/tmp/biosborka-$REV.tgz" "$TARGET:/tmp/"
-ssh "$TARGET" "REV=$REV bash -s" <<'REMOTE'
+ssh "$TARGET" "REV=$REV FULL_REV=$FULL_REV bash -s" <<'REMOTE'
 set -euo pipefail
 id biosborka >/dev/null 2>&1 || sudo useradd --system --home /opt/biosborka --shell /usr/sbin/nologin biosborka
 sudo mkdir -p /opt/biosborka/releases/$REV
 sudo tar -xzf /tmp/biosborka-$REV.tgz -C /opt/biosborka/releases/$REV
+echo "$FULL_REV" | sudo tee /opt/biosborka/releases/$REV/REVISION >/dev/null
 # срезы, построенные на сервере, переживают выкладку; эталонные срезы из git обновляются
 sudo mkdir -p /opt/biosborka/shared/snapshots /opt/biosborka/shared/data
 sudo cp -f /opt/biosborka/releases/$REV/snapshots/*.json /opt/biosborka/shared/snapshots/

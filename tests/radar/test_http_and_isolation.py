@@ -81,9 +81,11 @@ def test_content_hash_stable_and_order_independent():
 
 
 def test_radar_app_imports_without_database_stack():
-    code = ("import sys, app.radar_app; "
-            "bad=[m for m in ('sqlalchemy','psycopg','app.db','app.parser') if m in sys.modules]; "
-            "print(','.join(bad))")
+    code = (
+        "import sys, app.radar_app; "
+        "bad=[m for m in ('sqlalchemy','psycopg','app.db','app.parser') if m in sys.modules]; "
+        "print(','.join(bad))"
+    )
     res = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
     assert res.stdout.strip() == "", f"радар тянет лишнее: {res.stdout}"

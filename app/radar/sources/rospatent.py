@@ -34,11 +34,39 @@ def api_key() -> str | None:
 
 
 # Упрощённая транслитерация МНН на русский: по ней ищем в русских текстах патентов.
-_TRANSLIT = [("tion", "ция"), ("qu", "кв"), ("ph", "ф"), ("th", "т"), ("ch", "х"), ("sh", "ш"),
-             ("ck", "к"), ("x", "кс"), ("y", "и"), ("w", "в"), ("j", "дж"), ("h", "г"),
-             ("a", "а"), ("b", "б"), ("d", "д"), ("e", "е"), ("f", "ф"), ("g", "г"), ("i", "и"),
-             ("k", "к"), ("l", "л"), ("m", "м"), ("n", "н"), ("o", "о"), ("p", "п"), ("r", "р"),
-             ("s", "с"), ("t", "т"), ("u", "у"), ("v", "в"), ("z", "з")]
+_TRANSLIT = [
+    ("tion", "ция"),
+    ("qu", "кв"),
+    ("ph", "ф"),
+    ("th", "т"),
+    ("ch", "х"),
+    ("sh", "ш"),
+    ("ck", "к"),
+    ("x", "кс"),
+    ("y", "и"),
+    ("w", "в"),
+    ("j", "дж"),
+    ("h", "г"),
+    ("a", "а"),
+    ("b", "б"),
+    ("d", "д"),
+    ("e", "е"),
+    ("f", "ф"),
+    ("g", "г"),
+    ("i", "и"),
+    ("k", "к"),
+    ("l", "л"),
+    ("m", "м"),
+    ("n", "н"),
+    ("o", "о"),
+    ("p", "п"),
+    ("r", "р"),
+    ("s", "с"),
+    ("t", "т"),
+    ("u", "у"),
+    ("v", "в"),
+    ("z", "з"),
+]
 
 
 def translit_inn(name: str) -> str | None:
@@ -74,16 +102,27 @@ def build_query(names: list[str]) -> str | None:
 
 
 def _post(url: str, payload: dict, key: str) -> dict:
-    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), method="POST",
-                                 headers={"Authorization": f"Bearer {key}",
-                                          "Content-Type": "application/json",
-                                          "User-Agent": "BiosborkaRadar/1.0"})
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "User-Agent": "BiosborkaRadar/1.0",
+        },
+    )
     with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 — фиксированный https
         return json.loads(r.read(20 * 1024 * 1024).decode("utf-8"))
 
 
-def search(names: list[str], cache: Path | None, key: str | None = None, limit: int = 10,
-           post: Callable[[str, dict, str], dict] | None = None) -> dict | None:
+def search(
+    names: list[str],
+    cache: Path | None,
+    key: str | None = None,
+    limit: int = 10,
+    post: Callable[[str, dict, str], dict] | None = None,
+) -> dict | None:
     """Патенты РФ и ЕАПВ, где упоминается молекула. None — нет ключа или нет запроса."""
     key = key or api_key()
     q = build_query(names)
@@ -101,8 +140,12 @@ def search(names: list[str], cache: Path | None, key: str | None = None, limit: 
     body = (post or _post)(f"{API}/search", payload, key)
     fetched = utc_now_iso()
     if path is not None:  # в кэш — только запрос и ответ, без ключа
-        path.write_text(json.dumps({"payload": payload, "fetched_at": fetched, "body": body},
-                                   ensure_ascii=False), encoding="utf-8")
+        path.write_text(
+            json.dumps(
+                {"payload": payload, "fetched_at": fetched, "body": body}, ensure_ascii=False
+            ),
+            encoding="utf-8",
+        )
     return summarize(body, q, fetched)
 
 
@@ -112,19 +155,34 @@ def summarize(body: dict, q: str, fetched: str | None) -> dict:
         com = h.get("common", {})
         bib = h.get("biblio", {})
         lang = bib.get("ru") or bib.get("en") or {}
-        holders = [p.get("name") for p in lang.get("patentee", []) or lang.get("applicant", [])
-                   if p.get("name")]
-        hits.append({
-            "id": h.get("id"), "url": DOC_URL.format(id=h.get("id")),
-            "office": com.get("publishing_office"), "kind": com.get("kind"),
-            "published": (com.get("publication_date") or "").replace(".", "-"),
-            "filed": ((com.get("application") or {}).get("filing_date") or "").replace(".", "-"),
-            "title": lang.get("title") or (bib.get("en") or {}).get("title"),
-            "holders": holders[:3],
-            "granted": com.get("kind") in GRANTED_KINDS,
-        })
+        holders = [
+            p.get("name")
+            for p in lang.get("patentee", []) or lang.get("applicant", [])
+            if p.get("name")
+        ]
+        hits.append(
+            {
+                "id": h.get("id"),
+                "url": DOC_URL.format(id=h.get("id")),
+                "office": com.get("publishing_office"),
+                "kind": com.get("kind"),
+                "published": (com.get("publication_date") or "").replace(".", "-"),
+                "filed": ((com.get("application") or {}).get("filing_date") or "").replace(
+                    ".", "-"
+                ),
+                "title": lang.get("title") or (bib.get("en") or {}).get("title"),
+                "holders": holders[:3],
+                "granted": com.get("kind") in GRANTED_KINDS,
+            }
+        )
     ru_ea = [x for x in hits if x["office"] in ("RU", "EA")]
-    return {"query": q, "total": int(body.get("total") or 0), "hits": hits[:10],
-            "n_ru_ea": len(ru_ea), "n_granted": sum(1 for x in ru_ea if x["granted"]),
-            "latest": ru_ea[0] if ru_ea else None, "fetched_at": fetched,
-            "search_url": "https://searchplatform.rospatent.gov.ru/"}
+    return {
+        "query": q,
+        "total": int(body.get("total") or 0),
+        "hits": hits[:10],
+        "n_ru_ea": len(ru_ea),
+        "n_granted": sum(1 for x in ru_ea if x["granted"]),
+        "latest": ru_ea[0] if ru_ea else None,
+        "fetched_at": fetched,
+        "search_url": "https://searchplatform.rospatent.gov.ru/",
+    }

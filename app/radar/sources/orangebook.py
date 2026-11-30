@@ -48,11 +48,19 @@ def parse(zip_bytes: bytes) -> dict[str, dict]:
         for ing in appl_to_ing.get(f[a_i], ()):
             rec = out.setdefault(ing, {"trade_names": set(), "patents": {}})
             rec["trade_names"].add(trade.get(f[a_i], ""))
-            rec["patents"][f[no_i]] = {"no": f[no_i], "expires": exp,
-                                       "substance": f[ds_i] == "Y", "product": f[dp_i] == "Y"}
-    return {k: {"trade_names": sorted(v["trade_names"] - {""}),
-                "patents": sorted(v["patents"].values(), key=lambda p: p["expires"])}
-            for k, v in out.items()}
+            rec["patents"][f[no_i]] = {
+                "no": f[no_i],
+                "expires": exp,
+                "substance": f[ds_i] == "Y",
+                "product": f[dp_i] == "Y",
+            }
+    return {
+        k: {
+            "trade_names": sorted(v["trade_names"] - {""}),
+            "patents": sorted(v["patents"].values(), key=lambda p: p["expires"]),
+        }
+        for k, v in out.items()
+    }
 
 
 def load(cache_dir: Path | None, fetcher=None) -> dict[str, dict]:
@@ -76,8 +84,12 @@ def lookup(index: dict[str, dict], names: list[str]) -> dict | None:
             if cand in index:
                 rec = index[cand]
                 last = rec["patents"][-1]["expires"] if rec["patents"] else None
-                return {"ingredient": cand, "trade_names": rec["trade_names"],
-                        "patents": rec["patents"][:10], "n_patents": len(rec["patents"]),
-                        "last_expiry": last,
-                        "substance_patent": any(p["substance"] for p in rec["patents"])}
+                return {
+                    "ingredient": cand,
+                    "trade_names": rec["trade_names"],
+                    "patents": rec["patents"][:10],
+                    "n_patents": len(rec["patents"]),
+                    "last_expiry": last,
+                    "substance_patent": any(p["substance"] for p in rec["patents"]),
+                }
     return None
