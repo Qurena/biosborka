@@ -101,12 +101,14 @@ def collect_events(start: date, end: date, cache: Path | None, max_pages=None, l
     log(f"watchlist: {len(wl_events)} событий")
     rows = manual.load_manual_events(MANUAL_EVENTS)
     man = ev_mod.manual_events(rows, start, end, utc_now_iso())
+    stats_drafts = manual.drafts(rows)
     # Пустой файл ручного ввода не означает «проверили, событий нет» (R08, W06).
     stats["manual"] = {
         "events": len(man),
         "file": str(MANUAL_EVENTS.relative_to(ROOT)),
         "status": "has_events" if man else "not_checked",
         "coverage": "национальные регуляторы Японии и Китая вносятся вручную",
+        "drafts": stats_drafts,
     }
     events.extend(man)
     # Повторы одного события (одна запись пришла дважды) не увеличивают результат.
@@ -150,6 +152,26 @@ def eligibility(c, evs: list[Event]) -> tuple[bool, str]:
     return True, ""
 
 
+def context_as_of(ctx: dict, cutoff: date) -> dict:
+    """Ручной контекст на дату: внешние сообщения и прочтения точки позже даты — отброшены."""
+    out = {}
+    c = cutoff.isoformat()
+    for key, val in ctx.items():
+        if not isinstance(val, dict):
+            out[key] = val
+            continue
+        v = dict(val)
+        if "external_signals" in v:
+            v["external_signals"] = [
+                x for x in v["external_signals"] if (x.get("date") or "")[:10] <= c
+            ]
+        ro = v.get("clinical_readout")
+        if ro and (ro.get("date") or "")[:10] > c:
+            v.pop("clinical_readout")
+        out[key] = v
+    return out
+
+
 def build_release(
     candidates,
     scores,
@@ -179,6 +201,13 @@ def snapshot_path(out_dir: Path, start: date, end: date, version: str | None = N
     return out_dir / f"radar_{start.isoformat()}_{end.isoformat()}{suffix}.json"
 
 
+def next_version(out_dir: Path, start: date, end: date) -> str:
+    n = 2
+    while snapshot_path(out_dir, start, end, f"r{n}").exists():
+        n += 1
+    return f"r{n}"
+
+
 def write_atomic(path: Path, data: dict) -> None:
     """Атомарная запись: читатель видит либо прежний файл, либо новый целиком (R11)."""
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -199,6 +228,7 @@ def run(
     version: str | None = None,
     offline: bool = False,
     results_top: int = RESULTS_TOP,
+    as_known: bool = False,
 ) -> Path:
     """Сборка среза. offline=True — повтор по сохранённым ответам реестров (без сети)."""
     started = utc_now_iso()
@@ -235,8 +265,12 @@ def run(
         results=(lambda nct: ctgov.fetch_results(nct, cache)) if results_top else None,
         results_top=results_top,
         log=log,
+        as_known=as_known,
     )
     path = snapshot_path(out_dir, start, end, version)
+    if version is None and path.exists():
+        version = next_version(out_dir, start, end)  # прежний срез не перезаписываем
+        path = snapshot_path(out_dir, start, end, version)
     snap["id"] = path.name
     snap["version"] = version or "r1"
     if previous:
@@ -290,9 +324,31 @@ def build_snapshot(
     results=None,
     results_top: int = RESULTS_TOP,
     log=print,
+    as_known: bool = False,
 ) -> dict:
-    """Чистая сборка среза из событий (без сети) — используется в run() и в тестах."""
+    """Чистая сборка среза из событий (без сети) — используется в run() и в тестах.
+
+    as_known=True — режим «что было публично известно на дату окончания периода»: события,
+    опубликованные позже, и внешние сообщения с более поздней датой отбрасываются."""
     started = started or utc_now_iso()
+    mode = {
+        "kind": "retrospective",
+        "label": "Ретроспективный обзор на сегодня",
+        "note": "Поля записей (статус, наличие результатов) взяты на день загрузки.",
+    }
+    if as_known:
+        before = len(events)
+        events = [e for e in events if ev_mod.known_on(e, end)]
+        rf_context = context_as_of(rf_context or {}, end)
+        mode = {
+            "kind": "as_known",
+            "cutoff": end.isoformat(),
+            "label": f"Что было публично известно на {end.strftime('%d.%m.%Y')}",
+            "dropped_events": before - len(events),
+            "note": "Отброшены события и сообщения, опубликованные после даты отсечения. "
+            "Текущие поля записи CT.gov (статус, результаты) архив версий не "
+            "восстанавливает: они могут описывать более позднее состояние.",
+        }
     candidates, review = entities.resolve(events)
     events_by_id = {e.id: e for e in events}
     profile = scoring.load_profile()
@@ -345,6 +401,7 @@ def build_snapshot(
         "label": label or f"{start.isoformat()}..{end.isoformat()}",
         "period": {"from": start.isoformat(), "to": end.isoformat()},
         "run_at": started,
+        "mode": mode,
         "method": {
             "version": scoring.METHOD_VERSION,
             "weights": WEIGHTS_VERSION,

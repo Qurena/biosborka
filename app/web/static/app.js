@@ -76,7 +76,11 @@ async function api(path, opts = {}) {
   try { data = text ? JSON.parse(text) : null; } catch { data = { detail: text }; }
   if (!res.ok) {
     const d = data && data.detail;
-    throw new Error(typeof d === "string" ? d : JSON.stringify(d || res.statusText));
+    const msg = typeof d === "string" ? d : d && d.message ? d.message
+      : Array.isArray(d) ? d.map((x) => `${(x.loc || []).slice(-1)[0]}: ${x.msg}`).join("; ")
+        : JSON.stringify(d || res.statusText);
+    const err = new Error(msg); err.status = res.status; err.detail = d;
+    throw err;
   }
   return data;
 }
@@ -204,7 +208,7 @@ async function viewRelease() {
     ${ch.candidates.length > SHOW ? `<button class="ghost sm" id="chmore">Показать все ${nf(ch.candidates.length)}</button>` : ""}` : `<p class="muted small">Предыдущего среза для сравнения нет.</p>`;
   const novelSignal = r.counts.novel_signal, eligible = r.counts.novel_candidates;
   view.innerHTML = `
-    <div class="page-head"><h1>Выпуск</h1><span class="muted small">с ${shortDate(r.period.from)} по ${shortDate(r.period.to)} · версия ${esc(r.version || "r1")}${r.method ? " · метод " + esc(r.method.version) : " · исходный метод до исправлений"}</span></div>
+    <div class="page-head"><h1>Выпуск</h1><span class="muted small">${r.mode && r.mode.kind === "as_known" ? `<span class="badge st st-check">${esc(r.mode.label)}</span> ` : ""}с ${shortDate(r.period.from)} по ${shortDate(r.period.to)} · версия ${esc(r.version || "r1")}${r.method ? " · метод " + esc(r.method.version) : " · исходный метод до исправлений"}</span></div>
     <div class="src-row small">${sourceChips(src)}</div>
     <div class="kpis">
       <div class="kpi"><b data-count="${src.ctgov ? src.ctgov.records : ""}">${nf(src.ctgov && src.ctgov.records)}</b><span>записей CT.gov</span></div>
@@ -392,7 +396,7 @@ async function viewDossier(cid) {
     <a class="back" href="javascript:history.back()">← Назад к результатам</a>
     <div class="page-head"><h1 title="${esc(c.aliases.join(", "))}">${esc(c.name)}</h1>
       <div class="pill-row">${actionBadge(h.action)}${decisionBadge({ action_source: dec.source === "Эксперт" ? "team" : "auto", status: dec.status })}<span class="chip">${esc(phaseShort(c.max_phase))}</span><span class="chip">${esc(modalityName(c.modality))}</span>
-      ${d.watchlist ? `<span class="chip">наблюдение команды</span>` : ""}<button class="ghost sm" id="copy">Скопировать ссылку</button><button class="ghost sm" id="md">Скачать досье (.md)</button></div></div>
+      ${d.watchlist ? `<span class="chip">наблюдение команды</span>` : ""}<button class="ghost sm" id="copy">Скопировать ссылку</button><button class="ghost sm" id="fb">Сообщить о неточности</button><button class="ghost sm" id="md">Скачать досье (.md)</button></div></div>
     <p class="small muted">Срез ${esc(d.snapshot.id || d.snapshot.label)} · метод ${esc((d.snapshot.method || {}).version || "исходный")} · ручные данные: ${esc(d.rf_context_version)}</p>
     <div class="grid g2">
       <div class="card story">
@@ -436,12 +440,53 @@ async function viewDossier(cid) {
     const blob = new Blob([r.markdown], { type: "text/markdown;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = r.filename || `dossier_${cid}.md`; a.click();
   });
+  document.getElementById("fb").addEventListener("click", () => feedbackDialog({ snapshot: state.snap, candidate: c.id, name: c.name }));
   document.getElementById("copy").addEventListener("click", async (e) => {
     const url = location.origin + location.pathname + dossierHref(c.id);
     try { await navigator.clipboard.writeText(url); e.target.textContent = "Ссылка скопирована"; }
     catch { e.target.textContent = url; }
   });
 }
+// Замечание эксперта (W07): предзаполнено срезом и кандидатом, показывается до отправки;
+// «Отправлено» — только после ответа сервиса с ID; при ошибке текст сохраняется.
+function feedbackDialog(ctx) {
+  const dlg = document.createElement("dialog");
+  dlg.className = "fb-dialog";
+  const key = "fb:" + ctx.snapshot + ":" + ctx.candidate;
+  const clientId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+  dlg.innerHTML = `<form method="dialog" class="form">
+    <h3>Сообщить о неточности</h3>
+    <p class="small muted">Срез ${esc(ctx.snapshot)} · ${esc(ctx.name)}</p>
+    <label>Раздел<select name="section"><option>Решение</option><option>Доказательства</option><option>Препарат и схема</option><option>С кем сравниваем</option><option>Расчёт РФ</option><option>Другое</option></select></label>
+    <label>Тип<select name="kind"><option value="interpretation">Интерпретация</option><option value="role">Роль вещества</option><option value="merge">Склейка</option><option value="other">Другое</option></select></label>
+    <label>Комментарий<textarea name="comment" rows="5" required minlength="3">${esc(localStorage.getItem(key) || "")}</textarea></label>
+    <label>Ссылка на источник (необязательно)<input name="link" type="url"></label>
+    <div class="fb-preview small muted"></div>
+    <div class="pill-row"><button type="button" class="sm" data-a="send">Отправить</button><button type="button" class="ghost sm" data-a="copy">Скопировать замечание</button><button type="button" class="ghost sm" data-a="close">Закрыть</button></div>
+    <p class="fb-status small" role="status"></p></form>`;
+  document.body.appendChild(dlg);
+  const f = dlg.querySelector("form");
+  const text = () => `Срез: ${ctx.snapshot}\nКандидат: ${ctx.candidate}\nРаздел: ${f.section.value}\nТип: ${f.kind.selectedOptions[0].textContent}\nКомментарий: ${f.comment.value}${f.link.value ? "\nСсылка: " + f.link.value : ""}`;
+  const preview = () => { dlg.querySelector(".fb-preview").textContent = text(); localStorage.setItem(key, f.comment.value); };
+  f.addEventListener("input", preview); preview();
+  const status = dlg.querySelector(".fb-status");
+  dlg.addEventListener("click", async (e) => {
+    const a = e.target.dataset.a;
+    if (a === "close") { dlg.close(); dlg.remove(); }
+    if (a === "copy") { try { await navigator.clipboard.writeText(text()); status.textContent = "Скопировано в буфер."; } catch { status.textContent = "Скопируйте текст из предпросмотра."; } }
+    if (a === "send") {
+      if (!f.reportValidity()) return;
+      status.textContent = "Отправляем…";
+      try {
+        const r = await api("/feedback", { method: "POST", body: { client_id: clientId, snapshot: ctx.snapshot, candidate: ctx.candidate, section: f.section.value, kind: f.kind.value, comment: f.comment.value, link: f.link.value || null } });
+        status.textContent = `Отправлено, номер ${r.id}.`;
+        localStorage.removeItem(key);
+      } catch (err) { status.textContent = `Не отправлено: ${err.message}. Текст сохранён, можно повторить или скопировать.`; }
+    }
+  });
+  dlg.showModal();
+}
+
 // Что мы узнали о молекуле из открытых баз: ChEMBL, Europe PMC, FDA Orange Book.
 const ROMAN = { 1: "I", 2: "II", 3: "III", 4: "IV" };
 const cap = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
@@ -845,54 +890,79 @@ async function viewReference(params) {
 }
 
 // ---------- Новый срез ----------
+const JOB_STATUS = { running: "Выполняется", done: "Завершено", partial: "Частичный результат", error: "Не удалось", interrupted: "Прерван перезапуском", unknown: "Статус недоступен" };
 async function viewRun() {
   const today = new Date().toISOString().slice(0, 10);
   const runs = await api("/runs");
   const presets = [["7 дней", 7], ["30 дней", 30], ["90 дней", 90]];
   view.innerHTML = `
-    <div class="page-head"><h1>Новый срез</h1>${hint("Выберите период, и радар заново соберёт данные из открытых реестров США, Японии и Китая. Повторный запуск за тот же период даст тот же результат.")}</div>
+    <div class="page-head"><h1>Новый срез</h1>${hint("Каждый запуск создаёт новую версию среза. Прежние версии не перезаписываются.")}</div>
     <form class="card" id="rf">
       <div class="seg" id="pre">${presets.map(([l, d]) => `<a data-d="${d}">${l}</a>`).join("")}</div>
       <div class="form mt">
         <label>С<input type="date" name="date_from" required value="${new Date(Date.now() - 27 * 864e5).toISOString().slice(0, 10)}"></label>
         <label>По<input type="date" name="date_to" required value="${today}" max="${today}"></label>
-        <label>Сравнить с<select name="previous"><option value="">—</option>${state.snapshots.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("")}</select></label>
+        <label>Сравнить с<select name="previous"><option value="">нет</option>${state.snapshots.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("")}</select></label>
       </div>
+      <fieldset class="modes"><legend class="small muted">Источник данных</legend>
+        <label class="radio"><input type="radio" name="mode" value="fetch" checked> Обновить из источников <span class="small muted">CT.gov и openFDA запрашиваются заново, время получения записывается в срез</span></label>
+        <label class="radio"><input type="radio" name="mode" value="replay"> Повтор по сохранённым данным <span class="small muted">реестры читаются только из архива ответов, сеть не используется</span></label>
+        <label class="radio"><input type="checkbox" name="as_known"> Только то, что было публично известно на дату окончания <span class="small muted">события и сообщения, опубликованные позже, отбрасываются</span></label>
+      </fieldset>
       ${fold("Ещё", `<div class="form"><label>Название<input name="label" placeholder="Срез эксперта"></label><label>Лимит страниц<input type="number" name="max_pages" min="1" max="200"></label></div>`)}
+      <p class="small muted" id="rsum"></p>
+      <p class="small muted">Покрытие: Япония и Китай в CT.gov означают площадки исследований, а не решения регуляторов. Национальные решения вносятся вручную с цитатой.</p>
       <button id="rbtn">Построить</button>
     </form>
-    <div id="rlog" class="mt"></div>
+    <div id="rlog" class="mt" aria-live="polite"></div>
     ${runs.length ? `<div class="list mt">${runs.map(runRow).join("")}</div>` : ""}`;
   const f = document.getElementById("rf");
+  const summary = () => {
+    const days = Math.round((new Date(f.elements.date_to.value) - new Date(f.elements.date_from.value)) / 864e5) + 1;
+    document.getElementById("rsum").textContent = `Период ${shortDate(f.elements.date_from.value)}–${shortDate(f.elements.date_to.value)}: ${days} календарных дней, обе даты включаются. База сравнения: ${f.elements.previous.selectedOptions[0].textContent}.`;
+  };
+  f.addEventListener("input", summary); f.addEventListener("change", summary); summary();
   document.querySelectorAll("#pre a").forEach((a) => a.addEventListener("click", () => {
     // «7 дней» = выбранная дата и шесть календарных дней до неё (обе границы включаются)
     const end = f.elements.date_to.value || today;
     const d = new Date(end + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (Number(a.dataset.d) - 1));
     f.elements.date_from.value = d.toISOString().slice(0, 10);
     document.querySelectorAll("#pre a").forEach((x) => x.classList.toggle("on", x === a));
+    summary();
   }));
+  const box = document.getElementById("rlog");
+  const follow = async (job) => {
+    while (job.status === "running") {
+      box.innerHTML = `<div class="progress"><div></div></div><p class="small">Задача ${esc(job.id)} · ${JOB_STATUS.running}</p><div class="log">${esc(job.log.slice(-6).join("\n") || "запуск…")}</div>`;
+      await new Promise((r) => setTimeout(r, 2000));
+      try { job = await api("/runs/" + job.id); }
+      catch (err) {
+        box.innerHTML = `<div class="err">${JOB_STATUS.unknown}: связь потеряна (${esc(err.message)}). Задача ${esc(job.id)} продолжает работать на сервере.</div><button class="ghost sm" id="recheck">Проверить статус</button>`;
+        document.getElementById("recheck").addEventListener("click", () => follow(job));
+        return;
+      }
+    }
+    if (job.status === "done" || job.status === "partial") {
+      await loadSnapshots(job.snapshot); localStorage.setItem("snap", job.snapshot);
+      box.innerHTML = `<div class="${job.status === "done" ? "ok-note" : "note"}">${JOB_STATUS[job.status]}${job.partial_sources && job.partial_sources.length ? ": неполные источники " + esc(job.partial_sources.join(", ")) : ""} · версия ${esc(job.snapshot)} · <a href="${withSnap("#/release", job.snapshot)}">открыть выпуск →</a></div>`;
+    } else box.innerHTML = `<div class="err">${esc(JOB_STATUS[job.status] || job.status)}: ${esc(job.error || "")}</div>`;
+  };
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const body = { date_from: fd.get("date_from"), date_to: fd.get("date_to"), label: fd.get("label") || null, previous: fd.get("previous") || null, max_pages: fd.get("max_pages") ? Number(fd.get("max_pages")) : null };
-    const box = document.getElementById("rlog");
+    const body = { date_from: fd.get("date_from"), date_to: fd.get("date_to"), label: fd.get("label") || null, previous: fd.get("previous") || null, max_pages: fd.get("max_pages") ? Number(fd.get("max_pages")) : null, mode: fd.get("mode"), as_known: fd.get("as_known") === "on" };
     try {
       document.getElementById("rbtn").disabled = true;
-      let job = await api("/runs", { method: "POST", body });
-      while (job.status === "running") {
-        box.innerHTML = `<div class="progress"><div></div></div><div class="log">${esc(job.log.slice(-4).join("\n") || "запуск…")}</div>`;
-        await new Promise((r) => setTimeout(r, 2000));
-        job = await api("/runs/" + job.id);
-      }
-      if (job.status === "done") {
-        await loadSnapshots(job.snapshot); localStorage.setItem("snap", job.snapshot);
-        box.innerHTML = `<div class="ok-note">Готово · <a href="#/release">открыть выпуск →</a></div>`;
-      } else box.innerHTML = `<div class="err">${esc(job.error)}</div>`;
-    } catch (err) { box.innerHTML = errorBox(err); }
-    finally { const b = document.getElementById("rbtn"); if (b) b.disabled = false; }
+      await follow(await api("/runs", { method: "POST", body }));
+    } catch (err) {
+      if (err.status === 409 && err.detail && err.detail.job_id) {
+        box.innerHTML = `<div class="note">Уже идёт построение среза. Показываем эту задачу, новую не создаём.</div>`;
+        await follow(await api("/runs/" + err.detail.job_id));
+      } else box.innerHTML = errorBox(err);
+    } finally { const b = document.getElementById("rbtn"); if (b) b.disabled = false; }
   });
 }
-const runRow = (j) => `<div class="li small"><b>${shortDate(j.request.date_from)} — ${shortDate(j.request.date_to)}</b><span class="chip ${j.status === "done" ? "chip-new" : j.status === "error" ? "chip-out" : ""}">${esc(j.status)}</span><span class="muted">${esc(j.started_at.slice(11, 16))}</span></div>`;
+const runRow = (j) => `<div class="li small"><b>${shortDate(j.request.date_from)}–${shortDate(j.request.date_to)}</b><span class="chip ${j.status === "done" ? "chip-new" : ["error", "interrupted"].includes(j.status) ? "chip-out" : ""}">${esc(JOB_STATUS[j.status] || j.status)}</span><span class="muted">${esc(j.request.mode === "replay" ? "повтор" : "обновление")}${j.request.as_known ? ", на дату" : ""} · ${esc(j.started_at.slice(11, 16))}</span>${j.snapshot ? `<a href="${withSnap("#/release", j.snapshot)}">${esc(j.snapshot)}</a>` : ""}</div>`;
 
 // ---------- Методология и качество ----------
 async function viewMethod() {

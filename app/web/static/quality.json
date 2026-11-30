@@ -1,14 +1,20 @@
 {
- "generated_at": "2026-11-30 21:22",
- "total": 218,
- "passed": 218,
- "seconds": 10.596804,
+ "generated_at": "2026-11-30 21:34",
+ "total": 224,
+ "passed": 224,
+ "seconds": 30.475786,
  "suites": [
   {
    "file": "test_audit_p0.py",
    "passed": 36,
    "total": 36,
    "about": "Исправления по аудиту: склейка, причины остановки, экономика кандидата, компараторы и ограничения маршрутов"
+  },
+  {
+   "file": "test_audit_p1.py",
+   "passed": 6,
+   "total": 6,
+   "about": ""
   },
   {
    "file": "test_enrich.py",

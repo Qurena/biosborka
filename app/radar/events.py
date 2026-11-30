@@ -204,6 +204,31 @@ def phase_label(phases: list[str] | None) -> str | None:
     return "Phase " + "/".join(numbers)  # «Phase 1/2», «Phase 2/3» — совмещённые фазы
 
 
+def precision(d: str | None) -> str | None:
+    """Точность исходной даты: day, month или year (CT.gov пишет «2026-11» без дня)."""
+    if not d:
+        return None
+    return {10: "day", 7: "month", 4: "year"}.get(len(d), "day")
+
+
+def published_on(e: Event) -> str:
+    """Когда сведение стало публичным: дата публикации источника, иначе дата события."""
+    return (e.source.published_at or e.event_date or "")[:10]
+
+
+def known_on(e: Event, cutoff: date) -> bool:
+    """Режим «что было публично известно на дату» (R07): событие, опубликованное позже
+    даты отсечения, в срез не попадает, даже если само произошло раньше. Месяц без дня
+    считается известным только после конца этого месяца."""
+    d = published_on(e)
+    if not d:
+        return False
+    if len(d) == 7:
+        y, m = int(d[:4]), int(d[5:7])
+        d = date(y + (m == 12), m % 12 + 1, 1).isoformat()
+    return d <= cutoff.isoformat()
+
+
 def _in(d: str | None, start: date, end: date) -> bool:
     if not d:
         return False
@@ -290,7 +315,7 @@ def ctgov_events(raw: dict, start: date, end: date) -> list[Event]:
                 fetched_at=raw["fetched_at"],
                 content_hash=raw.get("content_hash"),
             ),
-            details=dict(details),
+            details={**details, "date_precision": precision(event_date)},
             **base,
             **extra,
         )
@@ -407,6 +432,8 @@ def manual_events(rows: list[dict], start: date, end: date, fetched_at: str) -> 
     for row in rows:
         if not _in(row.get("event_date") or row.get("published_at"), start, end):
             continue
+        if not row.get("evidence_quote") or not row.get("checked_by"):
+            continue  # черновик: без дословной цитаты и проверившего фактом не считается
         events.append(
             Event(
                 id=f"manual:{row['id']}",
@@ -431,6 +458,9 @@ def manual_events(rows: list[dict], start: date, end: date, fetched_at: str) -> 
                 details={
                     "evidence_quote": row.get("evidence_quote"),
                     "checked_by": row.get("checked_by"),
+                    "decision_country": row.get("country"),
+                    "authority": row.get("registry"),
+                    "date_precision": precision(row.get("event_date")),
                 },
             )
         )

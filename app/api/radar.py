@@ -142,6 +142,7 @@ def list_snapshots():
                 "run_at": s["run_at"],
                 "counts": s["counts"],
                 "version": s.get("version", "r1"),
+                "mode": (s.get("mode") or {}).get("kind", "retrospective"),
                 "previous": s.get("previous"),
                 "has_changes": bool(s.get("changes")),
                 "method": (s.get("method") or {}).get("version"),
@@ -181,6 +182,7 @@ def get_release(name: str, limit: int = Query(50, ge=1, le=500)):
         "period": s["period"],
         "run_at": s["run_at"],
         "version": s.get("version", "r1"),
+        "mode": s.get("mode"),
         "method": s.get("method"),
         "previous": s.get("previous"),
         "sources": s["sources"],
@@ -514,12 +516,46 @@ JOBS: dict[str, dict] = {}
 _JOB_LOCK = threading.Lock()
 
 
+def _jobs_file() -> Path:
+    return snapshot.DEFAULT_OUT.parent / "data" / "runs.json"
+
+
+def _save_jobs() -> None:
+    """Журнал запусков переживает перезапуск сервиса (R11)."""
+    path = _jobs_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(list(JOBS.values())[-50:], ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
+def load_jobs() -> None:
+    """При старте: задачи со статусом «выполняется» — прерваны перезапуском."""
+    path = _jobs_file()
+    if not path.exists() or JOBS:
+        return
+    try:
+        for j in json.loads(path.read_text(encoding="utf-8")):
+            if j.get("status") == "running":
+                j.update(
+                    status="interrupted",
+                    error="Сервис перезапущен во время сборки. Готовые срезы не повреждены.",
+                )
+            JOBS[j["id"]] = j
+    except (OSError, ValueError, KeyError):
+        pass
+
+
 class RunRequest(BaseModel):
     date_from: date
     date_to: date
     label: str | None = None
     previous: str | None = None
     max_pages: int | None = Field(None, ge=1, le=200)
+    # fetch — обновить из источников; replay — повтор по сохранённым ответам (W06)
+    mode: str = Field("fetch", pattern="^(fetch|replay)$")
+    # True — «что было публично известно на дату окончания» (R07)
+    as_known: bool = False
 
 
 def _run_job(job_id: str, req: RunRequest):
@@ -539,11 +575,31 @@ def _run_job(job_id: str, req: RunRequest):
             label=req.label,
             previous=prev,
             log=log,
+            offline=req.mode == "replay",
+            as_known=req.as_known,
         )
-        job.update(status="done", snapshot=path.name)
+        snap = json.loads(path.read_text(encoding="utf-8"))
+        src = snap.get("sources", {})
+        problems = [
+            k
+            for k, v in src.items()
+            if isinstance(v, dict) and (v.get("error") or v.get("partial"))
+        ]
+        job.update(
+            status="partial" if problems else "done",
+            snapshot=path.name,
+            partial_sources=problems,
+            finished_at=datetime.now().isoformat(timespec="seconds"),
+        )
     except Exception as exc:  # видно в интерфейсе, сервер не падает
-        job.update(status="error", error=f"{type(exc).__name__}: {exc}")
+        job.update(
+            status="error",
+            error=f"{type(exc).__name__}: {exc}",
+            finished_at=datetime.now().isoformat(timespec="seconds"),
+        )
         job["log"].append(traceback.format_exc(limit=3))
+    finally:
+        _save_jobs()
 
 
 @router.post("/runs", status_code=202)
@@ -556,9 +612,17 @@ def start_run(req: RunRequest):
         raise HTTPException(422, "Конец периода в будущем")
     if req.previous:
         _snapshot(req.previous)
+    load_jobs()
     with _JOB_LOCK:
-        if any(j["status"] == "running" for j in JOBS.values()):
-            raise HTTPException(409, "Уже идёт построение среза — дождитесь окончания")
+        running = [j for j in JOBS.values() if j["status"] == "running"]
+        if running:
+            raise HTTPException(
+                409,
+                {
+                    "message": "Уже идёт построение среза, дождитесь окончания",
+                    "job_id": running[0]["id"],
+                },
+            )
         job_id = uuid.uuid4().hex[:12]
         JOBS[job_id] = {
             "id": job_id,
@@ -567,17 +631,62 @@ def start_run(req: RunRequest):
             "request": json.loads(req.model_dump_json()),
             "started_at": datetime.now().isoformat(timespec="seconds"),
         }
+        _save_jobs()
     threading.Thread(target=_run_job, args=(job_id, req), daemon=True).start()
     return JOBS[job_id]
 
 
 @router.get("/runs")
 def list_runs():
+    load_jobs()
     return sorted(JOBS.values(), key=lambda j: j["started_at"], reverse=True)
 
 
 @router.get("/runs/{job_id}")
 def get_run(job_id: str):
+    load_jobs()
     if job_id not in JOBS:
         raise HTTPException(404, "Задача не найдена")
     return JOBS[job_id]
+
+
+# ---------- Замечания эксперта (W07) ----------
+
+
+class FeedbackRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    client_id: str = Field(..., min_length=8, max_length=64, pattern="^[A-Za-z0-9_-]+$")
+    snapshot: str = Field(..., max_length=80)
+    candidate: str | None = Field(None, max_length=120)
+    event: str | None = Field(None, max_length=160)
+    section: str = Field(..., max_length=60)
+    kind: str = Field(..., pattern="^(role|merge|interpretation|other)$")
+    comment: str = Field(..., min_length=3, max_length=4000)
+    link: str | None = Field(None, max_length=500)
+
+
+def _feedback_file() -> Path:
+    return snapshot.DEFAULT_OUT.parent / "data" / "feedback.jsonl"
+
+
+@router.post("/feedback", status_code=201)
+def post_feedback(req: FeedbackRequest):
+    """Принимает замечание и возвращает его ID. Повтор с тем же client_id не создаёт дубль."""
+    if not SNAP_RE.match(req.snapshot):
+        raise HTTPException(422, "snapshot: неизвестный срез")
+    path = _feedback_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _JOB_LOCK:
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                rec = json.loads(line)
+                if rec.get("client_id") == req.client_id:
+                    return {"id": rec["id"], "status": "received", "duplicate": True}
+        rec = {
+            "id": "FB-" + uuid.uuid4().hex[:8].upper(),
+            **req.model_dump(),
+            "received_at": datetime.now().isoformat(timespec="seconds"),
+        }
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return {"id": rec["id"], "status": "received", "duplicate": False}

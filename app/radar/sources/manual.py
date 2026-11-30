@@ -26,3 +26,8 @@ def load_manual_events(path: Path) -> list[dict]:
         if missing:
             raise ValueError(f"Ручное событие {row.get('id')}: нет полей {missing}")
     return rows
+
+
+def drafts(rows: list[dict]) -> list[str]:
+    """Записи без цитаты или проверившего: черновики, в срез не идут (видно в отчёте)."""
+    return [r["id"] for r in rows if not r.get("evidence_quote") or not r.get("checked_by")]

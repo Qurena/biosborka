@@ -454,3 +454,10 @@ details.trial p { margin: 4px 0; }
   .snap-select select { min-width: 0; width: 100%; }
 }
 .chip.cause { white-space: normal; max-width: 100%; }
+fieldset.modes { border: 1px solid var(--line); border-radius: var(--radius-s); padding: 8px 12px; margin: 12px 0; display: grid; gap: 6px; }
+label.radio { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-size: 13px; }
+label.radio .small { flex-basis: 100%; padding-left: 22px; }
+dialog.fb-dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; width: min(520px, 94vw); box-shadow: var(--shadow-hover); }
+dialog.fb-dialog::backdrop { background: rgba(16, 38, 61, .35); }
+dialog.fb-dialog textarea, dialog.fb-dialog select, dialog.fb-dialog input { width: 100%; }
+.fb-preview { white-space: pre-wrap; background: var(--tint); border-radius: var(--radius-s); padding: 8px; margin: 8px 0; }

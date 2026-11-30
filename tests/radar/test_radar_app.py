@@ -425,7 +425,7 @@ def test_run_validation(client):
 
 
 def test_run_job_builds_snapshot(client, monkeypatch):
-    def fake_run(start, end, out_dir, cache, max_pages, label, previous, log):
+    def fake_run(start, end, out_dir, cache, max_pages, label, previous, log, **kw):
         log("ctgov: 0 записей")
         path = out_dir / f"radar_{start}_{end}.json"
         shutil.copy(out_dir / B, path)
