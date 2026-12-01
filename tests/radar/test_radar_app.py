@@ -667,23 +667,41 @@ def test_scale_uses_clickable_scores():
     assert '["?", 0, 1, 2, 3, 4]' in js and "Коридор" in js
 
 
-def test_tour_steps_target_existing_elements():
+def _tours_block(js):
+    return js[js.index("const TOURS = {") : js.index("const tour = {")]
+
+
+def test_each_section_has_its_own_instruction():
+    """У каждого раздела своя инструкция; селекторы шагов существуют в разметке."""
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     html = (WEB / "index.html").read_text(encoding="utf-8")
-    block = js[js.index("const TOUR = [") : js.index("const tour = {")]
+    block = _tours_block(js)
+    sections = re.findall(r"^  (\w+): \[", block, flags=re.M)
+    tabs = {h.split("/")[1] for h in re.findall(r'href="(#/[a-z]+)" data-tab', html)}
+    assert tabs <= set(sections) and "dossier" in sections
+    for name in sections:
+        part = block[block.index(f"  {name}: [") :]
+        part = part[: part.index("\n  ],")]
+        assert len(re.findall(r"title: ", part)) >= 4, name
     sels = re.findall(r'sel: "([^"]+)"', block)
-    assert len(sels) >= 12
     markup = js + html
     for sel in sels:
-        for part in sel.split():
-            if part.startswith("#"):
-                assert f'id="{part[1:]}"' in markup, sel
-            elif part.startswith("."):
-                assert re.search(rf'class="[^"]*\b{re.escape(part[1:])}\b', markup), sel
-    hashes = set(re.findall(r'hash: "(#/[a-z]+)', block))
-    tabs = set(re.findall(r'href="(#/[a-z]+)" data-tab', html))
-    assert hashes <= tabs | {"#/release"}
-    assert 'id="tour-btn"' in html and "tourDone" in js and "Escape" in js
+        for token in sel.split():
+            for piece in re.findall(r"[#.][\w-]+", token):
+                if piece.startswith("#"):
+                    assert f'id="{piece[1:]}"' in markup, sel
+                else:
+                    rx = rf'class(Name)?[=:] ?"[^"]*\b{re.escape(piece[1:])}\b'
+                    assert re.search(rx, markup), sel
+
+
+def test_instruction_autostarts_once_per_device_and_sits_next_to_title():
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    assert '"howto:" + name' in js and "localStorage.setItem(key" in js
+    assert 'h1.insertAdjacentElement("afterend"' in js and "Как пользоваться" in js
+    assert 'id="tour-btn"' not in html  # не в верхней плашке
+    assert "HINT_TAIL" in js and "инструкцию ещё раз" in js and "Escape" in js
 
 
 # ---------- стиль текстов: от лица команды, без тире и противительных союзов ----------
@@ -691,7 +709,7 @@ ADVERSATIVE = re.compile(r" — | – |\bно\b|\bоднако\b|\bзато\b|\b
 
 
 def _user_texts(js):
-    tour = js[js.index("const TOUR = [") : js.index("const tour = {")]
+    tour = js[js.index("const TOURS = {") : js.index("const tour = {")]
     texts = re.findall(r'(?:text|title): "([^"]+)"', tour)
     texts += re.findall(r'hint\("([^"]+)"\)', js)
     return texts

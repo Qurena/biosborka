@@ -508,3 +508,9 @@ details.why p { margin: 4px 0 0; color: var(--ink-2); }
 .bar .dot { position: absolute; top: 50%; width: 14px; height: 14px; margin-left: -7px; transform: translateY(-50%);
   border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px #fff, 0 1px 3px rgba(16,38,61,.25); }
 .bar.is-stop .fill, .bar.is-stop .dot { background: var(--bad); opacity: .75; }
+
+.howto { margin-left: 4px; display: inline-flex; align-items: center; gap: 6px; color: var(--teal);
+  border-color: color-mix(in srgb, var(--teal) 35%, var(--line)); }
+.howto span { font-size: 10px; }
+.page-head, .dossier-head > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dossier-head > div:first-child p { flex-basis: 100%; }

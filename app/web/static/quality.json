@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-01 13:44",
- "total": 224,
- "passed": 224,
- "seconds": 40.002044,
+ "generated_at": "2026-12-01 20:30",
+ "total": 225,
+ "passed": 225,
+ "seconds": 14.188185,
  "suites": [
   {
    "file": "test_audit_p0.py",
@@ -42,8 +42,8 @@
   },
   {
    "file": "test_radar_app.py",
-   "passed": 58,
-   "total": 58,
+   "passed": 59,
+   "total": 59,
    "about": "Все экраны, фильтры, досье, пересчёт и тур работают; тексты написаны простым языком"
   },
   {
