@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-01 20:52",
- "total": 242,
- "passed": 242,
- "seconds": 13.674676,
+ "generated_at": "2026-12-01 21:22",
+ "total": 245,
+ "passed": 245,
+ "seconds": 14.019571,
  "suites": [
   {
    "file": "test_audit_p0.py",
@@ -27,6 +27,12 @@
    "passed": 15,
    "total": 15,
    "about": "Данные из ChEMBL, Europe PMC и Orange Book разбираются верно и заполняют оценку"
+  },
+  {
+   "file": "test_extra_sources.py",
+   "passed": 3,
+   "total": 3,
+   "about": ""
   },
   {
    "file": "test_http_and_isolation.py",

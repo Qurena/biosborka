@@ -847,6 +847,27 @@ function moleculeCard(m) {
   if (ob) {
     rows.push(["Патенты США", `Действуют до ${esc(shortDate(ob.last_expiry))}, всего ${ob.n_patents}${ob.substance_patent ? ", есть патент на само вещество" : ""}. <a href="https://www.accessdata.fda.gov/scripts/cder/ob/" target="_blank" rel="noopener">FDA Orange Book</a>`]);
   }
+  // Дополнительные открытые источники: CT.gov по миру и России, Open Targets, PubChem, EMA, FDA
+  const x = m.extra || {};
+  const tw = x.trials_world;
+  if (tw && tw.total) {
+    const top = Object.entries(tw.countries || {}).slice(0, 5).map(([c, n]) => `${esc(c)} ${n}`).join(", ");
+    rows.push(["Исследования в мире", `${nf(tw.total)} исследований в ${nf(tw.n_countries)} странах, чаще всего ${top}.
+      ${tw.n_russia ? `В России ${tw.n_russia}, например ${tw.russia.slice(0, 3).map((r) => `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.nct)}</a>`).join(", ")}.` : "Площадок в России нет."}
+      <a href="${esc(tw.search_url)}" target="_blank" rel="noopener">Все в CT.gov ↗</a>`]);
+  }
+  const ot = x.opentargets;
+  if (ot) {
+    rows.push(["Показания в мире", `Самая поздняя стадия ${esc(ot.stage_ru)}. ${ot.n_indications ? `Изучается в ${ot.n_indications} показаниях.` : ""}
+      <div class="pill-row mt-s">${ot.indications.slice(0, 5).map((i) => `<span class="chip">${esc(i.name)}, ${esc(i.stage)}</span>`).join("")}</div>
+      ${ot.warnings.length ? `<p class="small stop-line">Предупреждения регуляторов ${ot.warnings.map((w) => esc(w.type + (w.country ? ", " + w.country : ""))).join("; ")}</p>` : ""}
+      <a href="${esc(ot.url)}" target="_blank" rel="noopener">Open Targets ↗</a>`]);
+  }
+  const pc = x.pubchem;
+  if (pc) rows.push(["Вещество", `Формула ${esc(pc.formula)}, масса ${esc(pc.weight)}${pc.cas ? `, CAS ${esc(pc.cas)}` : ""}. <a href="${esc(pc.url)}" target="_blank" rel="noopener">PubChem ↗</a>`]);
+  if (x.ema) rows.push(["Европейский союз", x.ema.records.map((r) => `${esc(r.name)}, ${esc(r.status_ru)}`).join("; ") + `. <a href="${esc(x.ema.url)}" target="_blank" rel="noopener">EMA ↗</a>`]);
+  if (x.fda_label) rows.push(["Инструкция FDA", `${esc(x.fda_label.indication.slice(0, 280))}${x.fda_label.indication.length > 280 ? "…" : ""}${x.fda_label.boxed_warning ? ` <span class="stop-line">Есть предупреждение в рамке.</span>` : ""} <a href="${esc(x.fda_label.url)}" target="_blank" rel="noopener">DailyMed ↗</a>`]);
+  if (x.russia) rows.push(["Проверить в России", `<a href="${esc(x.russia.grls)}" target="_blank" rel="noopener">ГРЛС по названию «${esc(x.russia.query)}» ↗</a>, <a href="${esc(x.russia.trials)}" target="_blank" rel="noopener">реестр разрешённых КИ ↗</a>, <a href="${esc(x.russia.prices)}" target="_blank" rel="noopener">предельные цены ↗</a>, <a href="${esc(x.russia.guidelines)}" target="_blank" rel="noopener">клинические рекомендации ↗</a>. <span class="muted small">${esc(x.russia.note)}</span>`]);
   if (!rows.length) rows.push(["Итог", "В открытых базах мы пока ничего не нашли об этой молекуле."]);
   return fold("Молекула и мировой контекст", rows.map(([k, v]) => `<div class="story-row"><span>${k}</span><div>${v}</div></div>`).join(""));
 }

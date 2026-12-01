@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Биосборка, мобильная версия: пять вариантов</title>
+<link rel="stylesheet" href="https://qurena.vps.webdock.cloud:50043/static/fonts/plex.css">
+<style>
+:root { --ink:#142433; --ink2:#33465a; --muted:#5f7286; --line:#e1e7ee; --line2:#eef2f6; --bg:#f4f7f9; --paper:#fff; --tint:#f7fafb;
+  --navy:#10263d; --teal:#0e8c7c; --teal-soft:#e3f3f0; --dev:#0e8c7c; --lic:#2f6bd1; --mfg:#a8429c; --watch:#8f6a00; --down:#6b7a8a; --bad:#c4505a;
+  --g0:#eef6f1; --g1:#d7ecdf; --g2:#b9ddc8; --g3:#8fc9a9; --g4:#5fae86; --gink:#1f5b40;
+  font: 14px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+* { box-sizing: border-box; } body { margin: 0; padding: 32px 24px 64px; }
+h1 { font-size: 24px; font-weight: 600; margin: 0 0 6px; color: var(--navy); }
+.intro { max-width: 760px; color: var(--ink2); margin: 0 0 28px; }
+.variant { margin: 0 0 44px; }
+.variant h2 { font-size: 18px; font-weight: 600; margin: 0 0 4px; color: var(--navy); }
+.variant p.about { margin: 0 0 14px; color: var(--ink2); max-width: 760px; }
+.phones { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.phone { width: 360px; height: 740px; border: 1px solid #c9d3dd; border-radius: 28px; background: var(--paper); overflow: hidden; position: relative;
+  display: flex; flex-direction: column; }
+.phone .cap { font-size: 12px; color: var(--muted); margin: 0 0 6px 6px; }
+.screen { flex: 1; overflow-y: auto; position: relative; }
+.status { height: 26px; flex: none; }
+.appbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px 10px; border-bottom: 1px solid var(--line); flex: none; }
+.logo { width: 24px; height: 24px; border-radius: 50%; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, #2fb8a2 0 2.5px, transparent 3.5px), var(--navy); }
+.logo::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, rgba(47,184,162,.65) 0 46deg, transparent 46deg); animation: sw 4.5s linear infinite; }
+@keyframes sw { to { transform: rotate(360deg); } }
+.appbar b { font-weight: 600; color: var(--navy); } .appbar small { color: var(--muted); display: block; font-size: 12px; }
+.back { color: var(--lic); font-size: 14px; }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+.r-разработка { color: #0b6c60; background: #e3f3f0; } .r-лицензирование { color: #224f9c; background: #e6eefb; }
+.r-производство { color: #7d3174; background: #f5e8f3; } .r-наблюдать { color: #6b5000; background: #f6efdc; }
+.st { font-size: 12px; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; min-width: 30px; text-align: center; padding: 1px 6px; border-radius: 3px; font-weight: 600; font-size: 12px; color: var(--gink); font-variant-numeric: tabular-nums; }
+.g0 { background: var(--g0); } .g1 { background: var(--g1); } .g2 { background: var(--g2); } .g3 { background: var(--g3); } .g4 { background: var(--g4); color: #fff; }
+.gq { background: repeating-linear-gradient(135deg, var(--line2) 0 4px, #fff 4px 7px); color: var(--muted); }
+.btn { display: block; text-align: center; padding: 11px; border-radius: 6px; background: var(--navy); color: #fff; font-weight: 600; text-decoration: none; }
+.btn.ghost { background: var(--paper); color: var(--navy); border: 1px solid var(--line); }
+.sec { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.sec h4 { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.sec p { margin: 0; }
+.ruler { position: relative; height: 8px; background: var(--line2); border-radius: 2px; }
+.ruler .t { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--navy); opacity: .45; }
+.ruler .m { position: absolute; top: 50%; width: 12px; height: 12px; margin-left: -6px; transform: translateY(-50%); border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 2px #fff; }
+.ruler .f { position: absolute; top: 0; bottom: 0; background: var(--g3); border-radius: 2px; }
+.rlab { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 3px; }
+.kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; font-size: 13px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.doms { display: grid; gap: 6px; }
+.dom { display: grid; grid-template-columns: 1fr auto; align-items: center; font-size: 13px; }
+ul.gaps { margin: 0; padding-left: 18px; color: var(--ink2); font-size: 13px; }
+/* ---------- вариант 1 ---------- */
+.v1 .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.v1 .row .n { font-size: 17px; font-weight: 600; } .v1 .row .c { font-size: 12px; color: var(--muted); }
+.v1 .row .s { grid-row: span 2; align-self: center; font-size: 26px; font-weight: 600; color: var(--navy); }
+.v1 .row.sel { background: var(--tint); }
+.v1 .hero { padding: 16px; border-bottom: 1px solid var(--line); }
+.v1 .hero .n { font-size: 22px; font-weight: 600; color: var(--navy); }
+.v1 .hero .sc { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 8px; } .v1 .hero .sc b { font-size: 40px; font-weight: 600; line-height: 1; }
+/* ---------- вариант 2 ---------- */
+.v2 .row { padding: 14px 16px 16px; border-bottom: 1px solid var(--line); }
+.v2 .row .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.v2 .row .n { font-size: 16px; font-weight: 600; } .v2 .row .s { font-size: 15px; font-weight: 600; }
+.v2 .passport { margin: 0 16px; border: 1px solid var(--line); border-radius: 6px; }
+.v2 .passport .head { padding: 14px; border-bottom: 1px solid var(--line); }
+.v2 .passport .head .n { font-size: 20px; font-weight: 600; color: var(--navy); }
+.v2 .passport .sec { padding: 12px 14px; }
+.v2 .passport .sec:last-child { border-bottom: 0; }
+/* ---------- вариант 3 ---------- */
+.v3 .row { display: grid; grid-template-columns: 34px 1fr auto; gap: 0 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.v3 .idx { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 4px; font-weight: 600; color: #fff; }
+.v3 .idx.r-разработка { background: var(--dev); color: #fff; } .v3 .idx.r-лицензирование { background: var(--lic); color: #fff; } .v3 .idx.r-наблюдать { background: var(--watch); color: #fff; }
+.v3 .row .n { font-size: 16px; font-weight: 600; } .v3 .row .c { font-size: 12px; color: var(--muted); }
+.v3 .row .s { font-size: 20px; font-weight: 600; }
+.v3 .sheet { margin: 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+.v3 .sheet .head { padding: 16px; display: grid; grid-template-columns: 1fr auto; gap: 8px; border-bottom: 1px solid var(--line); }
+.v3 .sheet .n { font-size: 21px; font-weight: 600; color: var(--navy); }
+.v3 .stamp { border: 2px solid var(--teal); color: var(--teal); padding: 6px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; text-align: center; transform: rotate(-3deg); align-self: start; line-height: 1.25; }
+.v3 .stamp.check { border-color: var(--watch); color: var(--watch); }
+.v3 .part { padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 22px 1fr; gap: 0 10px; }
+.v3 .part i { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.v3 .part h4 { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--navy); }
+/* ---------- вариант 4 ---------- */
+.v4 .row { display: grid; grid-template-columns: 22px 1fr 44px; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.v4 .row .r { color: var(--muted); } .v4 .row .n { font-weight: 600; font-size: 15px; }
+.v4 .row .s { text-align: right; font-weight: 600; font-size: 16px; }
+.v4 .bar { height: 4px; background: var(--line2); border-radius: 2px; margin-top: 5px; } .v4 .bar span { display: block; height: 100%; background: var(--teal); border-radius: 2px; }
+.v4 .open { background: var(--tint); border-bottom: 1px solid var(--line); padding: 4px 16px 16px 48px; }
+.v4 .open .sec { padding: 10px 0; border-bottom: 1px solid var(--line2); }
+.v4 .open .sec:last-of-type { border-bottom: 0; }
+/* ---------- вариант 5 ---------- */
+.v5 .row { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.v5 .row .n { font-weight: 600; font-size: 16px; } .v5 .row .s { font-weight: 600; font-size: 18px; }
+.v5 .shade { position: absolute; inset: 0; background: rgba(16,38,61,.28); }
+.v5 .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 14px 14px 0 0; box-shadow: 0 -1px 0 var(--line); }
+.v5 .sheet.half { height: 58%; } .v5 .sheet.full { top: 10px; border-radius: 14px 14px 0 0; overflow-y: auto; }
+.v5 .grab { width: 36px; height: 4px; border-radius: 2px; background: #c9d3dd; margin: 8px auto 4px; }
+.v5 .sheet .head { padding: 6px 16px 12px; }
+.v5 .sheet .n { font-size: 20px; font-weight: 600; color: var(--navy); }
+.v5 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); margin: 0 16px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.v5 .facts div { background: #fff; padding: 10px; } .v5 .facts small { display: block; color: var(--muted); font-size: 12px; } .v5 .facts b { font-size: 15px; font-weight: 600; }
+.pad { padding: 14px 16px; }
+</style></head><body>
+<h1>Мобильная версия радара: пять вариантов</h1>
+<p class="intro">На телефоне в списке остаются только название молекулы и её приоритет разбора по шкале команды. Подробности открываются по нажатию. Все макеты собраны на реальных данных выпуска B (1 октября–28 ноября 2026). Компьютерная версия сайта не меняется. Выберите вариант, и мы внедрим его.</p>
+<div id="root"></div>
+<script>
+const DATA = {"period": {"from": "2026-10-01", "to": "2026-11-28"}, "items": [{"id": "afimetoran", "name": "afimetoran", "priority": 83.8, "action": "разработка", "status": "Автоматическая гипотеза", "cond": "Cutaneous Lupus Erythematosus (CLE)", "phase": "Phase 2/3", "event": {"type": "enrollment_started", "label": "Начало набора", "title": "Study of Afimetoran in Adults With Cutaneous Lupus Erythematosus", "date": "2026-11-03", "url": "https://clinicaltrials.gov/study/NCT07881120", "record_id": "NCT07881120", "source": "ctgov", "published_at": "2026-11-10", "fetched_at": "2026-11-29T15:12:41+00:00", "quote": null, "in_period": true, "expected": {"primary_completion": "2030-04"}, "program_signals": [], "why_stopped": null, "date_basis": null}, "next": "Проверить патентную чистоту и перенос технологии на площадку.", "reason": "У кандидата поздняя стадия и крупное исследование, мало конкурентов с той же мишенью, в России, вероятно, нет такой терапии и права, вероятно, доступны. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.", "domains": {"clinical": [2.5, 3.5, "Клиника"], "access": [2.0, 4.0, "Доступ в РФ"], "competition": [3.5, 4.0, "Конкуренты"], "economics": [null, null, "Экономика"], "rights": [2.0, 4.0, "Права"], "execution": [4.0, 4.0, "Исполнение"]}, "s": [51.25, 97.5], "gaps": ["Российская группа пациентов не описана: стадия, линия лечения и численность.", "Не указано, с каким лечением сравнивать препарат в России.", "В реестре нет размещённых результатов. Нужны статьи или сообщения спонсора.", "Для расчёта рынка России не хватает числа пациентов, доступа к лечению и цены."], "aliases": ["BLN-256", "afimetoran"], "sponsors": ["Beeline Medicines Corporation"], "mech": "Toll-like receptor 8 inhibitor", "patents": 0, "risk": "Клинические данные пока слабые.", "trigger": "Вернёмся к решению после данных основного исследования. Спонсор планирует завершить сбор данных по первичной точке к 2030-04, публикация может прийти позже."}, {"id": "bomedemstat", "name": "bomedemstat", "priority": 78.5, "action": "разработка", "status": "Автоматическая гипотеза", "cond": "Polycythemia Vera", "phase": "Phase 2/3", "event": {"type": "enrollment_started", "label": "Начало набора", "title": "A Clinical Trial of Bomedemstat in Participants With Polycythemia Vera (MK-3543-025).", "date": "2026-10-29", "url": "https://clinicaltrials.gov/study/NCT07722611", "record_id": "NCT07722611", "source": "ctgov", "published_at": "2026-11-23", "fetched_at": "2026-11-29T15:12:29+00:00", "quote": null, "in_period": true, "expected": {"primary_completion": "2032-06-25"}, "program_signals": [], "why_stopped": null, "date_basis": null}, "next": "Проверить патентную чистоту и перенос технологии на площадку.", "reason": "У кандидата поздняя стадия и крупное исследование, мало конкурентов с той же мишенью и в России, вероятно, нет такой терапии. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.", "domains": {"clinical": [2.7, 3.7, "Клиника"], "access": [2.0, 4.0, "Доступ в РФ"], "competition": [3.5, 4.0, "Конкуренты"], "economics": [null, null, "Экономика"], "rights": [0.7, 1.7, "Права"], "execution": [4.0, 4.0, "Исполнение"]}, "s": [47.38, 89.88], "gaps": ["Российская группа пациентов не описана: стадия, линия лечения и численность.", "Не указано, с каким лечением сравнивать препарат в России.", "В реестре нет размещённых результатов. Нужны статьи или сообщения спонсора.", "Для расчёта рынка России не хватает числа пациентов, доступа к лечению и цены."], "aliases": ["IMG-7289", "MK-3543", "bomedemstat"], "sponsors": ["Merck Sharp & Dohme LLC"], "mech": "Lysine-specific histone demethylase 1 inhibitor", "patents": 4, "risk": "Права на Россию могут быть недоступны.", "trigger": "Вернёмся к решению после данных основного исследования. Спонсор планирует завершить сбор данных по первичной точке к 25.06.2032, публикация может прийти позже."}, {"id": "foscenvivint", "name": "foscenvivint", "priority": 77.8, "action": "разработка", "status": "Автоматическая гипотеза", "cond": "Liver Cirrhosis", "phase": "Phase 2", "event": {"type": "enrollment_started", "label": "Начало набора", "title": "A Phase 2 Study of Foscenvivint in Liver Cirrhosis Patients Caused by HIV/HCV Co-infection With Hemophilia", "date": "2026-10-01", "url": "https://clinicaltrials.gov/study/NCT07681089", "record_id": "NCT07681089", "source": "ctgov", "published_at": "2026-10-05", "fetched_at": "2026-11-29T15:13:03+00:00", "quote": null, "in_period": true, "expected": {"primary_completion": "2027-11-30"}, "program_signals": [], "why_stopped": null, "date_basis": null}, "next": "Проверить патентную чистоту и перенос технологии на площадку.", "reason": "У кандидата мало конкурентов с той же мишенью, в России, вероятно, нет такой терапии и права, вероятно, доступны. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.", "domains": {"clinical": [1.7, 2.7, "Клиника"], "access": [2.0, 4.0, "Доступ в РФ"], "competition": [3.5, 4.0, "Конкуренты"], "economics": [null, null, "Экономика"], "rights": [2.0, 4.0, "Права"], "execution": [4.0, 4.0, "Исполнение"]}, "s": [47.25, 93.5], "gaps": ["Российская группа пациентов не описана: стадия, линия лечения и численность.", "Не указано, с каким лечением сравнивать препарат в России.", "В реестре нет размещённых результатов. Нужны статьи или сообщения спонсора.", "Для расчёта рынка России не хватает числа пациентов, доступа к лечению и цены."], "aliases": ["OP-724", "foscenvivint", "pri-724 (former name)"], "sponsors": ["Kiminori Kimura, MD"], "mech": "CBP/beta catenin inhibitor", "patents": 0, "risk": "Клинические данные пока слабые.", "trigger": "Вернёмся к решению после данных основного исследования. Спонсор планирует завершить сбор данных по первичной точке к 30.11.2027, публикация может прийти позже."}, {"id": "cemdisiran", "name": "cemdisiran", "priority": 76.2, "action": "лицензирование", "status": "Автоматическая гипотеза", "cond": "", "phase": "Registration", "event": {"type": "approval", "label": "Одобрение (новый препарат)", "title": "FDA approval: LIVSAYIS (NDA221251)", "date": "2026-11-18", "url": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=221251", "record_id": "NDA221251", "source": "openfda", "published_at": "2026-11-19", "fetched_at": "2026-11-29T15:13:14+00:00", "quote": null, "in_period": true, "expected": {}, "program_signals": [], "why_stopped": null, "date_basis": null}, "next": "Запросить у правообладателя права на Россию и условия.", "reason": "Препарат одобрен FDA. Регистрацию в России (ГРЛС) мы ещё не проверяли, поэтому советуем обсудить лицензию после этой проверки.", "domains": {"clinical": [3.1, 4.0, "Клиника"], "access": [2.0, 4.0, "Доступ в РФ"], "competition": [3.5, 4.0, "Конкуренты"], "economics": [null, null, "Экономика"], "rights": [2.0, 4.0, "Права"], "execution": [1.6, 1.6, "Исполнение"]}, "s": [45.25, 91.0], "gaps": ["Российская группа пациентов не описана: стадия, линия лечения и численность.", "Не указано, с каким лечением сравнивать препарат в России.", "В реестре нет размещённых результатов. Нужны статьи или сообщения спонсора.", "Для расчёта рынка России не хватает числа пациентов, доступа к лечению и цены."], "aliases": ["cemdisiran", "livsayis"], "sponsors": ["REGENERON PHARMACEUTICALS"], "mech": "Complement C5 mRNA RNAi inhibitor", "patents": 0, "risk": "Площадка компании плохо подходит для такой технологии.", "trigger": "Вернёмся к решению после публикации результатов или регистрации препарата."}, {"id": "linperlisib", "name": "linperlisib", "priority": 74.0, "action": "разработка", "status": "Требует проверки", "cond": "Acquired Pure Red Cell Aplasia", "phase": "Phase 2", "event": {"type": "trial_stopped", "label": "Исследование остановлено / прекращено", "title": "Linperlisib in the Treatment of aPRCA", "date": "2026-11-02", "url": "https://clinicaltrials.gov/study/NCT07031115", "record_id": "NCT07031115", "source": "ctgov", "published_at": "2026-11-02", "fetched_at": "2026-11-29T15:12:48+00:00", "quote": "The manufacturing enterprise has stopped the supply of drugs", "in_period": true, "expected": {}, "program_signals": [], "why_stopped": "The manufacturing enterprise has stopped the supply of drugs", "date_basis": "last_update"}, "next": "Проверить клинический и регуляторный риск.", "reason": "У кандидата мало конкурентов с той же мишенью, в России, вероятно, нет такой терапии и права, вероятно, доступны. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.", "domains": {"clinical": [1.7, 2.7, "Клиника"], "access": [2.0, 4.0, "Доступ в РФ"], "competition": [2.5, 3.5, "Конкуренты"], "economics": [null, null, "Экономика"], "rights": [2.0, 4.0, "Права"], "execution": [4.0, 4.0, "Исполнение"]}, "s": [44.75, 92.25], "gaps": ["Российская группа пациентов не описана: стадия, линия лечения и численность.", "Не указано, с каким лечением сравнивать препарат в России.", "В реестре нет размещённых результатов. Нужны статьи или сообщения спонсора.", "Для расчёта рынка России не хватает числа пациентов, доступа к лечению и цены."], "aliases": ["linperlisib"], "sponsors": ["Peking Union Medical College Hospital"], "mech": "ингибитор PI3K", "patents": 0, "risk": "Клинические данные пока слабые.", "trigger": "Вернёмся к решению после публикации результатов или регистрации препарата."}], "periodText": "1 октября–28 ноября 2026"};
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nf = (v, d = 0) => v == null ? "нет" : Number(v).toLocaleString("ru-RU", { maximumFractionDigits: d });
+const ROUTE = { "наблюдать": "наблюдение" };
+const route = (a) => `<span class="badge r-${esc(a)}">${esc(ROUTE[a] || a)}</span>`;
+const PH = (p) => (p || "").replace("Registration", "регистрация").replace(/Phase (\d)\/(\d)/, "фаза $1–$2").replace(/Phase (\d)/, "фаза $1");
+const EV = { enrollment_started: "Начало набора", trial_stopped: "Остановка исследования", approval: "Одобрение FDA", results_posted: "Опубликованы результаты", trial_registered: "Регистрация исследования" };
+const date = (s) => s ? s.slice(0, 10).split("-").reverse().join(".") : "";
+const ev = (i) => i.event ? `${EV[i.event.type] || i.event.label}, ${date(i.event.date)}` : "события в периоде нет";
+const status = (i) => i.status === "Требует проверки" ? "гипотеза, требует проверки" : "автоматическая гипотеза";
+const g = (lo, hi) => lo == null ? `<span class="pill gq">?</span>` : `<span class="pill g${Math.round((lo + hi) / 2)}">${nf(lo, 1)}${hi !== lo ? "–" + nf(hi, 1) : ""}</span>`;
+const doms = (i) => `<div class="doms">${Object.values(i.domains).map(([lo, hi, l]) => `<div class="dom"><span>${esc(l)}</span>${g(lo, hi)}</div>`).join("")}</div>`;
+const ruler = (v, s) => `<div class="ruler">${s ? `<div class="f" style="left:${s[0]}%;width:${Math.max(1, s[1] - s[0])}%"></div>` : ""}<div class="t" style="left:40%"></div><div class="t" style="left:65%"></div><div class="m" style="left:${v}%"></div></div><div class="rlab"><span>0</span><span>40</span><span>65</span><span>100</span></div>`;
+const gaps = (i) => `<ul class="gaps">${i.gaps.slice(0, 3).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+const bar = (title, sub) => `<div class="status"></div><div class="appbar"><span class="logo"></span><div><b>${title}</b><small>${sub}</small></div></div>`;
+const backbar = (t) => `<div class="status"></div><div class="appbar"><span class="back">Назад</span><b style="margin-left:auto;margin-right:auto">${esc(t)}</b><span style="width:38px"></span></div>`;
+const items = DATA.items, A = items[1];
+const phone = (cap, inner) => `<div><div class="cap">${cap}</div><div class="phone">${inner}</div></div>`;
+const P = DATA.periodText;
+
+const V = [];
+// 1. Журнал
+V.push({ k: "v1", t: "Вариант 1. Журнал", a: "Список как страница лабораторного журнала: название слева, крупный приоритет справа. Нажатие открывает отдельный экран-отчёт: сначала итог и шкала, ниже решение, событие, следующий шаг, оценка по шести направлениям и пробелы.",
+  s: [phone("Список", bar("Выпуск", P) + `<div class="screen">${items.map((i, n) => `<div class="row ${n === 1 ? "sel" : ""}"><span class="n">${esc(i.name)}</span><span class="s num">${nf(i.priority)}</span><span class="c">${esc(i.cond)}</span></div>`).join("")}</div>`),
+      phone("Отчёт по молекуле", backbar("Досье") + `<div class="screen"><div class="hero"><div class="n">${esc(A.name)}</div><div class="st">${esc(A.cond)}, ${PH(A.phase)}</div>
+        <div class="sc"><b class="num">${nf(A.priority)}</b><span class="st">приоритет разбора из 100</span></div>${ruler(A.priority)}</div>
+        <div class="sec"><h4>Решение</h4><p>${route(A.action)} <span class="st">${status(A)}</span></p></div>
+        <div class="sec"><h4>Событие</h4><p>${ev(A)}</p></div>
+        <div class="sec"><h4>Следующий шаг</h4><p>${esc(A.next)}</p></div>
+        <div class="sec"><h4>Оценка по направлениям</h4>${doms(A)}</div>
+        <div class="sec"><h4>Чего не хватает</h4>${gaps(A)}</div>
+        <div class="pad"><a class="btn">Полное досье</a></div></div>`)] });
+// 2. Линейка
+V.push({ k: "v2", t: "Вариант 2. Линейка", a: "Фирменная деталь радара, измерительная линейка с засечками 40 и 65, стоит под каждой молекулой. Карточка оформлена как паспорт вещества: сверху линейка и итог, ниже таблица характеристик и оценка по направлениям.",
+  s: [phone("Список", bar("Выпуск", P) + `<div class="screen">${items.map((i) => `<div class="row"><div class="top"><span class="n">${esc(i.name)}</span><span class="s num">${nf(i.priority)}</span></div>${ruler(i.priority, i.s)}</div>`).join("")}</div>`),
+      phone("Паспорт молекулы", backbar(A.name) + `<div class="screen" style="padding-top:12px"><div class="passport"><div class="head"><div class="n">${esc(A.name)}</div><p class="st" style="margin:2px 0 12px">${route(A.action)} ${status(A)}</p>${ruler(A.priority, A.s)}<p class="st" style="margin:6px 0 0">приоритет ${nf(A.priority)}, диапазон оценки ${nf(A.s[0])}–${nf(A.s[1])}</p></div>
+        <div class="sec"><dl class="kv"><dt>Показание</dt><dd>${esc(A.cond)}</dd><dt>Стадия</dt><dd>${PH(A.phase)}</dd><dt>Механизм</dt><dd>${esc(A.mech || "не определён")}</dd><dt>Спонсор</dt><dd>${esc(A.sponsors[0] || "")}</dd><dt>Патенты РФ</dt><dd>${A.patents == null ? "не проверены" : "выданных " + A.patents}</dd><dt>Событие</dt><dd>${ev(A)}</dd></dl></div>
+        <div class="sec"><h4>Оценка по направлениям</h4>${doms(A)}</div>
+        <div class="sec"><h4>Следующий шаг</h4><p>${esc(A.next)}</p></div></div><div class="pad"><a class="btn">Полное досье</a></div></div>`)] });
+// 3. Папка досье
+V.push({ k: "v3", t: "Вариант 3. Папка досье", a: "В списке номер места окрашен цветом маршрута, это единственный цвет на экране. Карточка выглядит как лист досье со штампом статуса и пятью разделами кейса: когорта, препарат, доказательства, Россия, гипотеза.",
+  s: [phone("Список", bar("Выпуск", P) + `<div class="screen">${items.map((i, n) => `<div class="row"><span class="idx r-${esc(i.action)}">${n + 1}</span><div><div class="n">${esc(i.name)}</div><div class="c">${esc(i.cond)}</div></div><span class="s num">${nf(i.priority)}</span></div>`).join("")}</div>`),
+      phone("Лист досье", backbar("Досье") + `<div class="screen"><div class="sheet"><div class="head"><div><div class="n">${esc(A.name)}</div><div class="st">${esc(A.aliases.join(", "))}</div><p style="margin:8px 0 0">${route(A.action)} <span class="st">приоритет ${nf(A.priority)}</span></p></div><div class="stamp ${A.status === "Требует проверки" ? "check" : ""}">${A.status === "Требует проверки" ? "Требует<br>проверки" : "Гипотеза<br>радара"}</div></div>
+        <div class="part"><i>1</i><div><h4>Когорта</h4><p class="st">${esc(A.cond)}. Российская группа пациентов ещё не описана.</p></div></div>
+        <div class="part"><i>2</i><div><h4>Препарат</h4><p class="st">${esc(A.mech || "")}, ${PH(A.phase)}</p></div></div>
+        <div class="part"><i>3</i><div><h4>Доказательства</h4><p class="st">${ev(A)}</p></div></div>
+        <div class="part"><i>4</i><div><h4>Россия</h4><p class="st">${A.patents ? "Выданных патентов в базе Роспатента " + A.patents + ". " : ""}Регистрацию и цену проверим вручную.</p></div></div>
+        <div class="part" style="border-bottom:0"><i>5</i><div><h4>Гипотеза</h4><p class="st">${esc(A.next)}</p></div></div></div><div class="pad"><a class="btn">Полное досье</a></div></div>`)] });
+// 4. Раскрытие на месте
+V.push({ k: "v4", t: "Вариант 4. Раскрытие на месте", a: "Компактный рейтинг с тонкой полосой приоритета. Нажатие раскрывает карточку прямо под строкой, без перехода на другой экран, поэтому список всегда остаётся перед глазами.",
+  s: [phone("Список", bar("Выпуск", P) + `<div class="screen">${items.map((i, n) => `<div class="row"><span class="r num">${n + 1}</span><div><div class="n">${esc(i.name)}</div><div class="bar"><span style="width:${i.priority}%"></span></div></div><span class="s num">${nf(i.priority)}</span></div>`).join("")}</div>`),
+      phone("Карточка раскрыта", bar("Выпуск", P) + `<div class="screen">${items.map((i, n) => `<div class="row"><span class="r num">${n + 1}</span><div><div class="n">${esc(i.name)}</div><div class="bar"><span style="width:${i.priority}%"></span></div></div><span class="s num">${nf(i.priority)}</span></div>${n === 1 ? `<div class="open"><div class="sec"><p>${route(i.action)} <span class="st">${status(i)}</span></p><p class="st" style="margin-top:4px">${esc(i.cond)}, ${PH(i.phase)}</p></div><div class="sec"><h4>Событие</h4><p>${ev(i)}</p></div><div class="sec"><h4>Следующий шаг</h4><p>${esc(i.next)}</p></div><div class="sec"><h4>Оценка</h4>${doms(i)}</div><a class="btn ghost">Полное досье</a></div>` : ""}`).join("")}</div>`)] });
+// 5. Нижний лист
+V.push({ k: "v5", t: "Вариант 5. Нижний лист", a: "Нажатие поднимает лист снизу, как в картах. В половину экрана помещаются итог и четыре главных факта, свайп вверх разворачивает полный отчёт. Список виден под листом и не теряется.",
+  s: [phone("Лист на половину экрана", bar("Выпуск", P) + `<div class="screen">${items.map((i) => `<div class="row"><span class="n">${esc(i.name)}</span><span class="s num">${nf(i.priority)}</span></div>`).join("")}<div class="shade"></div><div class="sheet half"><div class="grab"></div><div class="head"><div class="n">${esc(A.name)}</div><p class="st" style="margin:2px 0 0">${route(A.action)} ${status(A)}</p></div>
+        <div class="facts"><div><small>Приоритет</small><b class="num">${nf(A.priority)}</b></div><div><small>Стадия</small><b>${PH(A.phase)}</b></div><div><small>Событие</small><b>${EV[A.event.type]}</b></div><div><small>Патенты РФ</small><b>${A.patents ?? "нет данных"}</b></div></div>
+        <div class="pad"><a class="btn">Развернуть отчёт</a></div></div></div>`),
+      phone("Полный отчёт", bar("Выпуск", P) + `<div class="screen"><div class="shade"></div><div class="sheet full"><div class="grab"></div><div class="head"><div class="n">${esc(A.name)}</div><p class="st" style="margin:2px 0 10px">${esc(A.cond)}</p>${ruler(A.priority, A.s)}</div>
+        <div class="sec"><h4>Почему</h4><p>${esc(A.reason)}</p></div><div class="sec"><h4>Следующий шаг</h4><p>${esc(A.next)}</p></div><div class="sec"><h4>Оценка по направлениям</h4>${doms(A)}</div><div class="sec"><h4>Главный риск</h4><p>${esc(A.risk)}</p></div><div class="sec"><h4>Чего не хватает</h4>${gaps(A)}</div><div class="pad"><a class="btn">Полное досье</a></div></div></div>`)] });
+
+document.getElementById("root").innerHTML = V.map((v) => `<section class="variant ${v.k}"><h2>${v.t}</h2><p class="about">${v.a}</p><div class="phones">${v.s.join("")}</div></section>`).join("");
+</script>
+</body></html>
