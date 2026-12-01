@@ -35,7 +35,7 @@ function countUp(root) {
     const t0 = performance.now(), dur = 600;
     const tick = (t) => {
       const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      el.textContent = parts.map((v) => nf(Math.round(v * e))).join(" / ");
+      el.textContent = parts.map((v) => nf(Math.round(v * e))).join(el.dataset.sep || " / ");
       if (k < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -311,11 +311,13 @@ async function viewRelease(params = {}) {
       <button class="ghost sm" type="button" id="release-export">Скачать выпуск</button>
     </div></div>
     <section aria-label="${title}"><h2>${title}</h2>
-      <div class="release-list">${r.release.map((c) => candidateCard(c, r.id)).join("") || "<p class='muted'>За этот период нет кандидатов, прошедших правила выпуска.</p>"}</div>
+      ${mobileList(r.release, releaseHref({}, r.id))}
+      <div class="release-list d-only">${r.release.map((c) => candidateCard(c, r.id)).join("") || "<p class='muted'>За этот период нет кандидатов, прошедших правила выпуска.</p>"}</div>
     </section>
-    ${watches.length ? fold("На контроле у аналитиков", '<div class="release-list">' + watches.map((c) => candidateCard(c, r.id)).join("") + "</div>", selectedWatch, count(watches.length)) : ""}
+    ${watches.length ? fold("На контроле у аналитиков", mobileList(watches, releaseHref({}, r.id)) + '<div class="release-list d-only">' + watches.map((c) => candidateCard(c, r.id)).join("") + "</div>", selectedWatch, count(watches.length)) : ""}
     ${renderCoverage(r, params.coverage === "1")}`;
   attachReview(r.id);
+  bindSheets(view);
   document.getElementById("release-export").addEventListener("click", () => exportRelease(r));
   if (params.item) {
     const row = [...view.querySelectorAll("[data-candidate]")].find((el) => el.dataset.candidate === params.item);
@@ -392,6 +394,98 @@ function candidateCard(c, snap) {
     <a class="btn-link primary" href="${esc(dossierHref(c.id, snap) + "&" + query)}">Открыть досье<span class="sr-only"> ${esc(c.name)}</span></a>
   </article>`;
 }
+
+// ---------- Телефон: список «название и оценка», по нажатию шторка с полным досье ----------
+const MOBILE = window.matchMedia("(max-width: 640px)");
+function scoreTone(q) {
+  if (!q || q.s_min === null || q.s_min === undefined) return "t-q";
+  if (q.admission === "Стоп") return "t-stop";
+  const m = (q.s_min + q.s_max) / 2;
+  return m >= 65 ? "t3" : m >= 40 ? "t2" : "t1";
+}
+// Число в списке и в шапке: приоритет разбора, по нему отсортирован выпуск. Цвет берётся из диапазона оценки.
+function scoreBadge(q, priority, cls = "m-score") {
+  const v = priority === null || priority === undefined ? null : Math.round(priority);
+  const tip = v === null ? "Приоритета пока нет" : `Приоритет разбора ${v} из 100`;
+  return `<span class="${cls} ${scoreTone(q)}" aria-label="${esc(tip)}"${v === null ? "" : ` data-count="${v}"`}>${v === null ? "?" : v}</span>`;
+}
+function mobileList(items, back) {
+  if (!items.length) return "";
+  return `<ul class="m-list m-only">${items.map((c) => `<li><a class="m-row" href="${esc(dossierHref(c.id) + "&" + new URLSearchParams({ back }))}" data-sheet="${esc(c.id)}" data-back="${esc(back)}">
+    <span class="m-name">${esc(c.name)}</span>${scoreBadge(c.queue, c.priority)}</a></li>`).join("")}</ul>`;
+}
+const sheet = { el: null, closing: false };
+const SHEET_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+function bindSheets(root) {
+  root.querySelectorAll("[data-sheet]").forEach((a) => a.addEventListener("click", (e) => {
+    if (!MOBILE.matches || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    openSheet(a.dataset.sheet, a.dataset.back);
+  }));
+}
+function openSheet(cid, back) {
+  closeSheet(true);
+  const wrap = document.createElement("div");
+  wrap.className = "sheet-wrap";
+  wrap.innerHTML = `<div class="sheet-scrim"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="Досье" tabindex="-1">
+    <div class="sheet-head"><span class="sheet-grip" aria-hidden="true"></span><button type="button" class="sheet-x" aria-label="Закрыть">×</button></div>
+    <div class="sheet-body">${skeleton()}</div></section>`;
+  document.body.appendChild(wrap);
+  document.body.classList.add("sheet-open");
+  sheet.el = wrap; sheet.closing = false;
+  history.pushState({ sheet: cid }, "");
+  const panel = wrap.querySelector(".sheet"), body = wrap.querySelector(".sheet-body");
+  if (canAnimate()) {
+    panel.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 500, easing: SHEET_EASE });
+    wrap.querySelector(".sheet-scrim").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: "ease-out" });
+  }
+  panel.focus({ preventScroll: true });
+  wrap.querySelector(".sheet-scrim").addEventListener("click", () => history.back());
+  wrap.querySelector(".sheet-x").addEventListener("click", () => history.back());
+  dragToClose(panel, wrap.querySelector(".sheet-head"));
+  renderDossier(body, cid, { back: back || "" }, true)
+    .then(() => { enter(body.firstElementChild, 0, 6); countUp(body); growBars(body); })
+    .catch((err) => { body.innerHTML = errorBox(err); });
+}
+// Закрытие: быстрее открытия и с той же кривой; при instant — без анимации (смена адреса).
+function closeSheet(instant = false) {
+  const wrap = sheet.el;
+  if (!wrap || sheet.closing) return;
+  sheet.closing = true;
+  const done = () => { wrap.remove(); if (sheet.el === wrap) sheet.el = null; document.body.classList.remove("sheet-open"); };
+  if (instant || !canAnimate()) { done(); return; }
+  const panel = wrap.querySelector(".sheet");
+  const from = getComputedStyle(panel).transform;
+  panel.animate([{ transform: from === "none" ? "none" : from }, { transform: "translateY(100%)" }], { duration: 280, easing: SHEET_EASE, fill: "forwards" });
+  wrap.querySelector(".sheet-scrim").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "ease-out", fill: "forwards" }).finished.then(done, done);
+}
+// Шторку тянут вниз за верхнюю полосу. Закрываем по расстоянию или по скорости броска.
+function dragToClose(panel, handle) {
+  let y0 = 0, t0 = 0, dy = 0, active = false;
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    active = true; y0 = e.clientY; t0 = performance.now(); dy = 0;
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointermove", (e) => {
+    if (!active) return;
+    dy = e.clientY - y0;
+    // Вверх тянется туго, вниз свободно
+    panel.style.transform = `translateY(${dy > 0 ? dy : -Math.sqrt(-dy) * 2}px)`;
+  });
+  const end = () => {
+    if (!active) return;
+    active = false;
+    const v = dy / Math.max(1, performance.now() - t0);
+    if (dy > 120 || v > 0.6) { history.back(); return; }
+    if (canAnimate() && dy) panel.animate([{ transform: panel.style.transform }, { transform: "none" }], { duration: 300, easing: SHEET_EASE });
+    panel.style.transform = "";
+  };
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+}
+window.addEventListener("popstate", () => { if (sheet.el && !(history.state && history.state.sheet)) closeSheet(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sheet.el && !sheet.closing) history.back(); });
 
 // ---------- Кандидаты ----------
 const PAGE = 100;
@@ -537,7 +631,8 @@ async function viewCandidates(params) {
       ${seg("action", ROUTES, ["разработка", "лицензирование", "производство", "наблюдение", "снижение"])}
       ${seg("country", ["US", "JP", "CN"])}
     </div>
-    <div class="table-wrap"><table><thead><tr><th>Молекула</th><th>Фаза</th><th>Событие</th><th>Совет</th><th style="width:16%">Диапазон оценки 0–100</th><th class="num">Приоритет разбора</th></tr></thead><tbody>
+    ${mobileList(data.items, withSnap("#/candidates?" + q.toString()))}
+    <div class="table-wrap d-only"><table><thead><tr><th>Молекула</th><th>Фаза</th><th>Событие</th><th>Совет</th><th style="width:16%">Диапазон оценки 0–100</th><th class="num">Приоритет разбора</th></tr></thead><tbody>
     ${data.items.map((c) => candRow(c, withSnap("#/candidates?" + q.toString()))).join("") || '<tr><td colspan="6">По этим фильтрам кандидатов нет.</td></tr>'}
     </tbody></table></div>${pager(data.total, data.items.length, "cmore")}`;
   document.getElementById("cf").addEventListener("submit", (e) => {
@@ -549,6 +644,7 @@ async function viewCandidates(params) {
   const more = document.getElementById("cmore");
   if (more) more.addEventListener("click", () => { const p = new URLSearchParams(q); p.set("pages", String((Number(q.get("pages")) || 1) + 1)); go(withSnap("#/candidates?" + p.toString())); });
   clickRows(view);
+  bindSheets(view);
 }
 
 // ---------- События ----------
@@ -686,7 +782,8 @@ function rightsBlock(s, ctx, profile, calcHref, rightsLimit) {
     ${docs ? `<ul class="small ev">${docs}</ul>` : ""}
     <p class="small"><b>Что может изменить действие</b> ${esc(ctx.team_action || "Подтверждённая территория и условия лицензии, подходящая технология и срок запуска.")}</p>`);
 }
-async function viewDossier(cid, params = {}) {
+const viewDossier = (cid, params = {}) => renderDossier(view, cid, params, false);
+async function renderDossier(root, cid, params = {}, inSheet = false) {
   const d = await api(`/snapshots/${state.snap}/candidates/${encodeURIComponent(cid)}/dossier`);
   const c = d.candidate, s = d.sections, h = s.product_hypothesis, sc = d.scale;
   const ctx = d.rf_context || {};
@@ -707,17 +804,18 @@ async function viewDossier(cid, params = {}) {
   const limits = dec.route_limits || [], checks = dec.checks || [];
   const back = /^#\/(compare|release|candidates)(\?|$)/.test(params.back || "") ? params.back : withSnap("#/release");
   const backLabel = back.startsWith("#/compare") ? "К сравнению срезов" : back.startsWith("#/candidates") ? "К списку кандидатов" : "К выпуску";
-  const gapRows = (d.gap_items || []).map((g) => `<tr><td><span class="gap ${GAP_CLS[g.status] || ""}">${esc(g.status_label)}</span></td><td class="small">${esc(g.why)}${g.question ? `<br><b>Вопрос</b> ${esc(g.question)}` : ""}</td><td class="small">${esc(g.ask || "не назначен")}</td><td class="small">${esc(g.affects || "")}</td></tr>`).join("");
+  const gapRows = (d.gap_items || []).map((g) => `<tr><td><span class="gap ${GAP_CLS[g.status] || ""}">${esc(g.status_label)}</span></td><td class="small">${esc(g.why)}${g.question ? `<br><b>Вопрос</b> ${esc(g.question)}` : ""}</td><td class="small" data-label="Кому">${esc(g.ask || "не назначен")}</td><td class="small" data-label="От ответа зависит">${esc(g.affects || "")}</td></tr>`).join("");
   const cohort = s.cohort?.split(". ")[0] || (c.conditions || [])[0];
   const aliases = c.aliases.filter((name) => name !== c.name);
   const ref = dec.reference;
   const decAuthor = dec.decided_by ? `${dec.decided_by}${dec.decided_at ? `, ${shortDate(dec.decided_at)}` : ""}` : "Автоматическая гипотеза";
   const cf = d.conflict;
-  view.innerHTML = `
+  root.innerHTML = `
     <a class="back" href="${esc(back)}">← ${backLabel}</a>
     <div class="dossier-head"><div><h1>${esc(c.name)}</h1>
       ${aliases.length ? `<details class="dossier-aliases small muted"><summary>Алиасы</summary>${esc(aliases.join(", "))}</details>` : ""}</div>
       <div class="pill-row"><button class="ghost sm" id="copy">Скопировать ссылку</button><button class="ghost sm" id="md">Скачать досье (.md)</button></div></div>
+    <div class="m-hero m-only">${scoreBadge(sc, h.priority, "m-hero-score")}<div class="m-hero-side"><b>Приоритет разбора</b><span class="small muted">из 100. Полоса ниже показывает диапазон оценки</span></div>${intervalBar(sc, true)}</div>
     <p class="dossier-cohort">${esc(cohort || "Когорта требует уточнения")}</p>
     <div class="card story" id="d-decision">
         <div class="story-head">${actionBadge(h.action)}${dec.status === "Требует проверки" ? decisionBadge({status: dec.status}) : ""}<span class="small muted">${esc(decAuthor)}</span></div>
@@ -740,7 +838,7 @@ async function viewDossier(cid, params = {}) {
       <div id="d-comp">${comparatorBlock(s, c, ctx)}</div>
       <div id="d-rights">${rightsBlock(s, ctx, d.deal_profile, calcHref, limits.find((x) => x.route === "лицензирование"))}</div>
       <div id="d-calc">${fold("Потребность и расчёт РФ", demandHtml)}</div>
-      <div id="d-gaps">${fold("Что нужно уточнить", gapRows ? `<div class="table-wrap"><table><thead><tr><th>Вид пропуска</th><th>Что и какой вопрос</th><th>Кому</th><th>От ответа зависит</th></tr></thead><tbody>${gapRows}</tbody></table></div>` : `<p class="small">В срезе не отмечены открытые вопросы.</p>`, false, count((d.gap_items || []).length))}</div>
+      <div id="d-gaps">${fold("Что нужно уточнить", gapRows ? `<div class="table-wrap"><table class="stack"><thead><tr><th>Вид пропуска</th><th>Что и какой вопрос</th><th>Кому</th><th>От ответа зависит</th></tr></thead><tbody>${gapRows}</tbody></table></div>` : `<p class="small">В срезе не отмечены открытые вопросы.</p>`, false, count((d.gap_items || []).length))}</div>
       ${fold("Когорта", `<p>${esc(s.cohort || "Не описана: это пробел, см. «Что нужно уточнить».")}</p>${ctx.cohort_source ? `<p class="muted small">${esc(ctx.cohort_source)}</p>` : ""}`)}
       ${fold("Препарат и схема", `<div class="table-wrap"><table><thead><tr><th>КИ</th><th>Фаза</th><th>Статус</th><th class="num">N</th><th>Роль вещества</th><th>Название</th></tr></thead><tbody>${trials || "<tr><td class='muted'>Нет</td></tr>"}</tbody></table></div>
         ${d.used_with && d.used_with.length ? `<p class="small"><b>Применяется вместе с</b> ${d.used_with.map((x) => `<a class="chip" href="${dossierHref(x)}">${esc(x)}</a>`).join("")}</p>` : ""}
@@ -755,24 +853,25 @@ async function viewDossier(cid, params = {}) {
       ${d.merge_evidence.length ? fold("Почему записи объединены", `<ul class="small">${d.merge_evidence.map((m) => `<li>${esc(m.a)} ↔ ${esc(m.b)} <span class="muted">${esc(m.why)}</span></li>`).join("")}</ul>`, false, count(d.merge_evidence.length)) : ""}
     </div><details class="tech small"><summary>Как собраны данные</summary><p class="muted">Данные за ${humanPeriod(d.snapshot.period.from, d.snapshot.period.to)}. Файл среза ${esc(d.snapshot.id || d.snapshot.label)}, версия метода ${esc((d.snapshot.method || {}).version || "исходная")}, ручные данные ${esc(d.rf_context_version)}${d.snapshot.sha256 ? `, контрольная сумма ${esc(d.snapshot.sha256.slice(0, 12))}` : ""}.</p></details>
     <button class="ghost sm" id="fb">Сообщить о неточности</button>`;
-  view.querySelectorAll("[data-dossier-jump]").forEach((link) => link.addEventListener("click", (event) => {
+  root.querySelectorAll("[data-dossier-jump]").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
-    const section = document.getElementById(link.hash.slice(1));
+    const section = root.querySelector(link.hash);
+    if (inSheet && section) { section.querySelector(":scope > details").open = true; section.scrollIntoView({ block: "start", behavior: canAnimate() ? "smooth" : "auto" }); return; }
     const details = section?.querySelector(":scope > details");
     if (!details) return;
     details.open = true;
     details.querySelector(":scope > summary")?.focus({ preventScroll: true });
     section.scrollIntoView({ block: "start" });
   }));
-  document.getElementById("md").addEventListener("click", async () => {
+  root.querySelector("#md").addEventListener("click", async () => {
     const r = await api(`/snapshots/${state.snap}/candidates/${encodeURIComponent(cid)}/dossier?format=md`);
     const blob = new Blob([r.markdown], { type: "text/markdown;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = r.filename || `dossier_${cid}.md`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
-  document.getElementById("fb").addEventListener("click", () => feedbackDialog({ snapshot: state.snap, candidate: c.id, name: c.name }));
-  document.getElementById("copy").addEventListener("click", async (e) => {
+  root.querySelector("#fb").addEventListener("click", () => feedbackDialog({ snapshot: state.snap, candidate: c.id, name: c.name }));
+  root.querySelector("#copy").addEventListener("click", async (e) => {
     const url = new URL(location.href);
     const q = new URLSearchParams(params);
     q.set("snap", state.snap);
@@ -895,10 +994,16 @@ function barChart(items, { height = 150, unit = "", fmt = (v) => nf(v, 0), every
 }
 const tipEl = (() => { const t = document.createElement("div"); t.className = "tip"; t.hidden = true; document.body.appendChild(t); return t; })();
 // Подсказки: та же карточка при наведении мыши и при фокусе с клавиатуры.
+let tipHiddenAt = 0;
+const hideTip = () => { if (!tipEl.hidden) tipHiddenAt = performance.now(); tipEl.hidden = true; };
 const showTip = (e) => {
   const el = e.target.closest && e.target.closest("[data-tip]");
-  if (!el || !el.dataset.tip) { tipEl.hidden = true; return; }
+  if (!el || !el.dataset.tip) { hideTip(); return; }
+  const wasHidden = tipEl.hidden;
   tipEl.textContent = el.dataset.tip; tipEl.hidden = false;
+  if (wasHidden && canAnimate() && performance.now() - tipHiddenAt > 300) {
+    tipEl.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 150, easing: EASE });
+  }
   const r = el.getBoundingClientRect();
   tipEl.style.left = Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2)) + "px";
   const above = r.top - tipEl.offsetHeight - 10;
@@ -908,8 +1013,8 @@ const showTip = (e) => {
 };
 document.addEventListener("mouseover", showTip);
 document.addEventListener("focusin", showTip);
-document.addEventListener("focusout", () => { tipEl.hidden = true; });
-window.addEventListener("scroll", () => { tipEl.hidden = true; }, { passive: true });
+document.addEventListener("focusout", hideTip);
+window.addEventListener("scroll", hideTip, { passive: true });
 
 const SLIDERS = [
   ["net_price_rub", "Цена, ₽ за пациенто-месяц", 0, 140000, 1000, (v) => rub(v)],
@@ -1868,6 +1973,7 @@ const currentSection = () => ((location.hash || "#/release").slice(2).split("?")
 
 // ---------- роутер ----------
 async function route() {
+  closeSheet(true);
   const hash = location.hash || "#/release";
   const [path, query] = hash.slice(2).split("?");
   const [name, arg] = path.split("/");
@@ -1904,6 +2010,11 @@ async function route() {
     const first = !state.seen.has(key) && !query;
     state.seen.add(key);
     enter(view, 0, first ? 8 : 4);
+    if (first) {
+      stagger(view.querySelectorAll(".m-list li, .candidate-release-row, tbody tr.click"), 30, 12);
+      growBars(view);
+      countUp(view.querySelector(".m-hero") || document.createElement("i"));
+    }
 
   } catch (e) { view.innerHTML = errorBox(e); }
 }
