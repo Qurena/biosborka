@@ -1,6 +1,6 @@
 {
  "schema": "biosborka.radar.snapshot/v2",
- "label": "Срез A: 01.10–31.10.2026 · r2",
+ "label": "Срез A, 01.10–31.10.2026, версия r2",
  "period": {
   "from": "2026-10-01",
   "to": "2026-10-31"
@@ -6138,7 +6138,7 @@
     "constraints": [],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: поздняя стадия и крупное исследование. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата поздняя стадия и крупное исследование. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Нам пока не хватает данных о потребности в России.",
     "revision_trigger": "Вернёмся к решению после данных основного исследования. Спонсор планирует завершить сбор данных по первичной точке к 30.03.2027, публикация может прийти позже.",
     "next_action": "Проверить патентную чистоту и перенос технологии на площадку.",
@@ -6770,7 +6770,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06950177 остановили, другая причина: «Adjuvant stability not extended». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06950177 остановили, другая причина, в реестре «Adjuvant stability not extended». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06950177",
       "url": "https://clinicaltrials.gov/study/NCT06950177",
       "date": "2026-10-19",
@@ -6937,7 +6937,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03185468 остановили, причина не указана: «причина не указана». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03185468 остановили, причина не указана, в реестре «причина не указана». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03185468",
       "url": "https://clinicaltrials.gov/study/NCT03185468",
       "date": "2026-10-30",
@@ -7104,7 +7104,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03185468 остановили, причина не указана: «причина не указана». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03185468 остановили, причина не указана, в реестре «причина не указана». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03185468",
       "url": "https://clinicaltrials.gov/study/NCT03185468",
       "date": "2026-10-30",
@@ -7270,7 +7270,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03125577 остановили, причина не указана: «причина не указана». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03125577 остановили, причина не указана, в реестре «причина не указана». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03125577",
       "url": "https://clinicaltrials.gov/study/NCT03125577",
       "date": "2026-10-30",
@@ -7436,7 +7436,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03125577 остановили, причина не указана: «причина не указана». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03125577 остановили, причина не указана, в реестре «причина не указана». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03125577",
       "url": "https://clinicaltrials.gov/study/NCT03125577",
       "date": "2026-10-30",
@@ -7602,7 +7602,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03125577 остановили, причина не указана: «причина не указана». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03125577 остановили, причина не указана, в реестре «причина не указана». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03125577",
       "url": "https://clinicaltrials.gov/study/NCT03125577",
       "date": "2026-10-30",
@@ -7768,7 +7768,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03125577 остановили, причина не указана: «причина не указана». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03125577 остановили, причина не указана, в реестре «причина не указана». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03125577",
       "url": "https://clinicaltrials.gov/study/NCT03125577",
       "date": "2026-10-30",
@@ -7934,7 +7934,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03125577 остановили, причина не указана: «причина не указана». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03125577 остановили, причина не указана, в реестре «причина не указана». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03125577",
       "url": "https://clinicaltrials.gov/study/NCT03125577",
       "date": "2026-10-30",
@@ -8100,7 +8100,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03125577 остановили, причина не указана: «причина не указана». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03125577 остановили, причина не указана, в реестре «причина не указана». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03125577",
       "url": "https://clinicaltrials.gov/study/NCT03125577",
       "date": "2026-10-30",
@@ -8266,7 +8266,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03125577 остановили, причина не указана: «причина не указана». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03125577 остановили, причина не указана, в реестре «причина не указана». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03125577",
       "url": "https://clinicaltrials.gov/study/NCT03125577",
       "date": "2026-10-30",
@@ -8765,13 +8765,13 @@
      }
     },
     "stop_factors": [
-     "исследование NCT05263284 остановили, в причине прямо назван вред для пациентов: «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.»"
+     "исследование NCT05263284 остановили, в причине прямо назван вред для пациентов, в реестре «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.»"
     ],
     "constraints": [
      {
       "route": "все",
       "kind": "stop",
-      "reason": "исследование NCT05263284 остановили, в причине прямо назван вред для пациентов: «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.»",
+      "reason": "исследование NCT05263284 остановили, в причине прямо назван вред для пациентов, в реестре «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.»",
       "source": "CT.gov NCT05263284",
       "url": "https://clinicaltrials.gov/study/NCT05263284",
       "date": "2026-10-20",
@@ -8782,7 +8782,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "снизить приоритет",
-    "main_reason": "Мы снижаем приоритет, потому что исследование NCT05263284 остановили, в причине прямо назван вред для пациентов: «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.».",
+    "main_reason": "Мы снижаем приоритет, потому что исследование NCT05263284 остановили, в причине прямо назван вред для пациентов, в реестре «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.».",
     "main_risk": "Нам пока не хватает данных о потребности в России.",
     "revision_trigger": "Вернёмся к решению, если новые данные снимут это ограничение.",
     "next_action": "Вернуться, если ограничение снимут.",
@@ -8945,7 +8945,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07179770 остановили, другая причина: «PI Departure». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07179770 остановили, другая причина, в реестре «PI Departure». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07179770",
       "url": "https://clinicaltrials.gov/study/NCT07179770",
       "date": "2026-10-22",
@@ -9119,7 +9119,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05617755 остановили, другая причина: «Active patients have been rolled over to a separate LTFU study.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05617755 остановили, другая причина, в реестре «Active patients have been rolled over to a separate LTFU study.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05617755",
       "url": "https://clinicaltrials.gov/study/NCT05617755",
       "date": "2026-10-29",
@@ -9597,7 +9597,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06480565 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06480565 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06480565",
       "url": "https://clinicaltrials.gov/study/NCT06480565",
       "date": "2026-10-27",
@@ -10228,7 +10228,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05800964 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05800964 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05800964",
       "url": "https://clinicaltrials.gov/study/NCT05800964",
       "date": "2026-10-19",
@@ -10563,7 +10563,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05445609 остановили, другая причина: «Per sponsor memo screening and enrollment of new patients for all ongoing Regeneron sponsored studies with vidutolimod are being paused until further notice». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05445609 остановили, другая причина, в реестре «Per sponsor memo screening and enrollment of new patients for all ongoing Regeneron sponsored studies with vidutolimod are being paused until further notice». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05445609",
       "url": "https://clinicaltrials.gov/study/NCT05445609",
       "date": "2026-10-13",
@@ -10730,7 +10730,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05573555 и назвал деловую причину: «Enrollment was permanently closed for strategic business reasons after 20 participants enrolled in Ph 1b. The decision was not related to safety, efficacy, benefit-risk, or participant welfare. The planned Ph 2 and DDI components were not initiated.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05573555 и назвал деловую причину, в реестре «Enrollment was permanently closed for strategic business reasons after 20 participants enrolled in Ph 1b. The decision was not related to safety, efficacy, benefit-risk, or participant welfare. The planned Ph 2 and DDI components were not initiated.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05573555",
       "url": "https://clinicaltrials.gov/study/NCT05573555",
       "date": "2026-10-27",
@@ -11053,7 +11053,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06364696 и назвал деловую причину: «Company's strategic decision». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06364696 и назвал деловую причину, в реестре «Company's strategic decision». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06364696",
       "url": "https://clinicaltrials.gov/study/NCT06364696",
       "date": "2026-10-23",
@@ -12607,13 +12607,13 @@
      }
     },
     "stop_factors": [
-     "исследование NCT07656792 остановили, в причине прямо назван вред для пациентов: «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.»"
+     "исследование NCT07656792 остановили, в причине прямо назван вред для пациентов, в реестре «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.»"
     ],
     "constraints": [
      {
       "route": "все",
       "kind": "stop",
-      "reason": "исследование NCT07656792 остановили, в причине прямо назван вред для пациентов: «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.»",
+      "reason": "исследование NCT07656792 остановили, в причине прямо назван вред для пациентов, в реестре «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.»",
       "source": "CT.gov NCT07656792",
       "url": "https://clinicaltrials.gov/study/NCT07656792",
       "date": "2026-10-06",
@@ -12624,7 +12624,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "снизить приоритет",
-    "main_reason": "Мы снижаем приоритет, потому что исследование NCT07656792 остановили, в причине прямо назван вред для пациентов: «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.».",
+    "main_reason": "Мы снижаем приоритет, потому что исследование NCT07656792 остановили, в причине прямо назван вред для пациентов, в реестре «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.».",
     "main_risk": "Нам пока не хватает данных о потребности в России, правах на препарат и возможностях площадки.",
     "revision_trigger": "Вернёмся к решению, если новые данные снимут это ограничение.",
     "next_action": "Вернуться, если ограничение снимут.",
@@ -12944,7 +12944,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06091930 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06091930 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06091930",
       "url": "https://clinicaltrials.gov/study/NCT06091930",
       "date": "2026-10-14",
@@ -12955,7 +12955,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06882746 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06882746 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06882746",
       "url": "https://clinicaltrials.gov/study/NCT06882746",
       "date": "2026-10-27",
@@ -13446,13 +13446,13 @@
      }
     },
     "stop_factors": [
-     "исследование NCT03854032 остановили, в причине прямо назван вред для пациентов: «Study was terminated early due to toxicity concerns by the Sponsor.»"
+     "исследование NCT03854032 остановили, в причине прямо назван вред для пациентов, в реестре «Study was terminated early due to toxicity concerns by the Sponsor.»"
     ],
     "constraints": [
      {
       "route": "все",
       "kind": "stop",
-      "reason": "исследование NCT03854032 остановили, в причине прямо назван вред для пациентов: «Study was terminated early due to toxicity concerns by the Sponsor.»",
+      "reason": "исследование NCT03854032 остановили, в причине прямо назван вред для пациентов, в реестре «Study was terminated early due to toxicity concerns by the Sponsor.»",
       "source": "CT.gov NCT03854032",
       "url": "https://clinicaltrials.gov/study/NCT03854032",
       "date": "2026-10-19",
@@ -13463,7 +13463,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "снизить приоритет",
-    "main_reason": "Мы снижаем приоритет, потому что исследование NCT03854032 остановили, в причине прямо назван вред для пациентов: «Study was terminated early due to toxicity concerns by the Sponsor.».",
+    "main_reason": "Мы снижаем приоритет, потому что исследование NCT03854032 остановили, в причине прямо назван вред для пациентов, в реестре «Study was terminated early due to toxicity concerns by the Sponsor.».",
     "main_risk": "Нам пока не хватает данных о потребности в России.",
     "revision_trigger": "Вернёмся к решению, если новые данные снимут это ограничение.",
     "next_action": "Вернуться, если ограничение снимут.",
@@ -14126,7 +14126,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06419634 остановили, другая причина: «Inability to meet protocol objectives». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06419634 остановили, другая причина, в реестре «Inability to meet protocol objectives». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06419634",
       "url": "https://clinicaltrials.gov/study/NCT06419634",
       "date": "2026-10-01",
@@ -14608,7 +14608,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05144334 и назвал деловую причину: «Business decision». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05144334 и назвал деловую причину, в реестре «Business decision». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05144334",
       "url": "https://clinicaltrials.gov/study/NCT05144334",
       "date": "2026-10-15",
@@ -15247,7 +15247,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03206047 остановили, другая причина: «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03206047 остановили, другая причина, в реестре «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03206047",
       "url": "https://clinicaltrials.gov/study/NCT03206047",
       "date": "2026-10-20",
@@ -15414,7 +15414,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05879744 и назвал деловую причину: «Strategic business decision». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05879744 и назвал деловую причину, в реестре «Strategic business decision». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05879744",
       "url": "https://clinicaltrials.gov/study/NCT05879744",
       "date": "2026-10-22",
@@ -16049,7 +16049,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03881488 остановили из-за недостаточной эффективности: «The combination therapy arm of the study with pembrolizumab did not yield an efficacy signal, so enrollment into the combination therapy arm was terminated. The monotherapy arm of the study was fully enrolled and completed.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT03881488 остановили из-за недостаточной эффективности, в реестре «The combination therapy arm of the study with pembrolizumab did not yield an efficacy signal, so enrollment into the combination therapy arm was terminated. The monotherapy arm of the study was fully enrolled and completed.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT03881488",
       "url": "https://clinicaltrials.gov/study/NCT03881488",
       "date": "2026-10-09",
@@ -16694,7 +16694,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03206047 остановили, другая причина: «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03206047 остановили, другая причина, в реестре «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03206047",
       "url": "https://clinicaltrials.gov/study/NCT03206047",
       "date": "2026-10-20",
@@ -16861,7 +16861,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07052383 остановили, другая причина: «Data update in progress.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07052383 остановили, другая причина, в реестре «Data update in progress.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07052383",
       "url": "https://clinicaltrials.gov/study/NCT07052383",
       "date": "2026-10-14",
@@ -17184,7 +17184,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03444701 остановили, решение спонсора без названного мотива: «The trial was prematurely terminated due to the sponsor's decision.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03444701 остановили, решение спонсора без названного мотива, в реестре «The trial was prematurely terminated due to the sponsor's decision.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03444701",
       "url": "https://clinicaltrials.gov/study/NCT03444701",
       "date": "2026-10-23",
@@ -17353,7 +17353,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT04401475 и назвал деловую причину: «Edesa has made the decision to terminate this study solely for business reasons. The study termination was not related to any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT04401475 и назвал деловую причину, в реестре «Edesa has made the decision to terminate this study solely for business reasons. The study termination was not related to any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT04401475",
       "url": "https://clinicaltrials.gov/study/NCT04401475",
       "date": "2026-10-28",
@@ -17520,7 +17520,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05589597 и назвал деловую причину: «Sponsor decision to stop recruitment in context of overall EO4010 development goals. Stop of recruitment was not related to any safety concern, with the safety profile of EO4010 being benign». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05589597 и назвал деловую причину, в реестре «Sponsor decision to stop recruitment in context of overall EO4010 development goals. Stop of recruitment was not related to any safety concern, with the safety profile of EO4010 being benign». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05589597",
       "url": "https://clinicaltrials.gov/study/NCT05589597",
       "date": "2026-10-19",
@@ -17686,7 +17686,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05167448 и назвал деловую причину: «Sponsor's development strategy adjustment.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05167448 и назвал деловую причину, в реестре «Sponsor's development strategy adjustment.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05167448",
       "url": "https://clinicaltrials.gov/study/NCT05167448",
       "date": "2026-10-26",
@@ -18363,7 +18363,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT04111172 и назвал деловую причину: «Protocol is with FDA review, waiting for funding to be released». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT04111172 и назвал деловую причину, в реестре «Protocol is with FDA review, waiting for funding to be released». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT04111172",
       "url": "https://clinicaltrials.gov/study/NCT04111172",
       "date": "2026-10-28",
@@ -19467,7 +19467,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06603246 остановили, решение спонсора без названного мотива: «Sponsor's Decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06603246 остановили, решение спонсора без названного мотива, в реестре «Sponsor's Decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06603246",
       "url": "https://clinicaltrials.gov/study/NCT06603246",
       "date": "2026-10-20",
@@ -19640,7 +19640,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06171789 остановили, упомянута безопасность, вред прямо не назван: «Genmab has decided to discontinue the clinical development of GEN1107 as the overall benefit-risk profile no longer supports continuation». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06171789 остановили, упомянута безопасность, вред прямо не назван, в реестре «Genmab has decided to discontinue the clinical development of GEN1107 as the overall benefit-risk profile no longer supports continuation». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06171789",
       "url": "https://clinicaltrials.gov/study/NCT06171789",
       "date": "2026-10-29",
@@ -20117,7 +20117,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05617313 остановили, анализ или пересмотр данных без названного итога: «Study terminated after completion of planned interim analysis of 21 patients.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05617313 остановили, анализ или пересмотр данных без названного итога, в реестре «Study terminated after completion of planned interim analysis of 21 patients.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05617313",
       "url": "https://clinicaltrials.gov/study/NCT05617313",
       "date": "2026-10-14",
@@ -20745,7 +20745,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05451602 и назвал деловую причину: «Sponsor strategic decision; the study will not continue.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05451602 и назвал деловую причину, в реестре «Sponsor strategic decision; the study will not continue.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05451602",
       "url": "https://clinicaltrials.gov/study/NCT05451602",
       "date": "2026-10-14",
@@ -22620,7 +22620,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07330934 остановили, решение спонсора без названного мотива: «Sponsor Decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07330934 остановили, решение спонсора без названного мотива, в реестре «Sponsor Decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07330934",
       "url": "https://clinicaltrials.gov/study/NCT07330934",
       "date": "2026-10-27",
@@ -22786,7 +22786,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05879822 и назвал деловую причину: «This was a strategic business decision. There were no safety concerns contributing to this decision.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05879822 и назвал деловую причину, в реестре «This was a strategic business decision. There were no safety concerns contributing to this decision.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05879822",
       "url": "https://clinicaltrials.gov/study/NCT05879822",
       "date": "2026-10-20",
@@ -22978,7 +22978,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05734196 и назвал деловую причину: «The study was terminated by the sponsor prior to planned completion based on a review of the data across indications and overall program considerations. Study termination was not related to participant safety.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05734196 и назвал деловую причину, в реестре «The study was terminated by the sponsor prior to planned completion based on a review of the data across indications and overall program considerations. Study termination was not related to participant safety.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05734196",
       "url": "https://clinicaltrials.gov/study/NCT05734196",
       "date": "2026-10-15",
@@ -22989,7 +22989,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06462547 и назвал деловую причину: «The study was terminated by the sponsor prior to planned completion based on a review of the data across indications and overall program considerations. Study termination was not related to participant safety.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06462547 и назвал деловую причину, в реестре «The study was terminated by the sponsor prior to planned completion based on a review of the data across indications and overall program considerations. Study termination was not related to participant safety.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06462547",
       "url": "https://clinicaltrials.gov/study/NCT06462547",
       "date": "2026-10-19",
@@ -23165,7 +23165,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05358249 и назвал деловую причину: «Business reasons and not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05358249 и назвал деловую причину, в реестре «Business reasons and not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05358249",
       "url": "https://clinicaltrials.gov/study/NCT05358249",
       "date": "2026-10-21",
@@ -24107,7 +24107,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06566092 остановили, анализ или пересмотр данных без названного итога: «After reviewing the available safety and efficacy data to date, Iovance has made the decision to conclude all remaining participant visits.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06566092 остановили, анализ или пересмотр данных без названного итога, в реестре «After reviewing the available safety and efficacy data to date, Iovance has made the decision to conclude all remaining participant visits.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06566092",
       "url": "https://clinicaltrials.gov/study/NCT06566092",
       "date": "2026-10-16",
@@ -24272,7 +24272,7 @@
     "constraints": [],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Нам пока не хватает данных о потребности в России и правах на препарат.",
     "revision_trigger": "Вернёмся к решению после данных основного исследования. Спонсор планирует завершить сбор данных по первичной точке к 2028-01, публикация может прийти позже.",
     "next_action": "Проверить патентную чистоту и перенос технологии на площадку.",
@@ -24430,7 +24430,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05486208 остановили из-за недостаточной эффективности: «Study terminated due to lack of efficacy signal in atopic dermatitis participants.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT05486208 остановили из-за недостаточной эффективности, в реестре «Study terminated due to lack of efficacy signal in atopic dermatitis participants.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT05486208",
       "url": "https://clinicaltrials.gov/study/NCT05486208",
       "date": "2026-10-13",
@@ -24596,7 +24596,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04823624 остановили, другая причина: «The trial closed early due to changes in support for the study drug.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04823624 остановили, другая причина, в реестре «The trial closed early due to changes in support for the study drug.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04823624",
       "url": "https://clinicaltrials.gov/study/NCT04823624",
       "date": "2026-10-20",
@@ -25391,7 +25391,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05382325 и назвал деловую причину: «Business Reasons». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05382325 и назвал деловую причину, в реестре «Business Reasons». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05382325",
       "url": "https://clinicaltrials.gov/study/NCT05382325",
       "date": "2026-10-21",
@@ -25711,7 +25711,7 @@
     "constraints": [],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Нам пока не хватает данных о потребности в России и правах на препарат.",
     "revision_trigger": "Вернёмся к решению после публикации результатов или регистрации препарата.",
     "next_action": "Проверить патентную чистоту и перенос технологии на площадку.",
@@ -27115,7 +27115,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05664217 остановили, решение спонсора без названного мотива: «Sponsor decided to end the study». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05664217 остановили, решение спонсора без названного мотива, в реестре «Sponsor decided to end the study». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05664217",
       "url": "https://clinicaltrials.gov/study/NCT05664217",
       "date": "2026-10-16",
@@ -27282,7 +27282,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT07027111 и назвал деловую причину: «Business Decision». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT07027111 и назвал деловую причину, в реестре «Business Decision». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT07027111",
       "url": "https://clinicaltrials.gov/study/NCT07027111",
       "date": "2026-10-06",
@@ -27767,7 +27767,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT04747431 и назвал деловую причину: «The PBFT02-001 Study was terminated by the Sponsor, Passage Bio, Inc., due to strategic company resourcing decisions. The early closure is not related to safety, efficacy, or any change in the benefit-risk profile of the investigational product.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT04747431 и назвал деловую причину, в реестре «The PBFT02-001 Study was terminated by the Sponsor, Passage Bio, Inc., due to strategic company resourcing decisions. The early closure is not related to safety, efficacy, or any change in the benefit-risk profile of the investigational product.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT04747431",
       "url": "https://clinicaltrials.gov/study/NCT04747431",
       "date": "2026-10-29",
@@ -27935,7 +27935,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06568692 и назвал деловую причину: «Business Reason». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06568692 и назвал деловую причину, в реестре «Business Reason». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06568692",
       "url": "https://clinicaltrials.gov/study/NCT06568692",
       "date": "2026-10-06",
@@ -28264,7 +28264,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05070845 и назвал деловую причину: «The study terminated due to a business decision. The decision to terminate the trial was not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05070845 и назвал деловую причину, в реестре «The study terminated due to a business decision. The decision to terminate the trial was not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05070845",
       "url": "https://clinicaltrials.gov/study/NCT05070845",
       "date": "2026-10-16",
@@ -28437,7 +28437,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03307980 остановили, другая причина: «The study was terminated early due to Sponsor and participants may transition into a long-term follow-up study. The decision to terminate the trial was not based on any safety and/or efficacy concerns.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03307980 остановили, другая причина, в реестре «The study was terminated early due to Sponsor and participants may transition into a long-term follow-up study. The decision to terminate the trial was not based on any safety and/or efficacy concerns.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03307980",
       "url": "https://clinicaltrials.gov/study/NCT03307980",
       "date": "2026-10-05",
@@ -28774,7 +28774,7 @@
     "next_action": "Проверить клинический и регуляторный риск.",
     "action_source": "auto",
     "auto_action": "разработка",
-    "auto_reason": "Сильные стороны: мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "auto_reason": "У кандидата мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "status": "Требует проверки"
    }
   },
@@ -29555,7 +29555,7 @@
     "constraints": [],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Нам пока не хватает данных о потребности в России и правах на препарат.",
     "revision_trigger": "Вернёмся к решению после данных основного исследования. Спонсор планирует завершить сбор данных по первичной точке к 2028-10, публикация может прийти позже.",
     "next_action": "Проверить патентную чистоту и перенос технологии на площадку.",
@@ -29873,7 +29873,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06637631 и назвал деловую причину: «Business decision.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06637631 и назвал деловую причину, в реестре «Business decision.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06637631",
       "url": "https://clinicaltrials.gov/study/NCT06637631",
       "date": "2026-10-13",
@@ -30040,7 +30040,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06508489 и назвал деловую причину: «Early discontinuation based on strategic sponsor decision not driven by any safety concerns». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06508489 и назвал деловую причину, в реестре «Early discontinuation based on strategic sponsor decision not driven by any safety concerns». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06508489",
       "url": "https://clinicaltrials.gov/study/NCT06508489",
       "date": "2026-10-19",
@@ -30208,7 +30208,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06950177 остановили, другая причина: «Adjuvant stability not extended». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06950177 остановили, другая причина, в реестре «Adjuvant stability not extended». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06950177",
       "url": "https://clinicaltrials.gov/study/NCT06950177",
       "date": "2026-10-19",
@@ -31306,7 +31306,7 @@
     "constraints": [],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Нам пока не хватает данных о потребности в России.",
     "revision_trigger": "Вернёмся к решению после публикации результатов или регистрации препарата.",
     "next_action": "Проверить патентную чистоту и перенос технологии на площадку.",
@@ -31461,7 +31461,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06628037 остановили, другая причина: «Administrative reasons not for safety». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06628037 остановили, другая причина, в реестре «Administrative reasons not for safety». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06628037",
       "url": "https://clinicaltrials.gov/study/NCT06628037",
       "date": "2026-10-30",
@@ -31635,7 +31635,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05421013 и назвал деловую причину: «The Sponsor terminated the study at the conclusion of Cohort A. Cohort B and Cohort C were not initiated. The Sponsor terminated the study before reaching the planned 30 subjects for corporate strategic reasons not related to safety.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05421013 и назвал деловую причину, в реестре «The Sponsor terminated the study at the conclusion of Cohort A. Cohort B and Cohort C were not initiated. The Sponsor terminated the study before reaching the planned 30 subjects for corporate strategic reasons not related to safety.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05421013",
       "url": "https://clinicaltrials.gov/study/NCT05421013",
       "date": "2026-10-07",
@@ -33375,7 +33375,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT07231081 и назвал деловую причину: «Following a comprehensive review and strategic realignment of the company's operations and projects in 2026, the Sponsor made the decision to voluntarily suspend the clinical trial.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT07231081 и назвал деловую причину, в реестре «Following a comprehensive review and strategic realignment of the company's operations and projects in 2026, the Sponsor made the decision to voluntarily suspend the clinical trial.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT07231081",
       "url": "https://clinicaltrials.gov/study/NCT07231081",
       "date": "2026-10-14",
@@ -33548,7 +33548,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05057715 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05057715 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05057715",
       "url": "https://clinicaltrials.gov/study/NCT05057715",
       "date": "2026-10-29",
@@ -33868,7 +33868,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06652958 и назвал деловую причину: «Terminated for business reasons». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06652958 и назвал деловую причину, в реестре «Terminated for business reasons». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06652958",
       "url": "https://clinicaltrials.gov/study/NCT06652958",
       "date": "2026-10-15",
@@ -34659,7 +34659,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05337735 остановили, другая причина: «PI Request». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05337735 остановили, другая причина, в реестре «PI Request». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05337735",
       "url": "https://clinicaltrials.gov/study/NCT05337735",
       "date": "2026-10-13",
@@ -35137,7 +35137,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06943937 и назвал деловую причину: «Sponsor decision to discontinue; the study is no longer being pursued due to sponsor strategic reprioritization and resource allocation. The decision was not based on safety concerns. Enrolled participants will complete safety follow-up per protocol.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06943937 и назвал деловую причину, в реестре «Sponsor decision to discontinue; the study is no longer being pursued due to sponsor strategic reprioritization and resource allocation. The decision was not based on safety concerns. Enrolled participants will complete safety follow-up per protocol.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06943937",
       "url": "https://clinicaltrials.gov/study/NCT06943937",
       "date": "2026-10-14",
@@ -35336,7 +35336,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05617885 остановили, другая причина: «The trial was intended to be Phase 1/2 but did not move forward to Phase 2 since the company providing drug and funding (Lilly) withdrew support for the trial based on data relating to abemaciclib in advanced prostate cancer.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05617885 остановили, другая причина, в реестре «The trial was intended to be Phase 1/2 but did not move forward to Phase 2 since the company providing drug and funding (Lilly) withdrew support for the trial based on data relating to abemaciclib in advanced prostate cancer.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05617885",
       "url": "https://clinicaltrials.gov/study/NCT05617885",
       "date": "2026-10-15",
@@ -37441,7 +37441,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT04111172 и назвал деловую причину: «Protocol is with FDA review, waiting for funding to be released». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT04111172 и назвал деловую причину, в реестре «Protocol is with FDA review, waiting for funding to be released». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT04111172",
       "url": "https://clinicaltrials.gov/study/NCT04111172",
       "date": "2026-10-28",
@@ -37613,7 +37613,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06741982 остановили, другая причина: «The study was withdrawn prior to participant enrollment due to administrative and protocol optimization considerations.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06741982 остановили, другая причина, в реестре «The study was withdrawn prior to participant enrollment due to administrative and protocol optimization considerations.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06741982",
       "url": "https://clinicaltrials.gov/study/NCT06741982",
       "date": "2026-10-16",
@@ -38936,7 +38936,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06033833 остановили, решение спонсора без названного мотива: «Sponsor decision; the decision is not related to any safety concern.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06033833 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision; the decision is not related to any safety concern.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06033833",
       "url": "https://clinicaltrials.gov/study/NCT06033833",
       "date": "2026-10-02",
@@ -39611,7 +39611,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05960578 и назвал деловую причину: «The trial was ended sooner than expected due to a combination of factors, including slow accrual, lower than anticipated benefit to patients, and loss of funding from the study sponsor.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05960578 и назвал деловую причину, в реестре «The trial was ended sooner than expected due to a combination of factors, including slow accrual, lower than anticipated benefit to patients, and loss of funding from the study sponsor.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05960578",
       "url": "https://clinicaltrials.gov/study/NCT05960578",
       "date": "2026-10-19",
@@ -40654,7 +40654,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03206047 остановили, другая причина: «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03206047 остановили, другая причина, в реестре «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03206047",
       "url": "https://clinicaltrials.gov/study/NCT03206047",
       "date": "2026-10-20",
@@ -40665,7 +40665,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05359861 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05359861 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05359861",
       "url": "https://clinicaltrials.gov/study/NCT05359861",
       "date": "2026-10-01",
@@ -41007,7 +41007,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07555561 остановили, другая причина: «Due to the promulgation of State Council Order No. 818, this category of clinical trials is prohibited from conduct.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07555561 остановили, другая причина, в реестре «Due to the promulgation of State Council Order No. 818, this category of clinical trials is prohibited from conduct.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07555561",
       "url": "https://clinicaltrials.gov/study/NCT07555561",
       "date": "2026-10-13",
@@ -41524,7 +41524,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06959537 остановили, другая причина: «PI Request». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06959537 остановили, другая причина, в реестре «PI Request». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06959537",
       "url": "https://clinicaltrials.gov/study/NCT06959537",
       "date": "2026-10-05",
@@ -41977,7 +41977,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04062266 остановили, другая причина: «\\<75% participation». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04062266 остановили, другая причина, в реестре «\\<75% participation». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04062266",
       "url": "https://clinicaltrials.gov/study/NCT04062266",
       "date": "2026-10-16",
@@ -41988,7 +41988,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06419634 остановили, другая причина: «Inability to meet protocol objectives». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06419634 остановили, другая причина, в реестре «Inability to meet protocol objectives». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06419634",
       "url": "https://clinicaltrials.gov/study/NCT06419634",
       "date": "2026-10-01",
@@ -41999,7 +41999,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06508489 и назвал деловую причину: «Early discontinuation based on strategic sponsor decision not driven by any safety concerns». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06508489 и назвал деловую причину, в реестре «Early discontinuation based on strategic sponsor decision not driven by any safety concerns». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06508489",
       "url": "https://clinicaltrials.gov/study/NCT06508489",
       "date": "2026-10-19",
@@ -42010,7 +42010,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07283900 остановили, другая причина: «temporary suspension». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07283900 остановили, другая причина, в реестре «temporary suspension». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07283900",
       "url": "https://clinicaltrials.gov/study/NCT07283900",
       "date": "2026-10-09",
@@ -42683,7 +42683,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05529316 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05529316 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05529316",
       "url": "https://clinicaltrials.gov/study/NCT05529316",
       "date": "2026-10-19",
@@ -43533,7 +43533,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06232044 остановили, другая причина: «Enrollment to Dose Level 1 cohort has been met». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06232044 остановили, другая причина, в реестре «Enrollment to Dose Level 1 cohort has been met». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06232044",
       "url": "https://clinicaltrials.gov/study/NCT06232044",
       "date": "2026-10-02",
@@ -44076,7 +44076,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06046248 и назвал деловую причину: «Lack of funding and slow accrual». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06046248 и назвал деловую причину, в реестре «Lack of funding and slow accrual». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06046248",
       "url": "https://clinicaltrials.gov/study/NCT06046248",
       "date": "2026-10-16",
@@ -44271,7 +44271,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07179770 остановили, другая причина: «PI Departure». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07179770 остановили, другая причина, в реестре «PI Departure». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07179770",
       "url": "https://clinicaltrials.gov/study/NCT07179770",
       "date": "2026-10-22",
@@ -45138,7 +45138,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05359861 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05359861 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05359861",
       "url": "https://clinicaltrials.gov/study/NCT05359861",
       "date": "2026-10-01",
@@ -45149,7 +45149,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06867822 остановили, другая причина: «temporary suspended». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06867822 остановили, другая причина, в реестре «temporary suspended». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06867822",
       "url": "https://clinicaltrials.gov/study/NCT06867822",
       "date": "2026-10-02",
@@ -45514,7 +45514,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04221438 остановили, трудности с набором: «Slow accrual». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04221438 остановили, трудности с набором, в реестре «Slow accrual». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04221438",
       "url": "https://clinicaltrials.gov/study/NCT04221438",
       "date": "2026-10-06",
@@ -45703,7 +45703,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT04868877 и назвал деловую причину: «The Sponsor terminated the trial early for strategic business reasons. This isn't related to any safety/efficacy/clinical activity/benefit-risk concern with petosemtamab. Ongoing participants will have access to treatment outside of this trial.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT04868877 и назвал деловую причину, в реестре «The Sponsor terminated the trial early for strategic business reasons. This isn't related to any safety/efficacy/clinical activity/benefit-risk concern with petosemtamab. Ongoing participants will have access to treatment outside of this trial.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT04868877",
       "url": "https://clinicaltrials.gov/study/NCT04868877",
       "date": "2026-10-26",
@@ -46428,7 +46428,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT01769443 и назвал деловую причину: «Inability to enroll within funding period». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT01769443 и назвал деловую причину, в реестре «Inability to enroll within funding period». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT01769443",
       "url": "https://clinicaltrials.gov/study/NCT01769443",
       "date": "2026-10-15",
@@ -46439,7 +46439,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT03591744 и назвал деловую причину: «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT03591744 и назвал деловую причину, в реестре «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT03591744",
       "url": "https://clinicaltrials.gov/study/NCT03591744",
       "date": "2026-10-22",
@@ -46623,7 +46623,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05529316 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05529316 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05529316",
       "url": "https://clinicaltrials.gov/study/NCT05529316",
       "date": "2026-10-19",
@@ -47006,7 +47006,7 @@
     "constraints": [],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: в России, вероятно, нет такой терапии. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата в России, вероятно, нет такой терапии. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Права на Россию могут быть недоступны.",
     "revision_trigger": "Вернёмся к решению после публикации результатов или регистрации препарата.",
     "next_action": "Проверить патентную чистоту и перенос технологии на площадку.",
@@ -47322,7 +47322,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06487559 и назвал деловую причину: «Strategic considerations». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06487559 и назвал деловую причину, в реестре «Strategic considerations». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06487559",
       "url": "https://clinicaltrials.gov/study/NCT06487559",
       "date": "2026-10-21",
@@ -47840,7 +47840,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06341712 остановили, трудности с набором: «The sponsor has decided to terminate the CabOSTar study due to ongoing recruitment challenges». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06341712 остановили, трудности с набором, в реестре «The sponsor has decided to terminate the CabOSTar study due to ongoing recruitment challenges». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06341712",
       "url": "https://clinicaltrials.gov/study/NCT06341712",
       "date": "2026-10-29",
@@ -48183,7 +48183,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04817761 остановили, решение спонсора без названного мотива: «Sponsor decision.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04817761 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04817761",
       "url": "https://clinicaltrials.gov/study/NCT04817761",
       "date": "2026-10-29",
@@ -48870,7 +48870,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06568692 и назвал деловую причину: «Business Reason». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06568692 и назвал деловую причину, в реестре «Business Reason». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06568692",
       "url": "https://clinicaltrials.gov/study/NCT06568692",
       "date": "2026-10-06",
@@ -49616,7 +49616,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности: «Futility». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности, в реестре «Futility». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT04856176",
       "url": "https://clinicaltrials.gov/study/NCT04856176",
       "date": "2026-10-30",
@@ -49807,7 +49807,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05359861 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05359861 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05359861",
       "url": "https://clinicaltrials.gov/study/NCT05359861",
       "date": "2026-10-01",
@@ -51211,7 +51211,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05358249 и назвал деловую причину: «Business reasons and not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05358249 и назвал деловую причину, в реестре «Business reasons and not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05358249",
       "url": "https://clinicaltrials.gov/study/NCT05358249",
       "date": "2026-10-21",
@@ -51703,7 +51703,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06712433 остановили, другая причина: «Per the PI, this study is not proceeding due to funding and insufficient support.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06712433 остановили, другая причина, в реестре «Per the PI, this study is not proceeding due to funding and insufficient support.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06712433",
       "url": "https://clinicaltrials.gov/study/NCT06712433",
       "date": "2026-10-26",
@@ -52228,7 +52228,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT03150004 и назвал деловую причину: «No longer have funding support to complete the pharmacogenetics component.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT03150004 и назвал деловую причину, в реестре «No longer have funding support to complete the pharmacogenetics component.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT03150004",
       "url": "https://clinicaltrials.gov/study/NCT03150004",
       "date": "2026-10-21",
@@ -54475,7 +54475,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06480565 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06480565 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06480565",
       "url": "https://clinicaltrials.gov/study/NCT06480565",
       "date": "2026-10-27",
@@ -54486,7 +54486,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06820957 остановили, другая причина: «Drug supply issues». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06820957 остановили, другая причина, в реестре «Drug supply issues». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06820957",
       "url": "https://clinicaltrials.gov/study/NCT06820957",
       "date": "2026-10-05",
@@ -54497,7 +54497,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06959537 остановили, другая причина: «PI Request». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06959537 остановили, другая причина, в реестре «PI Request». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06959537",
       "url": "https://clinicaltrials.gov/study/NCT06959537",
       "date": "2026-10-05",
@@ -54508,7 +54508,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07055477 остановили, другая причина: «Placed on hold to conduct a review of events on study.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07055477 остановили, другая причина, в реестре «Placed on hold to conduct a review of events on study.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07055477",
       "url": "https://clinicaltrials.gov/study/NCT07055477",
       "date": "2026-10-16",
@@ -55198,7 +55198,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT03150004 и назвал деловую причину: «No longer have funding support to complete the pharmacogenetics component.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT03150004 и назвал деловую причину, в реестре «No longer have funding support to complete the pharmacogenetics component.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT03150004",
       "url": "https://clinicaltrials.gov/study/NCT03150004",
       "date": "2026-10-21",
@@ -55397,7 +55397,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT01037101 остановили, трудности с набором: «Lack of enrollment, 5 completed by 2011 however no further enrollment took place until study terminated in 2017.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT01037101 остановили, трудности с набором, в реестре «Lack of enrollment, 5 completed by 2011 however no further enrollment took place until study terminated in 2017.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT01037101",
       "url": "https://clinicaltrials.gov/study/NCT01037101",
       "date": "2026-10-22",
@@ -55630,7 +55630,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03975231 остановили, трудности с набором: «Accrual goal met». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03975231 остановили, трудности с набором, в реестре «Accrual goal met». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03975231",
       "url": "https://clinicaltrials.gov/study/NCT03975231",
       "date": "2026-10-15",
@@ -55641,7 +55641,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04527549 остановили, трудности с набором: «Slow accrual». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04527549 остановили, трудности с набором, в реестре «Slow accrual». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04527549",
       "url": "https://clinicaltrials.gov/study/NCT04527549",
       "date": "2026-10-06",
@@ -56135,7 +56135,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03312400 остановили, трудности с набором: «Study was stopped due to poor accrual». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03312400 остановили, трудности с набором, в реестре «Study was stopped due to poor accrual». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03312400",
       "url": "https://clinicaltrials.gov/study/NCT03312400",
       "date": "2026-10-27",
@@ -56507,7 +56507,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT03591744 и назвал деловую причину: «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT03591744 и назвал деловую причину, в реестре «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT03591744",
       "url": "https://clinicaltrials.gov/study/NCT03591744",
       "date": "2026-10-22",
@@ -56873,7 +56873,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT00423306 остановили из-за недостаточной эффективности: «Study closed after Stage 1 (15 of 40 planned patients treated) due to lack of treatment response; criteria to proceed to Stage 2 were not met.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT00423306 остановили из-за недостаточной эффективности, в реестре «Study closed after Stage 1 (15 of 40 planned patients treated) due to lack of treatment response; criteria to proceed to Stage 2 were not met.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT00423306",
       "url": "https://clinicaltrials.gov/study/NCT00423306",
       "date": "2026-10-01",
@@ -57581,7 +57581,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03969446 остановили, трудности с набором: «Accrual goal Met». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03969446 остановили, трудности с набором, в реестре «Accrual goal Met». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03969446",
       "url": "https://clinicaltrials.gov/study/NCT03969446",
       "date": "2026-10-20",
@@ -58457,7 +58457,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT03591744 и назвал деловую причину: «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT03591744 и назвал деловую причину, в реестре «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT03591744",
       "url": "https://clinicaltrials.gov/study/NCT03591744",
       "date": "2026-10-22",
@@ -58468,7 +58468,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06232044 остановили, другая причина: «Enrollment to Dose Level 1 cohort has been met». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06232044 остановили, другая причина, в реестре «Enrollment to Dose Level 1 cohort has been met». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06232044",
       "url": "https://clinicaltrials.gov/study/NCT06232044",
       "date": "2026-10-02",
@@ -58479,7 +58479,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06818981 и назвал деловую причину: «Lack of funding». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06818981 и назвал деловую причину, в реестре «Lack of funding». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06818981",
       "url": "https://clinicaltrials.gov/study/NCT06818981",
       "date": "2026-10-06",
@@ -59839,7 +59839,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03919292 остановили, другая причина: «Pending amendment approval». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03919292 остановили, другая причина, в реестре «Pending amendment approval». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03919292",
       "url": "https://clinicaltrials.gov/study/NCT03919292",
       "date": "2026-10-21",
@@ -60982,7 +60982,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT03591744 и назвал деловую причину: «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT03591744 и назвал деловую причину, в реестре «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT03591744",
       "url": "https://clinicaltrials.gov/study/NCT03591744",
       "date": "2026-10-22",
@@ -60993,7 +60993,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05613088 и назвал деловую причину: «Business objectives have changed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05613088 и назвал деловую причину, в реестре «Business objectives have changed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05613088",
       "url": "https://clinicaltrials.gov/study/NCT05613088",
       "date": "2026-10-28",
@@ -61004,7 +61004,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06820957 остановили, другая причина: «Drug supply issues». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06820957 остановили, другая причина, в реестре «Drug supply issues». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06820957",
       "url": "https://clinicaltrials.gov/study/NCT06820957",
       "date": "2026-10-05",
@@ -61192,7 +61192,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT07225777 и назвал деловую причину: «Funding status change.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT07225777 и назвал деловую причину, в реестре «Funding status change.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT07225777",
       "url": "https://clinicaltrials.gov/study/NCT07225777",
       "date": "2026-10-06",
@@ -61383,7 +61383,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT02897063 остановили из-за недостаточной эффективности: «enrollment goal was not met.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT02897063 остановили из-за недостаточной эффективности, в реестре «enrollment goal was not met.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT02897063",
       "url": "https://clinicaltrials.gov/study/NCT02897063",
       "date": "2026-10-23",
@@ -61732,7 +61732,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07330934 остановили, решение спонсора без названного мотива: «Sponsor Decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07330934 остановили, решение спонсора без названного мотива, в реестре «Sponsor Decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07330934",
       "url": "https://clinicaltrials.gov/study/NCT07330934",
       "date": "2026-10-27",
@@ -62607,7 +62607,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04485416 остановили, другая причина: «PI discretion; suspended while CAPA is reviewed». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04485416 остановили, другая причина, в реестре «PI discretion; suspended while CAPA is reviewed». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04485416",
       "url": "https://clinicaltrials.gov/study/NCT04485416",
       "date": "2026-10-09",
@@ -62800,7 +62800,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05669352 остановили, другая причина: «transition to new institution». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05669352 остановили, другая причина, в реестре «transition to new institution». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05669352",
       "url": "https://clinicaltrials.gov/study/NCT05669352",
       "date": "2026-10-20",
@@ -63336,7 +63336,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04221438 остановили, трудности с набором: «Slow accrual». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04221438 остановили, трудности с набором, в реестре «Slow accrual». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04221438",
       "url": "https://clinicaltrials.gov/study/NCT04221438",
       "date": "2026-10-06",
@@ -64607,7 +64607,7 @@
     "constraints": [],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата мало конкурентов с той же мишенью. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Нам пока не хватает данных о потребности в России.",
     "revision_trigger": "Вернёмся к решению после публикации результатов или регистрации препарата.",
     "next_action": "Проверить патентную чистоту и перенос технологии на площадку.",
@@ -66111,7 +66111,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05335473 остановили из-за недостаточной эффективности: «The anticipated efficacy was not achieved; the primary objective of Stage 1 in the Simon-2 design was not met.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT05335473 остановили из-за недостаточной эффективности, в реестре «The anticipated efficacy was not achieved; the primary objective of Stage 1 in the Simon-2 design was not met.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT05335473",
       "url": "https://clinicaltrials.gov/study/NCT05335473",
       "date": "2026-10-16",
@@ -66361,7 +66361,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06820957 остановили, другая причина: «Drug supply issues». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06820957 остановили, другая причина, в реестре «Drug supply issues». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06820957",
       "url": "https://clinicaltrials.gov/study/NCT06820957",
       "date": "2026-10-05",
@@ -67066,7 +67066,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06091930 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06091930 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06091930",
       "url": "https://clinicaltrials.gov/study/NCT06091930",
       "date": "2026-10-14",
@@ -67246,7 +67246,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05613088 и назвал деловую причину: «Business objectives have changed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05613088 и назвал деловую причину, в реестре «Business objectives have changed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05613088",
       "url": "https://clinicaltrials.gov/study/NCT05613088",
       "date": "2026-10-28",
@@ -67879,7 +67879,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07146646 остановили, анализ или пересмотр данных без названного итога: «Interim Analysis». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07146646 остановили, анализ или пересмотр данных без названного итога, в реестре «Interim Analysis». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07146646",
       "url": "https://clinicaltrials.gov/study/NCT07146646",
       "date": "2026-10-20",
@@ -68950,7 +68950,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06195891 остановили, другая причина: «Timeline Adjustment». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06195891 остановили, другая причина, в реестре «Timeline Adjustment». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06195891",
       "url": "https://clinicaltrials.gov/study/NCT06195891",
       "date": "2026-10-15",
@@ -68961,7 +68961,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06480565 остановили, решение спонсора без названного мотива: «Sponsor decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06480565 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06480565",
       "url": "https://clinicaltrials.gov/study/NCT06480565",
       "date": "2026-10-27",
@@ -68972,7 +68972,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07055477 остановили, другая причина: «Placed on hold to conduct a review of events on study.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07055477 остановили, другая причина, в реестре «Placed on hold to conduct a review of events on study.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07055477",
       "url": "https://clinicaltrials.gov/study/NCT07055477",
       "date": "2026-10-16",
@@ -69470,7 +69470,7 @@
     "constraints": [],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: мало конкурентов с той же мишенью и в России, вероятно, нет такой терапии. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата мало конкурентов с той же мишенью и в России, вероятно, нет такой терапии. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Клинические данные пока слабые.",
     "revision_trigger": "Вернёмся к решению после данных основного исследования. Спонсор планирует завершить сбор данных по первичной точке к 30.11.2027, публикация может прийти позже.",
     "next_action": "Проверить патентную чистоту и перенос технологии на площадку.",
@@ -70215,14 +70215,14 @@
      }
     },
     "stop_factors": [
-     "исследование NCT06015659 остановили, в причине прямо назван вред для пациентов: «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.»",
+     "исследование NCT06015659 остановили, в причине прямо назван вред для пациентов, в реестре «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.»",
      "препарат уже одобрен в США и новой молекулой не считается"
     ],
     "constraints": [
      {
       "route": "все",
       "kind": "stop",
-      "reason": "исследование NCT06015659 остановили, в причине прямо назван вред для пациентов: «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.»",
+      "reason": "исследование NCT06015659 остановили, в причине прямо назван вред для пациентов, в реестре «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.»",
       "source": "CT.gov NCT06015659",
       "url": "https://clinicaltrials.gov/study/NCT06015659",
       "date": "2026-10-27",
@@ -70244,7 +70244,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "снизить приоритет",
-    "main_reason": "Мы снижаем приоритет, потому что исследование NCT06015659 остановили, в причине прямо назван вред для пациентов: «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.».",
+    "main_reason": "Мы снижаем приоритет, потому что исследование NCT06015659 остановили, в причине прямо назван вред для пациентов, в реестре «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.».",
     "main_risk": "Нам пока не хватает данных о потребности в России и правах на препарат.",
     "revision_trigger": "Вернёмся к решению, если новые данные снимут это ограничение.",
     "next_action": "Вернуться, если ограничение снимут.",
@@ -71246,7 +71246,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05960578 и назвал деловую причину: «The trial was ended sooner than expected due to a combination of factors, including slow accrual, lower than anticipated benefit to patients, and loss of funding from the study sponsor.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05960578 и назвал деловую причину, в реестре «The trial was ended sooner than expected due to a combination of factors, including slow accrual, lower than anticipated benefit to patients, and loss of funding from the study sponsor.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05960578",
       "url": "https://clinicaltrials.gov/study/NCT05960578",
       "date": "2026-10-19",
@@ -71424,7 +71424,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности: «Futility». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности, в реестре «Futility». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT04856176",
       "url": "https://clinicaltrials.gov/study/NCT04856176",
       "date": "2026-10-30",
@@ -71611,7 +71611,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03206047 остановили, другая причина: «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03206047 остановили, другая причина, в реестре «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03206047",
       "url": "https://clinicaltrials.gov/study/NCT03206047",
       "date": "2026-10-20",
@@ -72931,7 +72931,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04527549 остановили, трудности с набором: «Slow accrual». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04527549 остановили, трудности с набором, в реестре «Slow accrual». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04527549",
       "url": "https://clinicaltrials.gov/study/NCT04527549",
       "date": "2026-10-06",
@@ -73273,7 +73273,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05866679 остановили, другая причина: «Suspension». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05866679 остановили, другая причина, в реестре «Suspension». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05866679",
       "url": "https://clinicaltrials.gov/study/NCT05866679",
       "date": "2026-10-06",
@@ -73284,7 +73284,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05873699 остановили, другая причина: «PI Request». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05873699 остановили, другая причина, в реестре «PI Request». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05873699",
       "url": "https://clinicaltrials.gov/study/NCT05873699",
       "date": "2026-10-30",
@@ -73460,7 +73460,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04019002 остановили, трудности с набором: «Slow Accrual». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04019002 остановили, трудности с набором, в реестре «Slow Accrual». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04019002",
       "url": "https://clinicaltrials.gov/study/NCT04019002",
       "date": "2026-10-27",
@@ -73785,7 +73785,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06232044 остановили, другая причина: «Enrollment to Dose Level 1 cohort has been met». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06232044 остановили, другая причина, в реестре «Enrollment to Dose Level 1 cohort has been met». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06232044",
       "url": "https://clinicaltrials.gov/study/NCT06232044",
       "date": "2026-10-02",
@@ -74621,7 +74621,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06820957 остановили, другая причина: «Drug supply issues». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06820957 остановили, другая причина, в реестре «Drug supply issues». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06820957",
       "url": "https://clinicaltrials.gov/study/NCT06820957",
       "date": "2026-10-05",
@@ -74798,7 +74798,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06355908 остановили, другая причина: «Temporarily suspended for HGRAC filing requirements». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06355908 остановили, другая причина, в реестре «Temporarily suspended for HGRAC filing requirements». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06355908",
       "url": "https://clinicaltrials.gov/study/NCT06355908",
       "date": "2026-10-01",
@@ -75299,7 +75299,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT01113970 и назвал деловую причину: «Sponsor business decision: enrollment closed after the Phase 1 dose escalation, before an MTD was reached. The Phase 2 portion was not conducted.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT01113970 и назвал деловую причину, в реестре «Sponsor business decision: enrollment closed after the Phase 1 dose escalation, before an MTD was reached. The Phase 2 portion was not conducted.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT01113970",
       "url": "https://clinicaltrials.gov/study/NCT01113970",
       "date": "2026-10-02",
@@ -76185,7 +76185,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03274258 остановили из-за недостаточной эффективности: «The study met its prespecified futility criteria during the prespecified interim futility analysis after enrolling the first cohort of 10 patients.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT03274258 остановили из-за недостаточной эффективности, в реестре «The study met its prespecified futility criteria during the prespecified interim futility analysis after enrolling the first cohort of 10 patients.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT03274258",
       "url": "https://clinicaltrials.gov/study/NCT03274258",
       "date": "2026-10-20",
@@ -76196,7 +76196,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06049576 остановили, другая причина: «09/29/2026 DSMC: Opened in order to apply suspension.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06049576 остановили, другая причина, в реестре «09/29/2026 DSMC: Opened in order to apply suspension.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06049576",
       "url": "https://clinicaltrials.gov/study/NCT06049576",
       "date": "2026-10-08",
@@ -76855,7 +76855,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06867822 остановили, другая причина: «temporary suspended». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06867822 остановили, другая причина, в реестре «temporary suspended». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06867822",
       "url": "https://clinicaltrials.gov/study/NCT06867822",
       "date": "2026-10-02",
@@ -77125,7 +77125,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06820957 остановили, другая причина: «Drug supply issues». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06820957 остановили, другая причина, в реестре «Drug supply issues». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06820957",
       "url": "https://clinicaltrials.gov/study/NCT06820957",
       "date": "2026-10-05",
@@ -78798,7 +78798,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT07307768 и назвал деловую причину: «Funding was not provided». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT07307768 и назвал деловую причину, в реестре «Funding was not provided». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT07307768",
       "url": "https://clinicaltrials.gov/study/NCT07307768",
       "date": "2026-10-19",
@@ -79692,7 +79692,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT03591744 и назвал деловую причину: «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT03591744 и назвал деловую причину, в реестре «Budgetary constraints». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT03591744",
       "url": "https://clinicaltrials.gov/study/NCT03591744",
       "date": "2026-10-22",
@@ -80919,7 +80919,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06566092 остановили, анализ или пересмотр данных без названного итога: «After reviewing the available safety and efficacy data to date, Iovance has made the decision to conclude all remaining participant visits.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06566092 остановили, анализ или пересмотр данных без названного итога, в реестре «After reviewing the available safety and efficacy data to date, Iovance has made the decision to conclude all remaining participant visits.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06566092",
       "url": "https://clinicaltrials.gov/study/NCT06566092",
       "date": "2026-10-16",
@@ -81247,7 +81247,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06487559 и назвал деловую причину: «Strategic considerations». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06487559 и назвал деловую причину, в реестре «Strategic considerations». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06487559",
       "url": "https://clinicaltrials.gov/study/NCT06487559",
       "date": "2026-10-21",
@@ -81582,7 +81582,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06679582 остановили, другая причина: «Terminated Early». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06679582 остановили, другая причина, в реестре «Terminated Early». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06679582",
       "url": "https://clinicaltrials.gov/study/NCT06679582",
       "date": "2026-10-13",
@@ -81759,7 +81759,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06741982 остановили, другая причина: «The study was withdrawn prior to participant enrollment due to administrative and protocol optimization considerations.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06741982 остановили, другая причина, в реестре «The study was withdrawn prior to participant enrollment due to administrative and protocol optimization considerations.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06741982",
       "url": "https://clinicaltrials.gov/study/NCT06741982",
       "date": "2026-10-16",
@@ -82518,7 +82518,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06195891 остановили, другая причина: «Timeline Adjustment». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06195891 остановили, другая причина, в реестре «Timeline Adjustment». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06195891",
       "url": "https://clinicaltrials.gov/study/NCT06195891",
       "date": "2026-10-15",
@@ -82718,7 +82718,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04500678 остановили, другая причина: «During the COVID pandemic, our IRB halted enrollment into the study among other changes. Post COVID it was decided that too long an interval between patient enrollment was problematic for the study and a discussion was made to terminate.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04500678 остановили, другая причина, в реестре «During the COVID pandemic, our IRB halted enrollment into the study among other changes. Post COVID it was decided that too long an interval between patient enrollment was problematic for the study and a discussion was made to terminate.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04500678",
       "url": "https://clinicaltrials.gov/study/NCT04500678",
       "date": "2026-10-20",
@@ -83580,14 +83580,14 @@
      }
     },
     "stop_factors": [
-     "исследование NCT07656792 остановили, в причине прямо назван вред для пациентов: «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.»",
+     "исследование NCT07656792 остановили, в причине прямо назван вред для пациентов, в реестре «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.»",
      "препарат уже одобрен в США и новой молекулой не считается"
     ],
     "constraints": [
      {
       "route": "все",
       "kind": "stop",
-      "reason": "исследование NCT07656792 остановили, в причине прямо назван вред для пациентов: «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.»",
+      "reason": "исследование NCT07656792 остановили, в причине прямо назван вред для пациентов, в реестре «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.»",
       "source": "CT.gov NCT07656792",
       "url": "https://clinicaltrials.gov/study/NCT07656792",
       "date": "2026-10-06",
@@ -83609,7 +83609,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "снизить приоритет",
-    "main_reason": "Мы снижаем приоритет, потому что исследование NCT07656792 остановили, в причине прямо назван вред для пациентов: «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.».",
+    "main_reason": "Мы снижаем приоритет, потому что исследование NCT07656792 остановили, в причине прямо назван вред для пациентов, в реестре «Sponsor decision - hold following the evaluation of a safety event. No current sites in the US.».",
     "main_risk": "Нам пока не хватает данных о потребности в России и правах на препарат.",
     "revision_trigger": "Вернёмся к решению, если новые данные снимут это ограничение.",
     "next_action": "Вернуться, если ограничение снимут.",
@@ -83771,7 +83771,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT02897063 остановили из-за недостаточной эффективности: «enrollment goal was not met.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT02897063 остановили из-за недостаточной эффективности, в реестре «enrollment goal was not met.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT02897063",
       "url": "https://clinicaltrials.gov/study/NCT02897063",
       "date": "2026-10-23",
@@ -84453,7 +84453,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT03150004 и назвал деловую причину: «No longer have funding support to complete the pharmacogenetics component.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT03150004 и назвал деловую причину, в реестре «No longer have funding support to complete the pharmacogenetics component.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT03150004",
       "url": "https://clinicaltrials.gov/study/NCT03150004",
       "date": "2026-10-21",
@@ -85148,7 +85148,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04367077 остановили, решение спонсора без названного мотива: «Sponsor's decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04367077 остановили, решение спонсора без названного мотива, в реестре «Sponsor's decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04367077",
       "url": "https://clinicaltrials.gov/study/NCT04367077",
       "date": "2026-10-16",
@@ -85316,7 +85316,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06712433 остановили, другая причина: «Per the PI, this study is not proceeding due to funding and insufficient support.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06712433 остановили, другая причина, в реестре «Per the PI, this study is not proceeding due to funding and insufficient support.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06712433",
       "url": "https://clinicaltrials.gov/study/NCT06712433",
       "date": "2026-10-26",
@@ -86916,7 +86916,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03919292 остановили, другая причина: «Pending amendment approval». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03919292 остановили, другая причина, в реестре «Pending amendment approval». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03919292",
       "url": "https://clinicaltrials.gov/study/NCT03919292",
       "date": "2026-10-21",
@@ -87749,14 +87749,14 @@
      }
     },
     "stop_factors": [
-     "исследование NCT03854032 остановили, в причине прямо назван вред для пациентов: «Study was terminated early due to toxicity concerns by the Sponsor.»",
+     "исследование NCT03854032 остановили, в причине прямо назван вред для пациентов, в реестре «Study was terminated early due to toxicity concerns by the Sponsor.»",
      "препарат уже одобрен в США и новой молекулой не считается"
     ],
     "constraints": [
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03173950 остановили, другая причина: «Support was withdrawn from study resulting in early termination of study. Investigator had to close study due to no drug supply.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03173950 остановили, другая причина, в реестре «Support was withdrawn from study resulting in early termination of study. Investigator had to close study due to no drug supply.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03173950",
       "url": "https://clinicaltrials.gov/study/NCT03173950",
       "date": "2026-10-27",
@@ -87767,7 +87767,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03274258 остановили из-за недостаточной эффективности: «The study met its prespecified futility criteria during the prespecified interim futility analysis after enrolling the first cohort of 10 patients.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT03274258 остановили из-за недостаточной эффективности, в реестре «The study met its prespecified futility criteria during the prespecified interim futility analysis after enrolling the first cohort of 10 patients.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT03274258",
       "url": "https://clinicaltrials.gov/study/NCT03274258",
       "date": "2026-10-20",
@@ -87778,7 +87778,7 @@
      {
       "route": "все",
       "kind": "stop",
-      "reason": "исследование NCT03854032 остановили, в причине прямо назван вред для пациентов: «Study was terminated early due to toxicity concerns by the Sponsor.»",
+      "reason": "исследование NCT03854032 остановили, в причине прямо назван вред для пациентов, в реестре «Study was terminated early due to toxicity concerns by the Sponsor.»",
       "source": "CT.gov NCT03854032",
       "url": "https://clinicaltrials.gov/study/NCT03854032",
       "date": "2026-10-19",
@@ -87789,7 +87789,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05445609 остановили, другая причина: «Per sponsor memo screening and enrollment of new patients for all ongoing Regeneron sponsored studies with vidutolimod are being paused until further notice». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05445609 остановили, другая причина, в реестре «Per sponsor memo screening and enrollment of new patients for all ongoing Regeneron sponsored studies with vidutolimod are being paused until further notice». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05445609",
       "url": "https://clinicaltrials.gov/study/NCT05445609",
       "date": "2026-10-13",
@@ -87800,7 +87800,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06049576 остановили, другая причина: «09/29/2026 DSMC: Opened in order to apply suspension.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06049576 остановили, другая причина, в реестре «09/29/2026 DSMC: Opened in order to apply suspension.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06049576",
       "url": "https://clinicaltrials.gov/study/NCT06049576",
       "date": "2026-10-08",
@@ -87811,7 +87811,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06639607 остановили, другая причина: «Drugs/Equipment Unavailable». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06639607 остановили, другая причина, в реестре «Drugs/Equipment Unavailable». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06639607",
       "url": "https://clinicaltrials.gov/study/NCT06639607",
       "date": "2026-10-30",
@@ -87833,7 +87833,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "снизить приоритет",
-    "main_reason": "Мы снижаем приоритет, потому что исследование NCT03854032 остановили, в причине прямо назван вред для пациентов: «Study was terminated early due to toxicity concerns by the Sponsor.».",
+    "main_reason": "Мы снижаем приоритет, потому что исследование NCT03854032 остановили, в причине прямо назван вред для пациентов, в реестре «Study was terminated early due to toxicity concerns by the Sponsor.».",
     "main_risk": "Нам пока не хватает данных о потребности в России и правах на препарат.",
     "revision_trigger": "Вернёмся к решению, если новые данные снимут это ограничение.",
     "next_action": "Проверить клинический и регуляторный риск.",
@@ -88547,7 +88547,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06881888 и назвал деловую причину: «Project terminated due to loss of sponsor funding following the dissolution of AMD Opti.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06881888 и назвал деловую причину, в реестре «Project terminated due to loss of sponsor funding following the dissolution of AMD Opti.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06881888",
       "url": "https://clinicaltrials.gov/study/NCT06881888",
       "date": "2026-10-13",
@@ -90077,7 +90077,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT07553299 и назвал деловую причину: «The Study Sponsor made a business decision not to continue the study. The decision was not based on safety findings.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT07553299 и назвал деловую причину, в реестре «The Study Sponsor made a business decision not to continue the study. The decision was not based on safety findings.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT07553299",
       "url": "https://clinicaltrials.gov/study/NCT07553299",
       "date": "2026-10-13",
@@ -90416,7 +90416,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06195891 остановили, другая причина: «Timeline Adjustment». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06195891 остановили, другая причина, в реестре «Timeline Adjustment». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06195891",
       "url": "https://clinicaltrials.gov/study/NCT06195891",
       "date": "2026-10-15",
@@ -90625,7 +90625,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT04868877 и назвал деловую причину: «The Sponsor terminated the trial early for strategic business reasons. This isn't related to any safety/efficacy/clinical activity/benefit-risk concern with petosemtamab. Ongoing participants will have access to treatment outside of this trial.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT04868877 и назвал деловую причину, в реестре «The Sponsor terminated the trial early for strategic business reasons. This isn't related to any safety/efficacy/clinical activity/benefit-risk concern with petosemtamab. Ongoing participants will have access to treatment outside of this trial.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT04868877",
       "url": "https://clinicaltrials.gov/study/NCT04868877",
       "date": "2026-10-26",
@@ -90996,7 +90996,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT04427709 и назвал деловую причину: «This study was initiated for preliminary data to support NIH grant submission. The study was maintained active in anticipation of returning to the protocol. Due to funding and current NIH grant work this study could not be completed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT04427709 и назвал деловую причину, в реестре «This study was initiated for preliminary data to support NIH grant submission. The study was maintained active in anticipation of returning to the protocol. Due to funding and current NIH grant work this study could not be completed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT04427709",
       "url": "https://clinicaltrials.gov/study/NCT04427709",
       "date": "2026-10-13",
@@ -91262,7 +91262,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности: «Futility». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности, в реестре «Futility». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT04856176",
       "url": "https://clinicaltrials.gov/study/NCT04856176",
       "date": "2026-10-30",
@@ -91273,7 +91273,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05613088 и назвал деловую причину: «Business objectives have changed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05613088 и назвал деловую причину, в реестре «Business objectives have changed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05613088",
       "url": "https://clinicaltrials.gov/study/NCT05613088",
       "date": "2026-10-28",
@@ -92926,7 +92926,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03371979 остановили, другая причина: «Study enrollment was halted early based on ongoing data monitoring; no efficacy analyses were performed». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03371979 остановили, другая причина, в реестре «Study enrollment was halted early based on ongoing data monitoring; no efficacy analyses were performed». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03371979",
       "url": "https://clinicaltrials.gov/study/NCT03371979",
       "date": "2026-10-28",
@@ -93291,7 +93291,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03371979 остановили, другая причина: «Study enrollment was halted early based on ongoing data monitoring; no efficacy analyses were performed». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03371979 остановили, другая причина, в реестре «Study enrollment was halted early based on ongoing data monitoring; no efficacy analyses were performed». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03371979",
       "url": "https://clinicaltrials.gov/study/NCT03371979",
       "date": "2026-10-28",
@@ -93302,7 +93302,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03881488 остановили из-за недостаточной эффективности: «The combination therapy arm of the study with pembrolizumab did not yield an efficacy signal, so enrollment into the combination therapy arm was terminated. The monotherapy arm of the study was fully enrolled and completed.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT03881488 остановили из-за недостаточной эффективности, в реестре «The combination therapy arm of the study with pembrolizumab did not yield an efficacy signal, so enrollment into the combination therapy arm was terminated. The monotherapy arm of the study was fully enrolled and completed.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT03881488",
       "url": "https://clinicaltrials.gov/study/NCT03881488",
       "date": "2026-10-09",
@@ -93313,7 +93313,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03969446 остановили, трудности с набором: «Accrual goal Met». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03969446 остановили, трудности с набором, в реестре «Accrual goal Met». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03969446",
       "url": "https://clinicaltrials.gov/study/NCT03969446",
       "date": "2026-10-20",
@@ -93324,7 +93324,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности: «Futility». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности, в реестре «Futility». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT04856176",
       "url": "https://clinicaltrials.gov/study/NCT04856176",
       "date": "2026-10-30",
@@ -93335,7 +93335,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05382325 и назвал деловую причину: «Business Reasons». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05382325 и назвал деловую причину, в реестре «Business Reasons». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05382325",
       "url": "https://clinicaltrials.gov/study/NCT05382325",
       "date": "2026-10-21",
@@ -93346,7 +93346,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05617313 остановили, анализ или пересмотр данных без названного итога: «Study terminated after completion of planned interim analysis of 21 patients.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05617313 остановили, анализ или пересмотр данных без названного итога, в реестре «Study terminated after completion of planned interim analysis of 21 patients.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05617313",
       "url": "https://clinicaltrials.gov/study/NCT05617313",
       "date": "2026-10-14",
@@ -93357,7 +93357,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05669352 остановили, другая причина: «transition to new institution». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05669352 остановили, другая причина, в реестре «transition to new institution». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05669352",
       "url": "https://clinicaltrials.gov/study/NCT05669352",
       "date": "2026-10-20",
@@ -93552,7 +93552,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности: «Futility». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT04856176 остановили из-за недостаточной эффективности, в реестре «Futility». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT04856176",
       "url": "https://clinicaltrials.gov/study/NCT04856176",
       "date": "2026-10-30",
@@ -93732,7 +93732,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06639607 остановили, другая причина: «Drugs/Equipment Unavailable». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06639607 остановили, другая причина, в реестре «Drugs/Equipment Unavailable». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06639607",
       "url": "https://clinicaltrials.gov/study/NCT06639607",
       "date": "2026-10-30",
@@ -95992,7 +95992,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07401823 остановили, решение спонсора без названного мотива: «Sponsor Decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07401823 остановили, решение спонсора без названного мотива, в реестре «Sponsor Decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07401823",
       "url": "https://clinicaltrials.gov/study/NCT07401823",
       "date": "2026-10-28",
@@ -96396,7 +96396,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03206047 остановили, другая причина: «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03206047 остановили, другая причина, в реестре «The study was terminated due to a shortage of the drug supply.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03206047",
       "url": "https://clinicaltrials.gov/study/NCT03206047",
       "date": "2026-10-20",
@@ -97771,7 +97771,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06867822 остановили, другая причина: «temporary suspended». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06867822 остановили, другая причина, в реестре «temporary suspended». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06867822",
       "url": "https://clinicaltrials.gov/study/NCT06867822",
       "date": "2026-10-02",
@@ -100080,7 +100080,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06820957 остановили, другая причина: «Drug supply issues». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06820957 остановили, другая причина, в реестре «Drug supply issues». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06820957",
       "url": "https://clinicaltrials.gov/study/NCT06820957",
       "date": "2026-10-05",
@@ -100813,7 +100813,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06959537 остановили, другая причина: «PI Request». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06959537 остановили, другая причина, в реестре «PI Request». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06959537",
       "url": "https://clinicaltrials.gov/study/NCT06959537",
       "date": "2026-10-05",
@@ -101325,7 +101325,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05358249 и назвал деловую причину: «Business reasons and not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05358249 и назвал деловую причину, в реестре «Business reasons and not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05358249",
       "url": "https://clinicaltrials.gov/study/NCT05358249",
       "date": "2026-10-21",
@@ -101336,7 +101336,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05573555 и назвал деловую причину: «Enrollment was permanently closed for strategic business reasons after 20 participants enrolled in Ph 1b. The decision was not related to safety, efficacy, benefit-risk, or participant welfare. The planned Ph 2 and DDI components were not initiated.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05573555 и назвал деловую причину, в реестре «Enrollment was permanently closed for strategic business reasons after 20 participants enrolled in Ph 1b. The decision was not related to safety, efficacy, benefit-risk, or participant welfare. The planned Ph 2 and DDI components were not initiated.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05573555",
       "url": "https://clinicaltrials.gov/study/NCT05573555",
       "date": "2026-10-27",
@@ -102683,7 +102683,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06046248 и назвал деловую причину: «Lack of funding and slow accrual». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06046248 и назвал деловую причину, в реестре «Lack of funding and slow accrual». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06046248",
       "url": "https://clinicaltrials.gov/study/NCT06046248",
       "date": "2026-10-16",
@@ -103177,7 +103177,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07001254 остановили, другая причина: «Withdrawn in HawkIRB». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07001254 остановили, другая причина, в реестре «Withdrawn in HawkIRB». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07001254",
       "url": "https://clinicaltrials.gov/study/NCT07001254",
       "date": "2026-10-16",
@@ -104064,7 +104064,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06125522 и назвал деловую причину: «Enrollment was permanently closed for strategic business reasons after 11 participants enrolled in Ph1b. The decision was not related to safety, efficacy, benefit-risk, or participant welfare. The planned Ph2 and DDI components were not initiated.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06125522 и назвал деловую причину, в реестре «Enrollment was permanently closed for strategic business reasons after 11 participants enrolled in Ph1b. The decision was not related to safety, efficacy, benefit-risk, or participant welfare. The planned Ph2 and DDI components were not initiated.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06125522",
       "url": "https://clinicaltrials.gov/study/NCT06125522",
       "date": "2026-10-27",
@@ -104884,7 +104884,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03627403 остановили, трудности с набором: «PI and Sponsor decision. Accrual was low and there was sufficient data to detect a response.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03627403 остановили, трудности с набором, в реестре «PI and Sponsor decision. Accrual was low and there was sufficient data to detect a response.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03627403",
       "url": "https://clinicaltrials.gov/study/NCT03627403",
       "date": "2026-10-26",
@@ -105401,7 +105401,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03904862 остановили, другая причина: «The decision to permanently close PBTC-053 was made following communication from the NCI that the PBTC grant will not be extended beyond March 31, 2026.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03904862 остановили, другая причина, в реестре «The decision to permanently close PBTC-053 was made following communication from the NCI that the PBTC grant will not be extended beyond March 31, 2026.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03904862",
       "url": "https://clinicaltrials.gov/study/NCT03904862",
       "date": "2026-10-19",
@@ -105412,7 +105412,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: мало конкурентов с той же мишенью и в России, вероятно, нет такой терапии. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата мало конкурентов с той же мишенью и в России, вероятно, нет такой терапии. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Клинические данные пока слабые.",
     "revision_trigger": "Вернёмся к решению после первых данных на людях или старта II фазы.",
     "next_action": "Проверить клинический и регуляторный риск.",
@@ -106655,7 +106655,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07218692 остановили, другая причина: «Study Abandoned withdrawn». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07218692 остановили, другая причина, в реестре «Study Abandoned withdrawn». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07218692",
       "url": "https://clinicaltrials.gov/study/NCT07218692",
       "date": "2026-10-01",
@@ -106822,7 +106822,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT04311606 и назвал деловую причину: «Funding prematurely ended». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT04311606 и назвал деловую причину, в реестре «Funding prematurely ended». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT04311606",
       "url": "https://clinicaltrials.gov/study/NCT04311606",
       "date": "2026-10-20",
@@ -107360,7 +107360,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06195891 остановили, другая причина: «Timeline Adjustment». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06195891 остановили, другая причина, в реестре «Timeline Adjustment». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06195891",
       "url": "https://clinicaltrials.gov/study/NCT06195891",
       "date": "2026-10-15",
@@ -107981,7 +107981,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04824937 остановили, другая причина: «Calithera pulled out of this trial.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04824937 остановили, другая причина, в реестре «Calithera pulled out of this trial.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04824937",
       "url": "https://clinicaltrials.gov/study/NCT04824937",
       "date": "2026-10-20",
@@ -108176,7 +108176,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06572605 остановили, другая причина: «pending amendment». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06572605 остановили, другая причина, в реестре «pending amendment». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06572605",
       "url": "https://clinicaltrials.gov/study/NCT06572605",
       "date": "2026-10-07",
@@ -108353,7 +108353,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT01343355 остановили из-за недостаточной эффективности: «Lack of efficacy». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT01343355 остановили из-за недостаточной эффективности, в реестре «Lack of efficacy». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT01343355",
       "url": "https://clinicaltrials.gov/study/NCT01343355",
       "date": "2026-10-08",
@@ -108549,7 +108549,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT02875548 остановили, решение спонсора без названного мотива: «Sponsor decision; no additional participant enrollment was anticipated.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT02875548 остановили, решение спонсора без названного мотива, в реестре «Sponsor decision; no additional participant enrollment was anticipated.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT02875548",
       "url": "https://clinicaltrials.gov/study/NCT02875548",
       "date": "2026-10-28",
@@ -109050,7 +109050,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04824937 остановили, другая причина: «Calithera pulled out of this trial.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04824937 остановили, другая причина, в реестре «Calithera pulled out of this trial.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04824937",
       "url": "https://clinicaltrials.gov/study/NCT04824937",
       "date": "2026-10-20",
@@ -109061,7 +109061,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "разработка",
-    "main_reason": "Сильные стороны: мало конкурентов с той же мишенью и в России, вероятно, нет такой терапии. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
+    "main_reason": "У кандидата мало конкурентов с той же мишенью и в России, вероятно, нет такой терапии. Площадка компании подходит для такой молекулы, поэтому мы советуем собственную разработку после проверки патентов.",
     "main_risk": "Клинические данные пока слабые.",
     "revision_trigger": "Плановый срок сбора данных (31.12.2021) уже прошёл. Проверим, появились ли результаты или новый срок.",
     "next_action": "Проверить клинический и регуляторный риск.",
@@ -109568,7 +109568,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06639607 остановили, другая причина: «Drugs/Equipment Unavailable». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06639607 остановили, другая причина, в реестре «Drugs/Equipment Unavailable». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06639607",
       "url": "https://clinicaltrials.gov/study/NCT06639607",
       "date": "2026-10-30",
@@ -109747,7 +109747,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07464028 остановили, другая причина: «Study not funded». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07464028 остановили, другая причина, в реестре «Study not funded». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07464028",
       "url": "https://clinicaltrials.gov/study/NCT07464028",
       "date": "2026-10-09",
@@ -110093,7 +110093,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06639607 остановили, другая причина: «Drugs/Equipment Unavailable». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06639607 остановили, другая причина, в реестре «Drugs/Equipment Unavailable». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06639607",
       "url": "https://clinicaltrials.gov/study/NCT06639607",
       "date": "2026-10-30",
@@ -110595,7 +110595,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06195891 остановили, другая причина: «Timeline Adjustment». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06195891 остановили, другая причина, в реестре «Timeline Adjustment». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06195891",
       "url": "https://clinicaltrials.gov/study/NCT06195891",
       "date": "2026-10-15",
@@ -111103,7 +111103,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07146646 остановили, анализ или пересмотр данных без названного итога: «Interim Analysis». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07146646 остановили, анализ или пересмотр данных без названного итога, в реестре «Interim Analysis». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07146646",
       "url": "https://clinicaltrials.gov/study/NCT07146646",
       "date": "2026-10-20",
@@ -111537,7 +111537,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06741982 остановили, другая причина: «The study was withdrawn prior to participant enrollment due to administrative and protocol optimization considerations.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06741982 остановили, другая причина, в реестре «The study was withdrawn prior to participant enrollment due to administrative and protocol optimization considerations.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06741982",
       "url": "https://clinicaltrials.gov/study/NCT06741982",
       "date": "2026-10-16",
@@ -111723,7 +111723,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07218692 остановили, другая причина: «Study Abandoned withdrawn». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07218692 остановили, другая причина, в реестре «Study Abandoned withdrawn». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07218692",
       "url": "https://clinicaltrials.gov/study/NCT07218692",
       "date": "2026-10-01",
@@ -112084,7 +112084,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05403450 остановили, другая причина: «ASTX660-03 was closed according to protocol as no safe and tolerable dosing for the combination of tolinapant and decitabine/cedazuridine was identified based on protocol defined criteria.». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT05403450 остановили, другая причина, в реестре «ASTX660-03 was closed according to protocol as no safe and tolerable dosing for the combination of tolinapant and decitabine/cedazuridine was identified based on protocol defined criteria.». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT05403450",
       "url": "https://clinicaltrials.gov/study/NCT05403450",
       "date": "2026-10-08",
@@ -112274,7 +112274,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05613088 и назвал деловую причину: «Business objectives have changed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05613088 и назвал деловую причину, в реестре «Business objectives have changed.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05613088",
       "url": "https://clinicaltrials.gov/study/NCT05613088",
       "date": "2026-10-28",
@@ -112770,7 +112770,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03975231 остановили, трудности с набором: «Accrual goal met». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03975231 остановили, трудности с набором, в реестре «Accrual goal met». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03975231",
       "url": "https://clinicaltrials.gov/study/NCT03975231",
       "date": "2026-10-15",
@@ -112781,7 +112781,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04527549 остановили, трудности с набором: «Slow accrual». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04527549 остановили, трудности с набором, в реестре «Slow accrual». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04527549",
       "url": "https://clinicaltrials.gov/study/NCT04527549",
       "date": "2026-10-06",
@@ -112792,7 +112792,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT05358249 и назвал деловую причину: «Business reasons and not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT05358249 и назвал деловую причину, в реестре «Business reasons and not based on any safety concerns.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT05358249",
       "url": "https://clinicaltrials.gov/study/NCT05358249",
       "date": "2026-10-21",
@@ -113218,7 +113218,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07428044 остановили, другая причина: «sponsor closed study». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07428044 остановили, другая причина, в реестре «sponsor closed study». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07428044",
       "url": "https://clinicaltrials.gov/study/NCT07428044",
       "date": "2026-10-20",
@@ -113725,7 +113725,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT07146646 остановили, анализ или пересмотр данных без названного итога: «Interim Analysis». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT07146646 остановили, анализ или пересмотр данных без названного итога, в реестре «Interim Analysis». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT07146646",
       "url": "https://clinicaltrials.gov/study/NCT07146646",
       "date": "2026-10-20",
@@ -114388,7 +114388,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT05335473 остановили из-за недостаточной эффективности: «The anticipated efficacy was not achieved; the primary objective of Stage 1 in the Simon-2 design was not met.». Проверим, относится ли это к нужной группе пациентов",
+      "reason": "исследование NCT05335473 остановили из-за недостаточной эффективности, в реестре «The anticipated efficacy was not achieved; the primary objective of Stage 1 in the Simon-2 design was not met.». Проверим, относится ли это к нужной группе пациентов",
       "source": "CT.gov NCT05335473",
       "url": "https://clinicaltrials.gov/study/NCT05335473",
       "date": "2026-10-16",
@@ -114898,7 +114898,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT03710122 и назвал деловую причину: «Funding terminated». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT03710122 и назвал деловую причину, в реестре «Funding terminated». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT03710122",
       "url": "https://clinicaltrials.gov/study/NCT03710122",
       "date": "2026-10-21",
@@ -115147,14 +115147,14 @@
      }
     },
     "stop_factors": [
-     "исследование NCT05263284 остановили, в причине прямо назван вред для пациентов: «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.»",
+     "исследование NCT05263284 остановили, в причине прямо назван вред для пациентов, в реестре «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.»",
      "препарат уже одобрен в США и новой молекулой не считается"
     ],
     "constraints": [
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT03969446 остановили, трудности с набором: «Accrual goal Met». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT03969446 остановили, трудности с набором, в реестре «Accrual goal Met». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT03969446",
       "url": "https://clinicaltrials.gov/study/NCT03969446",
       "date": "2026-10-20",
@@ -115165,7 +115165,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04062266 остановили, другая причина: «\\<75% participation». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04062266 остановили, другая причина, в реестре «\\<75% participation». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04062266",
       "url": "https://clinicaltrials.gov/study/NCT04062266",
       "date": "2026-10-16",
@@ -115176,7 +115176,7 @@
      {
       "route": "все",
       "kind": "stop",
-      "reason": "исследование NCT05263284 остановили, в причине прямо назван вред для пациентов: «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.»",
+      "reason": "исследование NCT05263284 остановили, в причине прямо назван вред для пациентов, в реестре «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.»",
       "source": "CT.gov NCT05263284",
       "url": "https://clinicaltrials.gov/study/NCT05263284",
       "date": "2026-10-20",
@@ -115187,7 +115187,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06419634 остановили, другая причина: «Inability to meet protocol objectives». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06419634 остановили, другая причина, в реестре «Inability to meet protocol objectives». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06419634",
       "url": "https://clinicaltrials.gov/study/NCT06419634",
       "date": "2026-10-01",
@@ -115198,7 +115198,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06508489 и назвал деловую причину: «Early discontinuation based on strategic sponsor decision not driven by any safety concerns». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06508489 и назвал деловую причину, в реестре «Early discontinuation based on strategic sponsor decision not driven by any safety concerns». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06508489",
       "url": "https://clinicaltrials.gov/study/NCT06508489",
       "date": "2026-10-19",
@@ -115220,7 +115220,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "снизить приоритет",
-    "main_reason": "Мы снижаем приоритет, потому что исследование NCT05263284 остановили, в причине прямо назван вред для пациентов: «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.».",
+    "main_reason": "Мы снижаем приоритет, потому что исследование NCT05263284 остановили, в причине прямо назван вред для пациентов, в реестре «Safety Issues, status is being updated per PI due to safety issues. Study is now Temporarily Closed to Accrual.».",
     "main_risk": "Нам пока не хватает данных о потребности в России и правах на препарат.",
     "revision_trigger": "Вернёмся к решению, если новые данные снимут это ограничение.",
     "next_action": "Проверить клинический и регуляторный риск.",
@@ -115377,7 +115377,7 @@
      {
       "route": "лицензирование",
       "kind": "check",
-      "reason": "спонсор остановил NCT06125522 и назвал деловую причину: «Enrollment was permanently closed for strategic business reasons after 11 participants enrolled in Ph1b. The decision was not related to safety, efficacy, benefit-risk, or participant welfare. The planned Ph2 and DDI components were not initiated.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
+      "reason": "спонсор остановил NCT06125522 и назвал деловую причину, в реестре «Enrollment was permanently closed for strategic business reasons after 11 participants enrolled in Ph1b. The decision was not related to safety, efficacy, benefit-risk, or participant welfare. The planned Ph2 and DDI components were not initiated.». Доступность прав это не подтверждает, её подтверждает только правообладатель",
       "source": "CT.gov NCT06125522",
       "url": "https://clinicaltrials.gov/study/NCT06125522",
       "date": "2026-10-27",
@@ -115571,7 +115571,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT04590664 остановили, другая причина: «PI Decision». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT04590664 остановили, другая причина, в реестре «PI Decision». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT04590664",
       "url": "https://clinicaltrials.gov/study/NCT04590664",
       "date": "2026-10-28",
@@ -116323,7 +116323,7 @@
      {
       "route": "все",
       "kind": "check",
-      "reason": "исследование NCT06820957 остановили, другая причина: «Drug supply issues». Проверим клинический и регуляторный риск",
+      "reason": "исследование NCT06820957 остановили, другая причина, в реестре «Drug supply issues». Проверим клинический и регуляторный риск",
       "source": "CT.gov NCT06820957",
       "url": "https://clinicaltrials.gov/study/NCT06820957",
       "date": "2026-10-05",
@@ -117289,13 +117289,13 @@
      }
     },
     "stop_factors": [
-     "исследование NCT06015659 остановили, в причине прямо назван вред для пациентов: «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.»"
+     "исследование NCT06015659 остановили, в причине прямо назван вред для пациентов, в реестре «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.»"
     ],
     "constraints": [
      {
       "route": "все",
       "kind": "stop",
-      "reason": "исследование NCT06015659 остановили, в причине прямо назван вред для пациентов: «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.»",
+      "reason": "исследование NCT06015659 остановили, в причине прямо назван вред для пациентов, в реестре «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.»",
       "source": "CT.gov NCT06015659",
       "url": "https://clinicaltrials.gov/study/NCT06015659",
       "date": "2026-10-27",
@@ -117306,7 +117306,7 @@
     ],
     "method_version": "2026-12-01.r2",
     "action": "снизить приоритет",
-    "main_reason": "Мы снижаем приоритет, потому что исследование NCT06015659 остановили, в причине прямо назван вред для пациентов: «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.».",
+    "main_reason": "Мы снижаем приоритет, потому что исследование NCT06015659 остановили, в причине прямо назван вред для пациентов, в реестре «Study stopped early due to reaching the minimum number of DLTs required for halting the study due to toxicity.».",
     "main_risk": "Нам пока не хватает данных о потребности в России.",
     "revision_trigger": "Вернёмся к решению, если новые данные снимут это ограничение.",
     "next_action": "Вернуться, если ограничение снимут.",

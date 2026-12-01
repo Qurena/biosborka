@@ -1,9 +1,11 @@
 """Приложение радара (API + веб-интерфейс) на синтетических срезах — без сети и БД."""
 
 import json
+import os
 import re
 import shutil
 import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -736,3 +738,16 @@ def test_backend_recommendations_are_plain():
 def test_routes_shown_as_nouns():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     assert '"наблюдать": "наблюдение"' in js and "routeName(a)" in js
+
+
+def test_blacklist_check_has_no_errors_on_site():
+    """Сайт проходит проверку docs/blacklist-dev/check.py без ошибок уровня E."""
+    root = Path(__file__).resolve().parents[2]
+    r = subprocess.run(
+        [sys.executable, str(root / "docs/blacklist-dev/check.py"), str(root / "app/web")],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+    )
+    assert r.returncode == 0, r.stdout

@@ -18,11 +18,11 @@
   --down: #6b7a8a;     /* снизить приоритет */
   --bad: #c4505a;      /* только ошибки и стоп-факторы */
   --blue: var(--lic);
-  --radius: 12px; --radius-s: 8px;
-  --shadow: 0 1px 2px rgba(16, 38, 61, .05), 0 4px 14px rgba(16, 38, 61, .05);
-  --shadow-hover: 0 2px 4px rgba(16, 38, 61, .06), 0 10px 24px rgba(16, 38, 61, .09);
+  --radius: 6px; --radius-s: 4px;
+  --shadow: none;
+  --shadow-hover: none;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
   color: var(--ink); background: var(--bg); font-size: 14px; line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -37,23 +37,18 @@ code { background: var(--line-2); padding: 1px 5px; border-radius: 4px; font-siz
 
 /* ---------- шапка и вкладки ---------- */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  background: linear-gradient(100deg, var(--navy) 0%, var(--navy-2) 70%, #1c4a5e 100%);
-  color: #fff; padding: 12px 24px; }
+  background: var(--card); color: var(--ink); padding: 10px 24px; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 12px; }
-.logo { position: relative; width: 34px; height: 34px; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 50% 50%, var(--teal-2) 0 4px, transparent 5px), #1d4563;
-  box-shadow: inset 0 0 0 2px rgba(255,255,255,.14); }
-.logo::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(47,184,162,.65) 0 46deg, transparent 46deg);
-  animation: sweep 4.5s linear infinite; }
-@keyframes sweep { to { transform: rotate(360deg); } }
-.brand-name { font-weight: 700; letter-spacing: .09em; }
-.brand-sub { font-size: 12px; color: rgba(255,255,255,.72); }
-.snap-select { font-size: 12px; display: flex; gap: 8px; align-items: center; color: rgba(255,255,255,.85); }
+.logo { position: relative; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--navy); }
+.logo::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 2px; background: var(--teal); transform-origin: 0 50%; transform: rotate(-30deg); }
+
+.brand-name { font-weight: 600; font-size: 15px; color: var(--navy); }
+.brand-sub { font-size: 12px; color: var(--muted); }
+.snap-select { font-size: 12px; display: flex; gap: 8px; align-items: center; color: var(--muted); }
 .snap-select select { min-width: 280px; padding: 7px 10px; border-radius: var(--radius-s);
-  border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.96); color: var(--ink); }
+  border: 1px solid var(--line); background: #fff; color: var(--ink); }
 .tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 2px; padding: 0 16px;
-  background: rgba(255,255,255,.92); backdrop-filter: saturate(1.4) blur(8px);
+  background: var(--card);
   border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs a { position: relative; padding: 13px 14px; color: var(--muted); white-space: nowrap;
   transition: color .15s var(--ease); }
@@ -85,15 +80,14 @@ main { max-width: 1280px; margin: 0 auto; padding: 22px 24px 44px; outline: none
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0 10px; }
 .kpi { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 13px 15px 12px; box-shadow: var(--shadow); overflow: hidden; }
-.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--teal); opacity: .75; }
+
 .kpi b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; color: var(--navy); }
 .kpi span { color: var(--muted); font-size: 12px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 15px 17px; box-shadow: var(--shadow); }
 .card h3 { margin-top: 0; }
-.cand-card { display: flex; flex-direction: column; gap: 8px; border-top: 3px solid var(--route, var(--line));
+.cand-card { display: flex; flex-direction: column; gap: 8px; 
   transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
 @media (hover: hover) {
-  .cand-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
 }
 .cand-card[data-route="разработка"] { --route: var(--dev); }
 .cand-card[data-route="лицензирование"] { --route: var(--lic); }
@@ -106,7 +100,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 22px 24px 44px; outline: none
 .meta { color: var(--muted); font-size: 12px; }
 
 /* ---------- бейджи: фон = 12% цвета, текст = цвет темнее ---------- */
-.badge { --c: var(--grey); display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+.badge { --c: var(--grey); display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 12px; font-weight: 600;
   white-space: nowrap; color: color-mix(in srgb, var(--c) 78%, #000);
   background: color-mix(in srgb, var(--c) 12%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, #fff); }
 .b-разработка { --c: var(--dev); }
@@ -118,7 +112,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 22px 24px 44px; outline: none
 .q-stop { --c: var(--bad); }
 .q-deepen { --c: var(--dev); }
 .q-clarify, .q-check { --c: var(--watch); }
-.chip { display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--line-2); color: var(--ink-2);
+.chip { display: inline-block; padding: 1px 7px; border-radius: 3px; background: var(--line-2); color: var(--ink-2);
   font-size: 12px; margin: 0 4px 4px 0; }
 
 /* ---------- интервал 0–100 ---------- */
@@ -392,7 +386,7 @@ button.sm { padding: 4px 10px; font-size: 12px; }
 .dot-none { background: transparent; box-shadow: inset 0 0 0 1.5px var(--grey); }
 a.kpi { color: inherit; text-decoration: none; }
 a.kpi:hover { box-shadow: var(--shadow-hover); }
-.kpi.main::before { background: var(--lic); }
+
 .muted-kpi b { color: var(--muted); font-size: 18px; }
 .badge.st { --c: var(--grey); font-weight: 600; }
 .badge.st-team { --c: var(--teal); }
@@ -470,14 +464,14 @@ dialog.fb-dialog textarea, dialog.fb-dialog select, dialog.fb-dialog input { wid
 .cand-card .prio small { font-size: 10px; font-weight: 500; color: var(--muted); margin-top: 2px; }
 .cand-card .cohort { margin: -4px 0 0; color: var(--ink-2); }
 .blk { display: grid; gap: 2px; padding-top: 6px; border-top: 1px solid var(--line-2); }
-.blk .k { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.blk .k { font-size: 12px; color: var(--muted); }
 .blk p { margin: 0; font-size: 13px; color: var(--ink); }
 details.why summary { cursor: pointer; color: var(--muted); }
 details.why p { margin: 4px 0 0; color: var(--ink-2); }
 .btn-link.wide { justify-content: center; width: 100%; margin-top: auto; }
 .dossier-head { position: sticky; top: 46px; z-index: 4; display: flex; flex-wrap: wrap; justify-content: space-between;
   gap: 8px 16px; align-items: center; padding: 10px 0 8px; background: color-mix(in srgb, var(--bg) 94%, transparent);
-  backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+   border-bottom: 1px solid var(--line); }
 .dossier-head h1 { margin: 0; }
 .dossier-head p { margin: 2px 0 0; }
 .onpage { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0; color: var(--muted); }
@@ -514,3 +508,41 @@ details.why p { margin: 4px 0 0; color: var(--ink-2); }
 .howto span { font-size: 10px; }
 .page-head, .dossier-head > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .dossier-head > div:first-child p { flex-basis: 100%; }
+
+/* ---------- Направление «протокол»: заголовки, строки выпуска, линейка шкалы ---------- */
+h1 { font-weight: 600; font-size: 22px; letter-spacing: 0; }
+h2 { font-weight: 600; }
+.kpi b, .big, .huge { font-weight: 600; }
+.score-pill { border-radius: 3px; }
+/* Выпуск: строки журнала вместо ряда одинаковых карточек */
+.release { display: block; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.release .cand-card { display: grid; grid-template-columns: minmax(180px, 1.1fr) 1.2fr 1fr 1.1fr auto; grid-template-areas: "name ev st next act" "why why why why why";
+  gap: 6px 20px; align-items: start; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 16px; background: transparent; }
+.release .cand-card:last-child { border-bottom: 0; }
+.release .cand-card:hover { background: var(--tint); }
+.release .c-name { grid-area: name; } .release .c-ev { grid-area: ev; } .release .c-st { grid-area: st; }
+.release .c-next { grid-area: next; } .release .c-act { grid-area: act; align-self: center; } .release .c-why { grid-area: why; }
+.release .blk { border-top: 0; padding-top: 0; }
+.release .btn-link.wide { width: auto; margin: 0; }
+.rel-head { display: grid; grid-template-columns: minmax(180px, 1.1fr) 1.2fr 1fr 1.1fr auto; gap: 6px 20px; padding: 8px 16px;
+  font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.rel-head span:last-child { visibility: hidden; }
+.release .c-name .rank { color: var(--muted); font-weight: 500; margin-right: 6px; }
+.release .c-name .name { font-size: 16px; font-weight: 600; }
+.release .c-name .prio { font-size: 13px; color: var(--muted); display: block; margin-top: 2px; }
+#watch .grid.g2 { display: block; }
+#watch .cand-card { display: grid; grid-template-columns: 1fr; gap: 6px; border-radius: var(--radius); }
+@media (max-width: 900px) {
+  .rel-head { display: none; }
+  .release .cand-card { grid-template-columns: 1fr; grid-template-areas: "name" "ev" "st" "next" "why" "act"; }
+}
+/* Линейка шкалы: засечки порогов с подписями, как на измерительной шкале */
+.bar { border-radius: 2px; }
+.bar .fill { border-radius: 2px; }
+.bar .thr { top: -4px; bottom: -4px; width: 1px; opacity: .55; }
+.bar-legend span:nth-child(2) { color: var(--ink-2); }
+.release .c-name.title { display: block; }
+.release .c-name .rank { display: inline; background: none; color: var(--muted); width: auto; height: auto; padding: 0; font-size: 14px; }
+.release .c-name .cohort { margin: 4px 0 0; }
+.release .blk .k { display: none; }
+@media (max-width: 900px) { .release .blk .k { display: block; } }

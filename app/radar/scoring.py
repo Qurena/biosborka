@@ -326,7 +326,7 @@ def constraints(c: Candidate, evs: list[Event], ctx: dict, axes: dict) -> list[d
                     ALL_ROUTES,
                     "stop",
                     f"исследование {nct} остановили, в "
-                    f"причине прямо назван вред для пациентов: «{quote}»",
+                    f"причине прямо назван вред для пациентов, в реестре «{quote}»",
                     **common,
                 )
             )
@@ -336,7 +336,7 @@ def constraints(c: Candidate, evs: list[Event], ctx: dict, axes: dict) -> list[d
                     ALL_ROUTES,
                     "check",
                     f"исследование {nct} остановили из-за "
-                    f"недостаточной эффективности: «{quote}». Проверим, "
+                    f"недостаточной эффективности, в реестре «{quote}». Проверим, "
                     "относится ли это к нужной группе пациентов",
                     status="requires_check",
                     **common,
@@ -348,7 +348,7 @@ def constraints(c: Candidate, evs: list[Event], ctx: dict, axes: dict) -> list[d
                     "лицензирование",
                     "check",
                     f"спонсор остановил {nct} и назвал "
-                    f"деловую причину: «{quote}». Доступность прав это не "
+                    f"деловую причину, в реестре «{quote}». Доступность прав это не "
                     "подтверждает, её подтверждает только правообладатель",
                     status="requires_check",
                     **common,
@@ -363,7 +363,7 @@ def constraints(c: Candidate, evs: list[Event], ctx: dict, axes: dict) -> list[d
                     ALL_ROUTES,
                     "check",
                     f"исследование {nct} остановили, "
-                    f"{label}: «{quote}». Проверим клинический и регуляторный "
+                    f"{label}, в реестре «{quote}». Проверим клинический и регуляторный "
                     "риск",
                     status="requires_check",
                     **common,
@@ -743,7 +743,7 @@ def recommend(
             if (axes[k]["value"] or 0) >= 0.75
         ]
         lead = (
-            ("Сильные стороны: " + _join_ru(strong) + ". ")
+            ("У кандидата " + _join_ru(strong) + ". ")
             if strong
             else "Совокупная оценка выше порога 65. "
         )
@@ -769,13 +769,14 @@ def recommend(
         if closed in OWN_ROUTES and not blocked("лицензирование", cons):
             action = "лицензирование"
             reason = (
-                f"Собственный выпуск закрыт: {block['reason']}. Мы советуем проверить, "
+                f"Собственный выпуск закрыт, потому что {block['reason']}. Мы советуем проверить, "
                 "можно ли получить лицензию."
             )
         elif not blocked("наблюдать", cons):
             action = "наблюдать"
             reason = (
-                f"Маршрут «{closed}» закрыт: {block['reason']}. Мы советуем следить за программой."
+                f"Маршрут «{closed}» закрыт, потому что {block['reason']}. "
+                "Мы советуем следить за программой."
             )
         else:
             action = "снизить приоритет"

@@ -21,8 +21,8 @@ sys.path.insert(0, str(ROOT))
 from app.radar import snapshot  # noqa: E402
 
 PERIODS = [
-    ("A", date(2026, 10, 1), date(2026, 10, 31), "Срез A: 01.10–31.10.2026"),
-    ("B", date(2026, 10, 1), date(2026, 11, 28), "Срез B: 01.10–28.11.2026"),
+    ("A", date(2026, 10, 1), date(2026, 10, 31), "Срез A, 01.10–31.10.2026"),
+    ("B", date(2026, 10, 1), date(2026, 11, 28), "Срез B, 01.10–28.11.2026"),
 ]
 
 
@@ -92,7 +92,7 @@ def main() -> int:
         out = snapshot.run(
             start,
             end,
-            label=f"{label} · {args.version}",
+            label=f"{label}, версия {args.version}",
             previous=prev,
             version=args.version,
             offline=not args.online,
