@@ -24,3 +24,5 @@ data/
 
 # Выгрузки данных для коллег (содержат тексты статей)
 exports/
+!app/web/static/data/
+!app/web/static/data/*.csv
