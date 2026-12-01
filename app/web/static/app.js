@@ -163,6 +163,13 @@ function snapshotOptionLabel(s) {
   const version = Number(String(s.version || "r1").replace(/\D/g, "")) || 1;
   return `${humanPeriod(s.period.from, s.period.to)}, версия ${version}`;
 }
+// Имя среза для людей: период и номер версии вместо имени файла.
+function snapName(id) {
+  const s = state.snapshots.find((x) => x.id === id);
+  if (s) return snapshotOptionLabel(s);
+  const m = /(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)(?:_r(\d+))?/.exec(id || "");
+  return m ? `${humanPeriod(m[1], m[2])}, версия ${m[3] || 1}` : "срез";
+}
 function useSnap(id) {
   if (!id || id === state.snap) return true;
   if (!state.snapshots.some((s) => s.id === id)) return false;
@@ -245,7 +252,7 @@ function renderCoverage(r, open) {
   return `<details id="release-coverage" class="fold" ${open ? "open" : ""}>
     <summary><span>Как собраны данные</span><span class="coverage-status">${partial ? "есть сбои загрузки" : `${rows.length} источника загружены автоматически`}</span></summary>
     <div class="fold-body">
-      ${r.derived_from ? `<p class="small muted">Исходная версия: <a href="${withSnap("#/release", r.derived_from)}">${esc(r.derived_from)}</a></p>` : ""}
+      ${r.derived_from ? `<p class="small muted">Исходная версия: <a href="${withSnap("#/release", r.derived_from)}">${esc(snapName(r.derived_from))}</a></p>` : ""}
       <div class="table-wrap"><table class="coverage-table"><thead><tr><th>Страна</th><th>Тип событий</th><th>Источник</th><th>Статус</th><th class="num">События в срезе</th></tr></thead>
       <tbody>${table || '<tr><td colspan="5">Сведения об охвате отсутствуют.</td></tr>'}</tbody></table></div>
       ${manual.length ? `<h3 class="sub">Проверить вручную</h3>
@@ -633,7 +640,7 @@ async function viewCompare(params) {
       <button type="submit" class="primary sm">Сравнить</button>
     </form>
     ${missingVersion ? `<p class="note">Запрошенный срез «${esc(params.before)}» недоступен. Выберите сохранённую версию и нажмите «Сравнить».</p>` : ""}
-    ${beforeMethod !== afterMethod ? `<p class="note small"><b>Различаются сведения о методе</b>, ${esc(beforeMethod)} → ${esc(afterMethod)}. Их отдельный вклад в приоритет не установлен.</p>` : ""}
+    ${beforeMethod !== afterMethod ? `<p class="note small"><b>Версии посчитаны разными редакциями расчёта.</b> Часть изменений может объясняться этим.</p>` : ""}
     ${data ? `<p class="muted small">${pair.before === pair.snap ? "Выберите две разные версии." : rows.length ? `Показано ${nf(offset + 1)}–${nf(offset + rows.length)} из ${nf(data.total)}` : "На этой странице изменений нет."}</p>` : ""}
     <div class="list">
       ${selectedOutsidePage ? compareRow(data.selected, context) : ""}
@@ -797,7 +804,7 @@ function comparatorBlock(s, c, ctx) {
     + russianAlternatives(comp, controlNames));
 }
 function stageSummary(mol, program) {
-  const registry = program ? `<p class="small"><b>Стадия в протоколе</b> ${esc(phaseShort(program.phase))}, ${dossierSource(program.url, `CT.gov ${program.nct_id}`)}, запись ${esc(shortDate(program.published_at) || "без даты")}</p>` : "";
+  const registry = program ? `<p class="small"><b>Стадия в протоколе</b> ${esc(phaseShort(program.phase))}, ${dossierSource(program.url, "ClinicalTrials.gov ↗")}, запись ${esc(shortDate(program.published_at) || "без даты")}</p>` : "";
   const ch = mol?.chembl;
   if (!ch?.max_phase && !ch?.first_approval) return registry;
   const loaded = mol.sources?.find((src) => src.name === "ChEMBL")?.fetched_at;
@@ -890,7 +897,7 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
       ${moleculeCard(d.molecule)}
       ${teamHtml}
       ${d.merge_evidence.length ? fold("Почему записи объединены", `<ul class="small">${d.merge_evidence.map((m) => `<li>${esc(m.a)} ↔ ${esc(m.b)} <span class="muted">${esc(m.why)}</span></li>`).join("")}</ul>`, false, count(d.merge_evidence.length)) : ""}
-    </div><details class="tech small"><summary>Как собраны данные</summary><p class="muted">Данные за ${humanPeriod(d.snapshot.period.from, d.snapshot.period.to)}. Файл среза ${esc(d.snapshot.id || d.snapshot.label)}, версия метода ${esc((d.snapshot.method || {}).version || "исходная")}, ручные данные ${esc(d.rf_context_version)}${d.snapshot.sha256 ? `, контрольная сумма ${esc(d.snapshot.sha256.slice(0, 12))}` : ""}.</p></details>
+    </div><details class="tech small"><summary>Как собраны данные</summary><p class="muted">Реестры прочитаны за ${humanPeriod(d.snapshot.period.from, d.snapshot.period.to)}. Сведения о России добавлены вручную по документам, ссылки на них стоят в разделах досье.</p></details>
     <button class="ghost sm" id="fb">Сообщить о неточности</button>`;
   root.querySelectorAll("[data-dossier-jump]").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
@@ -928,9 +935,9 @@ function feedbackDialog(ctx) {
   const clientId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
   dlg.innerHTML = `<form method="dialog" class="form">
     <h3>Сообщить о неточности</h3>
-    <p class="small muted">Срез ${esc(ctx.snapshot)}, ${esc(ctx.name)}</p>
+    <p class="small muted">${esc(ctx.name)}, ${esc(snapName(ctx.snapshot))}</p>
     <label>Раздел<select name="section"><option>Решение</option><option>Доказательства</option><option>Препарат и схема</option><option>С кем сравниваем</option><option>Расчёт РФ</option><option>Другое</option></select></label>
-    <label>Тип<select name="kind"><option value="interpretation">Интерпретация</option><option value="role">Роль вещества</option><option value="merge">Склейка</option><option value="other">Другое</option></select></label>
+    <label>Тип<select name="kind"><option value="interpretation">Интерпретация</option><option value="role">Роль вещества</option><option value="merge">Объединение записей</option><option value="other">Другое</option></select></label>
     <label>Комментарий<textarea name="comment" rows="5" required minlength="3">${esc(localStorage.getItem(key) || "")}</textarea></label>
     <label>Ссылка на источник (необязательно)<input name="link" type="url"></label>
     <div class="fb-preview small muted"></div>
@@ -1166,7 +1173,7 @@ async function viewCalc(params) {
     <div class="calc-meta">
       ${title ? `<b>${esc(training && requestedTraining ? probe?.asset || title : title)}</b>` : ""}
       ${cohort ? `<span>${esc(cohort)}</span>` : ""}
-      ${snap ? `<small class="muted">Срез ${esc(snap)}</small>` : ""}
+      ${snap ? `<small class="muted">${esc(snapName(snap))}</small>` : ""}
       ${model && cid ? `<a class="small" href="${dossierHref(cid, snap)}">К досье</a>` : ""}
       ${origin ? `<a class="small" href="${makeHref({ cid: origin })}">Вернуться к расчёту исходного кандидата</a>` : ""}
     </div>
@@ -1830,7 +1837,7 @@ async function viewRun() {
   const running = runs.find((job) => job.status === "running");
   if (running) track(() => Promise.resolve(running));
 }
-const runRow = (j) => `<div class="li small"><b>${shortDate(j.request.date_from)}–${shortDate(j.request.date_to)}</b><span class="chip ${j.status === "done" ? "chip-new" : ["error", "interrupted"].includes(j.status) ? "chip-out" : ""}">${esc(JOB_STATUS[j.status] || j.status)}</span><span class="muted">${esc(j.request.mode === "replay" ? "повтор" : "обновление")}${j.request.as_known ? ", на дату" : ""}, ${esc(j.started_at.slice(11, 16))}</span>${j.snapshot ? `<a href="${withSnap("#/release", j.snapshot)}">${esc(j.snapshot)}</a>` : ""}</div>`;
+const runRow = (j) => `<div class="li small"><b>${shortDate(j.request.date_from)}–${shortDate(j.request.date_to)}</b><span class="chip ${j.status === "done" ? "chip-new" : ["error", "interrupted"].includes(j.status) ? "chip-out" : ""}">${esc(JOB_STATUS[j.status] || j.status)}</span><span class="muted">${esc(j.request.mode === "replay" ? "повтор" : "обновление")}${j.request.as_known ? ", на дату" : ""}, ${esc(j.started_at.slice(11, 16))}</span>${j.snapshot ? `<a href="${withSnap("#/release", j.snapshot)}">${esc(snapName(j.snapshot))}</a>` : ""}</div>`;
 
 // ---------- Методология и качество ----------
 // ---------- Инструкции по разделам ----------
@@ -2059,7 +2066,7 @@ async function route() {
     if (!state.snapshots.length) await loadSnapshots();
     const urlSnap = new URLSearchParams(query || "").get("snap");
     if (urlSnap && !useSnap(urlSnap)) {
-      view.innerHTML = `<div class="err">Срез «${esc(urlSnap)}» недоступен. Выберите другой срез в списке сверху.</div>`;
+      view.innerHTML = `<div class="err">Этот срез недоступен. Выберите другой в списке сверху.</div>`;
       return;
     }
     const needSnap = ["release", "compare", "candidates", "events", "dossier"].includes(name);
