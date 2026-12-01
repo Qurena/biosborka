@@ -218,13 +218,11 @@ function renderCoverage(r, open) {
   </tr>`).join("");
   const counts = r.counts;
   return `<details id="release-coverage" class="fold" ${open ? "open" : ""}>
-    <summary><span>Охват выпуска</span><span class="coverage-status">${partial ? "Охват частичный" : "Источники проверены"}</span></summary>
+    <summary><span>Как собраны данные</span><span class="coverage-status">${partial ? "часть источников не проверена" : "все источники проверены"}</span></summary>
     <div class="fold-body">
-      <p class="small muted">${period}, ${esc(r.id)}${r.sha256 ? `, SHA-256 <code>${esc(r.sha256)}</code>` : ""}</p>
       ${r.derived_from ? `<p class="small muted">Исходная версия: <a href="${withSnap("#/release", r.derived_from)}">${esc(r.derived_from)}</a></p>` : ""}
       <div class="table-wrap"><table class="coverage-table"><thead><tr><th>Страна</th><th>Тип событий</th><th>Источник</th><th>Статус</th><th class="num">События в срезе</th></tr></thead>
       <tbody>${table || '<tr><td colspan="5">Сведения об охвате отсутствуют.</td></tr>'}</tbody></table></div>
-      <p class="small muted">Для исследований показана страна площадки, для регистрации — юрисдикция решения. Событие с площадками в нескольких странах входит в счётчик каждой страны. Числа относятся к содержимому среза и могут включать историю наблюдения.</p>
       <dl class="coverage-metrics small">
         <div><dt>Получено записей ClinicalTrials.gov</dt><dd>${nf(src.ctgov?.records)}${src.ctgov?.total_reported != null ? " из " + nf(src.ctgov.total_reported) : ""}</dd></div>
         <div><dt>Событий после дедупликации по ID</dt><dd>${nf(counts.events)}</dd></div>
@@ -307,16 +305,16 @@ async function viewRelease(params = {}) {
   const title = "Кандидаты выпуска";
   view.innerHTML = `
     <div class="page-head release-head"><div><h1>Выпуск</h1>
-      <span class="muted small">${shortDate(r.period.from)}–${shortDate(r.period.to)}, ${esc(r.version || "r1")}${r.mode?.kind === "as_known" ? ", " + esc(r.mode.label) : ""}</span>
+      <span class="muted small">${humanPeriod(r.period.from, r.period.to)}${r.mode?.kind === "as_known" ? ", " + esc(r.mode.label) : ""}</span>
     </div><div class="release-tools">
       <a class="btn-link" href="${withSnap("#/compare", r.id)}">Сравнить срезы</a>
       <button class="ghost sm" type="button" id="release-export">Скачать выпуск</button>
     </div></div>
-    ${renderCoverage(r, params.coverage === "1")}
     <section aria-label="${title}"><h2>${title}</h2>
       <div class="release-list">${r.release.map((c) => candidateCard(c, r.id)).join("") || "<p class='muted'>За этот период нет кандидатов, прошедших правила выпуска.</p>"}</div>
     </section>
-    ${watches.length ? fold("Наблюдение команды", '<div class="release-list">' + watches.map((c) => candidateCard(c, r.id)).join("") + "</div>", selectedWatch, count(watches.length)) : ""}`;
+    ${watches.length ? fold("Наблюдение команды", '<div class="release-list">' + watches.map((c) => candidateCard(c, r.id)).join("") + "</div>", selectedWatch, count(watches.length)) : ""}
+    ${renderCoverage(r, params.coverage === "1")}`;
   attachReview(r.id);
   document.getElementById("release-export").addEventListener("click", () => exportRelease(r));
   if (params.item) {
@@ -404,7 +402,7 @@ function pager(total, shown, id) {
 const candRow = (c, back) => {
   const href = dossierHref(c.id) + "&" + new URLSearchParams({ back });
   return `<tr class="click" data-href="${esc(href)}">
-    <td><a href="${esc(href)}"><b>${esc(c.name)}</b></a> <span class="muted small">${esc(c.countries.join("·"))}</span></td><td>${esc(phaseShort(c.max_phase))}</td>
+    <td><a href="${esc(href)}"><b>${esc(c.name)}</b></a> <span class="muted small">${esc(c.countries.join(", "))}</span></td><td>${esc(phaseShort(c.max_phase))}</td>
     <td class="catalog-event">${c.event ? `<b>${esc(eventLabel(c.event))}</b><p class="small muted">${esc(eventDateLabel(c.event))}</p>${sourceDisclosure(c.event)}` : "—"}</td>
     <td>${actionBadge(c.action)} ${decisionBadge(c)}</td><td>${intervalBar(c.queue)}</td><td class="num"><b>${nf(c.priority, 1)}</b></td></tr>`;
 };
@@ -443,8 +441,8 @@ function compareEvent(edit) {
   const event = edit.after || edit.before;
   const label = edit.before && edit.after ? "Запись изменилась" : edit.after ? "Появилось в срезе" : "Выбыло из среза";
   const record = (e) => `${compareLink(e.url, e.record_id || "Источник")}
-    ${e.phase ? `· ${esc(phaseShort(e.phase))}` : ""}${e.status ? `, ${esc(e.status)}` : ""}${e.stop_reason ? `, ${esc(STOP_RU[e.stop_reason] || e.stop_reason)}` : ""}
-    <span class="muted">· ${e.date_basis === "last_update" ? "обновление записи" : "дата события"} ${esc(shortDate(e.event_date) || "не указана")}, публикация ${esc(shortDate(e.published_at) || "не указана")}, загрузка ${esc(shortDate(e.fetched_at) || "не указана")}</span>`;
+    ${e.phase ? `, ${esc(phaseShort(e.phase))}` : ""}${e.status ? `, ${esc(e.status)}` : ""}${e.stop_reason ? `, ${esc(STOP_RU[e.stop_reason] || e.stop_reason)}` : ""}
+    <span class="muted">, ${e.date_basis === "last_update" ? "обновление записи" : "дата события"} ${esc(shortDate(e.event_date) || "не указана")}, публикация ${esc(shortDate(e.published_at) || "не указана")}, загрузка ${esc(shortDate(e.fetched_at) || "не указана")}</span>`;
   return `<li><p><b>${esc(label)}</b>, ${esc(TYPE_SHORT[event.type] || event.type)}, ${esc(event.title)}</p>
     ${edit.before ? `<p>До — ${record(edit.before)}</p>` : ""}${edit.after ? `<p>После — ${record(edit.after)}</p>` : ""}</li>`;
 }
@@ -578,7 +576,7 @@ async function viewEvents(params) {
         <div class="pill-row mt-s">${(e.candidate_ids || []).map((id) => `<a class="chip" href="${dossierHref(id)}">${esc(id)}</a>`).join("")}</div>
         ${e.details && e.details.why_stopped ? `<p class="small muted">Причина дословно: «${esc(e.details.why_stopped)}»</p>` : ""}</td>
       <td><span class="chip">${esc(TYPE_SHORT[e.type] || e.type)}</span>${e.stop_reason ? `<br><span class="small">${esc(STOP_RU[e.stop_reason] || e.stop_reason)}</span>` : ""}</td>
-      <td>${esc(e.countries.join("·"))}</td></tr>`).join("") || '<tr><td colspan="4">По этим фильтрам событий нет.</td></tr>'}
+      <td>${esc(e.countries.join(", "))}</td></tr>`).join("") || '<tr><td colspan="4">По этим фильтрам событий нет.</td></tr>'}
     </tbody></table></div>${pager(data.total, data.items.length, "emore")}`;
   document.getElementById("ef").addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -755,7 +753,7 @@ async function viewDossier(cid, params = {}) {
       ${moleculeCard(d.molecule)}
       ${teamHtml}
       ${d.merge_evidence.length ? fold("Почему записи объединены", `<ul class="small">${d.merge_evidence.map((m) => `<li>${esc(m.a)} ↔ ${esc(m.b)} <span class="muted">${esc(m.why)}</span></li>`).join("")}</ul>`, false, count(d.merge_evidence.length)) : ""}
-    </div><p class="small muted">Срез ${esc(d.snapshot.id || d.snapshot.label)}, метод ${esc((d.snapshot.method || {}).version || "исходный")}, ручные данные ${esc(d.rf_context_version)}${d.snapshot.sha256 ? `, <abbr title="${esc(d.snapshot.sha256)}">SHA-256 ${esc(d.snapshot.sha256.slice(0, 12))}</abbr>` : ""}</p>
+    </div><details class="tech small"><summary>Как собраны данные</summary><p class="muted">Данные за ${humanPeriod(d.snapshot.period.from, d.snapshot.period.to)}. Файл среза ${esc(d.snapshot.id || d.snapshot.label)}, версия метода ${esc((d.snapshot.method || {}).version || "исходная")}, ручные данные ${esc(d.rf_context_version)}${d.snapshot.sha256 ? `, контрольная сумма ${esc(d.snapshot.sha256.slice(0, 12))}` : ""}.</p></details>
     <button class="ghost sm" id="fb">Сообщить о неточности</button>`;
   view.querySelectorAll("[data-dossier-jump]").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
@@ -1652,7 +1650,7 @@ const TOURS = {
   release: [
     { sel: "#snapshot", title: "Версия среза", text: "Здесь выбирается срез, то есть период и версия сборки. Версия записывается в адрес страницы, поэтому коллега по ссылке увидит ту же картину." },
     { sel: ".release-head", title: "Шапка выпуска", text: "В шапке период и версия среза. Справа кнопки сравнения двух версий и выгрузки выпуска в Markdown." },
-    { pick: openFirst("#release-coverage"), title: "Охват выпуска", text: "Мы раскрыли охват. Он показывает, какие источники проверены по каждой стране. Страна площадки исследования отличается от решения регулятора, поэтому они идут разными строками. Серый статус значит, что источник ещё не проверяли." },
+    { pick: openFirst("#release-coverage"), title: "Охват выпуска", text: "Внизу страницы под кнопкой «Как собраны данные» видно, какие источники проверены по каждой стране. Страна площадки исследования отличается от решения регулятора, поэтому они идут разными строками." },
     { sel: ".release-list .candidate-release-row", title: "Кандидаты выпуска", text: "Строка отвечает на три вопроса. Что произошло, насколько обоснован вывод и что сделать дальше. Строки стоят по убыванию приоритета разбора." },
     { pick: openFirst(".release-list .source-disclosure"), title: "Источник события", text: "Мы раскрыли источник. Здесь отрывок записи, три даты и ссылка на первоисточник. Ожидаемые даты подписаны отдельно от состоявшихся." },
     { sel: ".release-list .candidate-release-row .badge", title: "Статус вывода", text: "Цветной ярлык показывает маршрут, текст под ним показывает, чьё это решение. Решение команды отличается от автоматической гипотезы." },

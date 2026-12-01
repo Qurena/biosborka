@@ -120,7 +120,7 @@ def test_health_and_index(client):
     h = client.get("/health").json()
     assert h["status"] == "ok" and h["snapshots"] == 2
     page = client.get("/")
-    assert page.status_code == 200 and "БИОСБОРКА" in page.text
+    assert page.status_code == 200 and "Биосборка" in page.text
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/static/app.css").status_code == 200
     assert client.get("/api/docs").status_code == 200

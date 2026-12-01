@@ -553,10 +553,10 @@ def to_markdown(d: dict) -> str:
     snap = d["snapshot"]
     lines = [
         f"# Досье: {c['name']}",
-        f"Алиасы: {', '.join(c['aliases'])} · модальность: {c['modality']} · "
-        f"направления: {', '.join(c['areas'])} · макс. фаза: {c['max_phase']}",
-        f"Срез: {snap.get('id') or snap['label']} · период {snap['period'].get('from')}…"
-        f"{snap['period'].get('to')} · запуск {snap['run_at']} · метод "
+        f"Алиасы: {', '.join(c['aliases'])}, модальность: {c['modality']}, "
+        f"направления: {', '.join(c['areas'])}, макс. фаза: {c['max_phase']}",
+        f"Срез: {snap.get('id') or snap['label']}, период {snap['period'].get('from')}…"
+        f"{snap['period'].get('to')}, запуск {snap['run_at']}, метод "
         f"{(snap.get('method') or {}).get('version', 'не указан')}",
         f"SHA-256: {snap['sha256']}" if snap.get("sha256") else "",
         f"Ручные данные: {d.get('rf_context_version', 'не указано')}",
@@ -572,9 +572,7 @@ def to_markdown(d: dict) -> str:
     if ref:
         lines.append(f"- Источник основания: [{ref['label'] or 'документ'}]({ref['url']})")
     if dec.get("decided_by"):
-        lines.append(
-            f"- Автор решения: {dec['decided_by']} · {dec.get('decided_at') or 'без даты'}"
-        )
+        lines.append(f"- Автор решения: {dec['decided_by']}, {dec.get('decided_at') or 'без даты'}")
     if dec.get("auto_action") and dec["source"] == "Эксперт":
         lines.append(
             f"- История решения: автоматическая гипотеза «{dec['auto_action']}», "
@@ -629,9 +627,9 @@ def to_markdown(d: dict) -> str:
         )
     for t in sec["drug_and_regimen"]["trials"]:
         lines.append(
-            f"- [{t['nct_id']}]({t['url']}) {t['phase']} · {t['status']} · "
-            f"n={t['enrollment']} · {t['allocation']} · {', '.join(t['countries'])} · "
-            f"роль: {t['role_label']} · {t['title']}"
+            f"- [{t['nct_id']}]({t['url']}) {t['phase']}, {t['status']}, "
+            f"n={t['enrollment']}, {t['allocation']}, {', '.join(t['countries'])}, "
+            f"роль: {t['role_label']}, {t['title']}"
         )
     if d.get("used_with"):
         lines.append(f"- Применяется вместе с: {', '.join(d['used_with'])}")
@@ -642,20 +640,20 @@ def to_markdown(d: dict) -> str:
     ]
     for f in sec["clinical_evidence"]:
         line = (
-            f"- {f['text']} [{f['source']}]({f['url']}) · {f.get('event_date')} / "
+            f"- {f['text']} [{f['source']}]({f['url']}), {f.get('event_date')} / "
             f"{f.get('published_at')} / {f.get('fetched_at')}"
         )
         if f.get("registration_jurisdictions"):
-            line += " · юрисдикция решения: " + ", ".join(f["registration_jurisdictions"])
+            line += ", юрисдикция решения: " + ", ".join(f["registration_jurisdictions"])
         if f.get("study_countries"):
-            line += " · страны исследования: " + ", ".join(f["study_countries"])
+            line += ", страны исследования: " + ", ".join(f["study_countries"])
         if f.get("stop"):
             st = f["stop"]
-            line += f" · причина дословно: «{st['quote']}» · разбор: {st['interpretation']}" + (
-                f" · прямо исключено: {', '.join(st['excluded'])}" if st["excluded"] else ""
+            line += f", причина дословно: «{st['quote']}», разбор: {st['interpretation']}" + (
+                f", прямо исключено: {', '.join(st['excluded'])}" if st["excluded"] else ""
             )
         if f.get("kind") == "external":
-            line += f" · цитата: «{f.get('quote')}» · статус: {f.get('status')}"
+            line += f", цитата: «{f.get('quote')}», статус: {f.get('status')}"
         lines.append(line)
     ro = sec.get("clinical_readout")
     if ro:
@@ -665,7 +663,7 @@ def to_markdown(d: dict) -> str:
         ]
         lines += [f"- {g['name']}: n={g['n']}, {g['value']}" for g in ro["groups"]]
         lines.append(f"- Включено {ro['enrolled']}, в анализе {ro['analysed']}. {ro['result']}")
-        lines.append(f"- Источник: {ro['source']} ({ro['url']}) · статус: {ro['status']}")
+        lines.append(f"- Источник: {ro['source']} ({ro['url']}), статус: {ro['status']}")
     lines += ["", "## 4. Годовая потребность и выручка в РФ"]
     if sec["rf_demand"]:
         for name, scn in sec["rf_demand"]["scenarios"].items():
