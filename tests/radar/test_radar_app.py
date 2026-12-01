@@ -601,7 +601,7 @@ def test_index_links_all_tabs():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     tabs = re.findall(r'data-tab="([a-z]+)"', html)
-    assert len(tabs) == 8
+    assert len(tabs) == 7
     for t in tabs:
         assert f'name === "{t}"' in js, f"нет обработчика вкладки {t}"
 
@@ -707,7 +707,7 @@ def test_no_external_scripts_or_fonts():
 def test_tabs_are_short():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     labels = re.findall(r'data-tab="[a-z]+">([^<]+)</a>', html)
-    assert len(labels) == 8 and all(len(lb) <= 12 for lb in labels), labels
+    assert len(labels) == 7 and all(len(lb) <= 12 for lb in labels), labels
 
 
 def test_secondary_release_details_use_native_disclosures():
@@ -814,7 +814,8 @@ def test_each_section_has_its_own_instruction():
 def test_instruction_autostarts_once_per_device_and_sits_next_to_title():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     html = (WEB / "index.html").read_text(encoding="utf-8")
-    assert '"howto:" + name' in js and "localStorage.setItem(key" in js
+    # отметка привязана к версии сайта и ставится в момент показа
+    assert "howto:${ASSET_V}:${name}" in js and "localStorage.setItem(howtoKey(name)" in js
     assert 'h1.insertAdjacentElement("afterend"' in js and "Как пользоваться" in js
     assert 'id="tour-btn"' not in html  # не в верхней плашке
     assert "HINT_TAIL" in js and "инструкцию ещё раз" in js and "Escape" in js
@@ -865,3 +866,12 @@ def test_blacklist_check_has_no_errors_on_site():
         env={**os.environ, "PYTHONIOENCODING": "utf-8"},
     )
     assert r.returncode == 0, r.stdout
+
+
+def test_interface_has_no_jury_sections():
+    """Интерфейс для пользователей компании: без методологии, автотестов и требований кейса."""
+    js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    assert 'data-tab="method"' not in html and "/api/docs" not in html
+    for word in ("viewMethod", "автотест", "Требования и проверка", "quality.json"):
+        assert word not in js, word

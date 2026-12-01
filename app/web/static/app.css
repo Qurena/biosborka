@@ -729,3 +729,6 @@ h3.sub { font-size: 14px; margin: 16px 0 4px; }
 .status-legend p { margin: 2px 0 0 18px; }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .num-strong { font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.flag { width: 20px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(16, 38, 61, .15); vertical-align: -2px; display: inline-block; }
+.seg.flags a { display: inline-flex; align-items: center; padding-left: 12px; padding-right: 12px; }
+.flags-inline { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: -1px; }

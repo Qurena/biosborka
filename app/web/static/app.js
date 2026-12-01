@@ -160,9 +160,8 @@ function humanPeriod(from, to) {
   return `${fd} ${MONTHS_GEN[fm - 1]} ${fy}–${td} ${MONTHS_GEN[tm - 1]} ${ty}`;
 }
 function snapshotOptionLabel(s) {
-  const letter = (s.label.match(/^Срез ([A-ZА-Я])\b/) || [])[1];
   const version = Number(String(s.version || "r1").replace(/\D/g, "")) || 1;
-  return `${letter ? "Срез " + letter + ", " : ""}${humanPeriod(s.period.from, s.period.to)}, версия ${version}`;
+  return `${humanPeriod(s.period.from, s.period.to)}, версия ${version}`;
 }
 function useSnap(id) {
   if (!id || id === state.snap) return true;
@@ -196,6 +195,19 @@ const COVERAGE_STATUS = {
   error: "Источник недоступен",
 };
 const COVERAGE_COUNTRY = { US: "США", JP: "Япония", CN: "Китай" };
+// Флаги рисуются SVG: эмодзи-флаги Windows не показывает.
+function starPts(cx, cy, r, rot = 0) {
+  return Array.from({ length: 10 }, (_, i) => {
+    const a = (Math.PI / 5) * i - Math.PI / 2 + rot, rr = i % 2 ? r * 0.38 : r;
+    return `${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`;
+  }).join(" ");
+}
+const FLAG_SVG = {
+  US: `<rect width="20" height="14" fill="#fff"/>${[0, 2, 4, 6, 8, 10, 12].map((i) => `<rect y="${(i * 14 / 13).toFixed(2)}" width="20" height="${(14 / 13).toFixed(2)}" fill="#b22234"/>`).join("")}<rect width="9" height="7.54" fill="#3c3b6e"/>`,
+  JP: `<rect width="20" height="14" fill="#fff"/><circle cx="10" cy="7" r="4.2" fill="#bc002d"/>`,
+  CN: `<rect width="20" height="14" fill="#de2910"/><polygon points="${starPts(4, 3.6, 2.4)}" fill="#ffde00"/>${[[7.4, 1.4], [8.6, 2.8], [8.6, 4.6], [7.4, 6]].map(([x, y]) => `<polygon points="${starPts(x, y, 0.8, 0.6)}" fill="#ffde00"/>`).join("")}`,
+};
+const flag = (c) => FLAG_SVG[c] ? `<svg class="flag" viewBox="0 0 20 14" role="img" aria-label="${esc(COVERAGE_COUNTRY[c] || c)}"><title>${esc(COVERAGE_COUNTRY[c] || c)}</title>${FLAG_SVG[c]}</svg>` : esc(c);
 const COVERAGE_SCOPE = { trial: "Исследования", decision: "Регистрация" };
 
 function coverageLabel(row) {
@@ -521,7 +533,7 @@ function pager(total, shown, id) {
 const candRow = (c, back) => {
   const href = dossierHref(c.id) + "&" + new URLSearchParams({ back });
   return `<tr class="click" data-href="${esc(href)}">
-    <td><a href="${esc(href)}"><b>${esc(c.name)}</b></a> <span class="muted small">${esc(c.countries.join(", "))}</span></td><td>${esc(phaseShort(c.max_phase))}</td>
+    <td><a href="${esc(href)}"><b>${esc(c.name)}</b></a> <span class="flags-inline">${c.countries.map(flag).join("")}</span></td><td>${esc(phaseShort(c.max_phase))}</td>
     <td class="catalog-event">${c.event ? `<b>${esc(eventLabel(c.event))}</b><p class="small muted">${esc(eventDateLabel(c.event))}</p>${sourceDisclosure(c.event)}` : "—"}</td>
     <td><div class="badges">${actionBadge(c.action)}${decisionBadge(c)}</div></td><td>${intervalBar(c.queue)}</td><td class="num"><b>${nf(c.priority, 1)}</b></td></tr>`;
 };
@@ -621,7 +633,7 @@ async function viewCompare(params) {
       <button type="submit" class="primary sm">Сравнить</button>
     </form>
     ${missingVersion ? `<p class="note">Запрошенный срез «${esc(params.before)}» недоступен. Выберите сохранённую версию и нажмите «Сравнить».</p>` : ""}
-    ${beforeMethod !== afterMethod ? `<p class="note small"><b>Различаются сведения о методе</b>, ${esc(beforeMethod)} → ${esc(afterMethod)}. Их отдельный вклад в приоритет не установлен. <a href="${withSnap("#/method", pair.snap)}">Методология</a></p>` : ""}
+    ${beforeMethod !== afterMethod ? `<p class="note small"><b>Различаются сведения о методе</b>, ${esc(beforeMethod)} → ${esc(afterMethod)}. Их отдельный вклад в приоритет не установлен.</p>` : ""}
     ${data ? `<p class="muted small">${pair.before === pair.snap ? "Выберите две разные версии." : rows.length ? `Показано ${nf(offset + 1)}–${nf(offset + rows.length)} из ${nf(data.total)}` : "На этой странице изменений нет."}</p>` : ""}
     <div class="list">
       ${selectedOutsidePage ? compareRow(data.selected, context) : ""}
@@ -654,7 +666,7 @@ async function viewCandidates(params) {
     <div class="toolbar">
       <form id="cf" class="search"><input name="q" type="search" value="${esc(q.get("q") || "")}" placeholder="Поиск: код, МНН, спонсор" aria-label="Поиск"></form>
       ${seg("action", ROUTES, ["разработка", "лицензирование", "производство", "наблюдение", "снижение"])}
-      ${seg("country", ["US", "JP", "CN"])}
+      <div class="seg flags">${["US", "JP", "CN"].map((c) => `<a href="${link("country", c)}" class="${q.get("country") === c ? "on" : ""}" data-tip="${esc(COVERAGE_COUNTRY[c])}">${flag(c)}</a>`).join("")}</div>
     </div>
     ${mobileList(data.items, withSnap("#/candidates?" + q.toString()))}
     <div class="table-wrap d-only"><table><thead><tr><th>Молекула</th><th>Фаза</th><th>Событие</th><th>Совет</th><th style="width:16%">Диапазон оценки 0–100</th><th class="num">Приоритет разбора</th></tr></thead><tbody>
@@ -688,7 +700,7 @@ async function viewEvents(params) {
     <div class="toolbar">
       <form id="ef" class="search"><input name="q" type="search" value="${esc(q.get("q") || "")}" placeholder="Препарат или название" aria-label="Поиск"></form>
       <div class="seg">${Object.keys(TYPE_SHORT).filter((k) => k in data.types).map((k) => `<a href="${link("type", k)}" class="${q.get("type") === k ? "on" : ""}">${esc(TYPE_SHORT[k])}</a>`).join("")}</div>
-      <div class="seg">${["US", "JP", "CN"].map((c) => `<a href="${link("country", c)}" class="${q.get("country") === c ? "on" : ""}">${c}</a>`).join("")}</div>
+      <div class="seg flags">${["US", "JP", "CN"].map((c) => `<a href="${link("country", c)}" class="${q.get("country") === c ? "on" : ""}" data-tip="${esc(COVERAGE_COUNTRY[c])}">${flag(c)}</a>`).join("")}</div>
     </div>
     <div class="table-wrap"><table><thead><tr><th>Даты: событие / сообщение / загрузка</th><th>Событие и вещества</th><th>Тип</th><th>${params.scope === "decision" ? "Юрисдикция" : params.scope === "trial" ? "Площадки" : "Площадки или юрисдикция"}</th></tr></thead><tbody>
     ${data.items.map((e) => `<tr>
@@ -1821,66 +1833,6 @@ async function viewRun() {
 const runRow = (j) => `<div class="li small"><b>${shortDate(j.request.date_from)}–${shortDate(j.request.date_to)}</b><span class="chip ${j.status === "done" ? "chip-new" : ["error", "interrupted"].includes(j.status) ? "chip-out" : ""}">${esc(JOB_STATUS[j.status] || j.status)}</span><span class="muted">${esc(j.request.mode === "replay" ? "повтор" : "обновление")}${j.request.as_known ? ", на дату" : ""}, ${esc(j.started_at.slice(11, 16))}</span>${j.snapshot ? `<a href="${withSnap("#/release", j.snapshot)}">${esc(j.snapshot)}</a>` : ""}</div>`;
 
 // ---------- Методология и качество ----------
-async function viewMethod() {
-  const [team, quality, rel, runs] = await Promise.all([api("/team"), fetch("/static/quality.json").then((r) => r.ok ? r.json() : null).catch(() => null),
-    state.snap ? release().catch(() => null) : null, api("/runs").catch(() => [])]);
-  // Цена запуска: время, деньги и ручной труд (критерий сравнения команд в кейсе)
-  const lastRun = (runs || []).find((j) => j.status === "done" && j.finished_at);
-  const runMin = lastRun ? Math.max(1, Math.round((new Date(lastRun.finished_at) - new Date(lastRun.started_at)) / 60000)) : null;
-  const manualEvents = rel?.sources?.manual?.events ?? 0;
-  const analyst = rel ? [...rel.release, ...Object.values(rel.watchlist || {})].filter((c) => c.action_source === "team").length : 0;
-  const steps = [
-    ["Сбор", "Мы читаем открытые реестры. Это база клинических исследований США с центрами в США, Японии и Китае и база одобрений FDA. Японский и китайский национальные реестры запрещают автоматическую выгрузку, поэтому их события мы вносим вручную с цитатой источника."],
-    ["События", "Из каждой записи реестра мы извлекаем события: регистрацию исследования, начало набора, результаты, остановку и одобрение. Для каждого события мы храним три даты: когда оно произошло, когда о нём сообщили и когда мы его загрузили."],
-    ["Склейка", "Одна молекула часто живёт под несколькими кодами и названиями. Мы связываем их по синонимам из реестров и по словарю с китайскими и японскими названиями. Уже одобренные в США вещества и сочетания известных препаратов мы отсеиваем."],
-    ["Совет", "Для каждой молекулы мы проверяем ограничения и оцениваем клинику, конкурентов, потребность в России, права и возможности площадки. По итогу мы советуем разработку, лицензирование, производство, наблюдение или снижение приоритета."],
-    ["Оценка", "Мы считаем оценку от 0 до 100 по шести направлениям. Если данных нет, мы показываем диапазон возможных значений и не подставляем ноль."],
-    ["Досье", "Для отобранных молекул мы собираем досье: пациентов, схему лечения, доказательства, расчёт для России и пробелы в данных. Расчёт по месяцам доходит до упаковок и выручки."],
-    ["Сравнение", "Каждый новый срез мы сравниваем с предыдущим. Так видно, какие молекулы появились, у каких изменился совет и какое событие на это повлияло."],
-  ];
-  const acc = team.acceptance || [];
-  view.innerHTML = `
-    <div class="page-head"><h1>Как устроен радар</h1></div>
-    <div class="kpis">
-      <div class="kpi"><b>${quality ? `${nf(quality.passed)} из ${nf(quality.total)}` : "—"}</b><span>автотестов пройдено</span></div>
-      <div class="kpi"><b>0</b><span>нейросетей в расчётах ${hint("Радар работает по правилам и формулам. Нейросети и видеокарта ему не нужны, поэтому любой результат можно повторить и проверить.")}</span></div>
-      <div class="kpi"><b>${acc.length}</b><span>требований проверено</span></div>
-      <div class="kpi"><b>${quality ? esc(shortDate(quality.generated_at.slice(0, 10))) : "—"}</b><span>последний прогон тестов</span></div>
-    </div>
-    <h2>Цена одного запуска</h2>
-    <div class="kpis">
-      <div class="kpi"><b>${runMin ? nf(runMin) + " мин" : "несколько минут"}</b><span>${runMin ? "заняла последняя сборка среза" : "занимает сборка среза"}</span></div>
-      <div class="kpi"><b>0 ₽</b><span>за данные: все источники открытые</span></div>
-      <div class="kpi"><b>${nf(manualEvents)}</b><span>событий внесено вручную</span></div>
-      <div class="kpi"><b>${nf(analyst)}</b><span>решений аналитика в выпуске</span></div>
-    </div>
-    <p class="small muted">Для работы хватает обычного сервера без видеокарты. Повторная сборка из сохранённых ответов не обращается к реестрам и даёт тот же результат.</p>
-    <div class="pipeline" role="tablist">${steps.map(([t], i) => `<button type="button" class="pstep ${i === 0 ? "on" : ""}" role="tab" data-i="${i}"><span class="pn">${i + 1}</span>${esc(t)}</button>${i < steps.length - 1 ? `<span class="parrow" aria-hidden="true">›</span>` : ""}`).join("")}</div>
-    <div class="card pdetail" id="pdetail" role="tabpanel"></div>
-    <div class="folds mt">
-      ${quality ? fold("Автотесты", `<div class="table-wrap"><table><tbody>${quality.suites.map((x) => `<tr><td>${esc(x.about || x.file)}</td><td class="num">${x.passed} из ${x.total}</td></tr>`).join("")}</tbody></table></div>`, false, count(quality.total)) : ""}
-      ${fold("Требования и проверка", `<div class="table-wrap"><table><tbody>${acc.map((x) => `<tr><td>${esc(x.id)}</td><td class="small">${esc(x.requirement.slice(0, 120))}</td><td><span class="chip">${esc(x.status)}</span></td></tr>`).join("")}</tbody></table></div>`, false, count(acc.length))}
-      ${fold("Ограничения", `<ul class="small">
-        <li>Реестр исследований США хранит только текущую версию записи. Даты событий мы фильтруем по периоду, остальные поля берём на день загрузки.</li>
-        <li>Японию и Китай мы видим через центры этих стран в реестре США и через события, внесённые вручную.</li>
-        <li>Патенты в России мы ищем через API Роспатента. Права на территорию и условия лицензии выясняются только у правообладателя.</li>
-        <li>Регистрацию в России проверяет человек по ссылке на ГРЛС, потому что поиск там закрыт капчей.</li>
-        <li>Российские данные без документа мы оставляем пустыми. Расчёт показывает, на каком шаге он остановился.</li>
-        <li>Языковые модели в радар пока не встроены. Модель для поиска по смыслу на китайском и японском мы уже выбрали и подключим следующим шагом.</li></ul>`)}
-    </div>`;
-  const detail = document.getElementById("pdetail");
-  const select = (i) => {
-    view.querySelectorAll(".pstep").forEach((b) => { const on = Number(b.dataset.i) === i; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
-    detail.innerHTML = `<div class="pd-head"><span class="pn">${i + 1}</span><b>${esc(steps[i][0])}</b></div><p>${esc(steps[i][1])}</p>`;
-  };
-  view.querySelectorAll(".pstep").forEach((b) => {
-    b.addEventListener("click", () => select(Number(b.dataset.i)));
-    b.addEventListener("mouseenter", () => select(Number(b.dataset.i)));
-    b.addEventListener("focus", () => select(Number(b.dataset.i)));
-  });
-  select(0);
-}
-
 // ---------- Инструкции по разделам ----------
 // У каждого раздела своя инструкция. При первом заходе в раздел с этого устройства она
 // запускается сама, потом открывается кнопкой «Как пользоваться» рядом с заголовком.
@@ -1982,14 +1934,8 @@ const TOURS = {
     { sel: "#rbtn", title: "Построить", text: "Сборка идёт на сервере несколько минут. Каждый запуск создаёт новую версию среза, прежняя не перезаписывается." },
     { sel: ".list", title: "Журнал запусков", text: "Здесь видно, чем закончилась каждая прошлая сборка. Ссылка открывает собранную версию." },
   ],
-  method: [
-    { sel: ".kpis", title: "Коротко о радаре", text: "Здесь число автотестов и дата их последнего прогона. Нейросети в расчётах не участвуют." },
-    { sel: ".pipeline", title: "Семь шагов", text: "Нажмите на шаг, чтобы прочитать, как он устроен. Радар работает по правилам и формулам, поэтому любой результат можно повторить." },
-    { sel: "#pdetail", title: "Описание шага", text: "Здесь появляется описание выбранного шага простыми словами." },
-    { sel: ".folds", title: "Тесты и ограничения", text: "Ниже раскрываются автотесты по разделам, список требований и ограничения радара." },
-  ],
 };
-const tour = { i: -1, spot: null, pop: null, steps: [], name: null };
+const tour = { i: -1, spot: null, pop: null, steps: [], name: null, pending: null };
 function tourStart(name, i = 0) {
   const steps = TOURS[name];
   if (!steps) return;
@@ -2074,7 +2020,10 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowLeft") tourShow(tour.i - 1, -1);
 });
 // Кнопка «Как пользоваться» справа от заголовка раздела; первый заход с устройства
-// запускает инструкцию раздела сам (отметка в localStorage: howto:<раздел>).
+// запускает инструкцию раздела сам (отметка howto:<версия сайта>:<раздел> в localStorage).
+const ASSET_V = (() => { try { return new URL(document.currentScript.src).searchParams.get("v") || "dev"; } catch { return "dev"; } })();
+const howtoKey = (name) => `howto:${ASSET_V}:${name}`;
+Object.keys(localStorage).filter((k) => k.startsWith("howto:") && !k.startsWith(`howto:${ASSET_V}:`)).forEach((k) => localStorage.removeItem(k));
 function mountHowto(name) {
   if (!TOURS[name]) return;
   const h1 = view.querySelector("h1");
@@ -2085,11 +2034,14 @@ function mountHowto(name) {
     b.addEventListener("click", () => tourStart(name));
     h1.insertAdjacentElement("afterend", b);
   }
-  const key = "howto:" + name;
-  if (!localStorage.getItem(key) && tour.i < 0) {
-    localStorage.setItem(key, "1");
-    setTimeout(() => { if (currentSection() === name) tourStart(name); }, 700);
-  }
+  // Отметка ставится в момент показа: ушёл раньше, инструкция покажется при следующем заходе.
+  if (localStorage.getItem(howtoKey(name)) || tour.i >= 0 || tour.pending) return;
+  tour.pending = setTimeout(() => {
+    tour.pending = null;
+    if (currentSection() !== name || tour.i >= 0 || localStorage.getItem(howtoKey(name))) return;
+    localStorage.setItem(howtoKey(name), "1");
+    tourStart(name);
+  }, 700);
 }
 const currentSection = () => ((location.hash || "#/release").slice(2).split("?")[0].split("/")[0]) || "release";
 
@@ -2122,7 +2074,6 @@ async function route() {
     else if (name === "scale") await viewScale();
     else if (name === "reference") await viewReference(p);
     else if (name === "run") await viewRun();
-    else if (name === "method") await viewMethod();
     else view.innerHTML = `<p><a href="#/release">На главную</a></p>`;
     view.focus({ preventScroll: true });
     mountHowto(name || "release");
