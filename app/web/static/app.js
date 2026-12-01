@@ -137,7 +137,7 @@ function defaultSnapshot() {
 }
 async function loadSnapshots(selectId) {
   state.snapshots = await api("/snapshots");
-  const saved = selectId || localStorage.getItem("snap");
+  const saved = selectId || sessionStorage.getItem("snap");
   const ids = state.snapshots.map((s) => s.id);
   state.snap = ids.includes(saved) ? saved : defaultSnapshot();
   renderSnapSel();
@@ -156,7 +156,7 @@ function useSnap(id) {
 const withSnap = (hash, snap = state.snap) => hash + (hash.includes("?") ? "&" : "?") + "snap=" + encodeURIComponent(snap);
 const dossierHref = (id, snap) => withSnap("#/dossier/" + encodeURIComponent(id), snap);
 snapSel.addEventListener("change", () => {
-  state.snap = snapSel.value; localStorage.setItem("snap", state.snap); state.release = null;
+  state.snap = snapSel.value; sessionStorage.setItem("snap", state.snap); state.release = null;
   const [path, query] = (location.hash || "#/release").split("?");
   const p = new URLSearchParams(query || ""); p.set("snap", state.snap); p.delete("offset");
   location.hash = path + "?" + p.toString();
@@ -209,15 +209,14 @@ async function viewRelease() {
   const novelSignal = r.counts.novel_signal, eligible = r.counts.novel_candidates;
   view.innerHTML = `
     <div class="page-head"><h1>Выпуск</h1><span class="muted small">${r.mode && r.mode.kind === "as_known" ? `<span class="badge st st-check">${esc(r.mode.label)}</span> ` : ""}с ${shortDate(r.period.from)} по ${shortDate(r.period.to)} · версия ${esc(r.version || "r1")}${r.method ? " · метод " + esc(r.method.version) : " · исходный метод до исправлений"}</span></div>
-    <div class="src-row small">${sourceChips(src)}</div>
-    <div class="kpis">
-      <div class="kpi"><b data-count="${src.ctgov ? src.ctgov.records : ""}">${nf(src.ctgov && src.ctgov.records)}</b><span>записей CT.gov</span></div>
+    ${fold("Охват и счётчики", `<div class="src-row small">${sourceChips(src)}</div><div class="kpis">
+      <div class="kpi"><b data-count="${src.ctgov ? src.ctgov.records : ""}">${nf(src.ctgov && src.ctgov.records)}</b><span>записей CT.gov: исследования I и II фазы, обновлённые в периоде</span></div>
       <div class="kpi"><b data-count="${r.counts.events}">${nf(r.counts.events)}</b><span>событий</span></div>
       <div class="kpi"><b>${nf(novelSignal)}</b><span>сигнал новизны ${hint("Код разработки или основа международного названия. Это ещё не фильтр: часть таких веществ уже одобрена в США.")}</span></div>
       <a class="kpi" href="${withSnap("#/candidates")}"><b data-count="${eligible}">${nf(eligible)}</b><span>прошли фильтр новых кандидатов →</span></a>
       <div class="kpi"><b>${nf(ct.US)} / ${nf(ct.JP)} / ${nf(ct.CN)}</b><span>площадки исследований US / JP / CN ${hint("Страна площадки в CT.gov. Это не решение регулятора этой страны.")}</span></div>
       <div class="kpi"><b>${nf(Object.values(dec).reduce((a, b) => a + b, 0))}</b><span>решений регуляторов: FDA ${nf(dec["FDA (США)"] || 0)} · Япония и Китай: ${(src.manual || {}).status === "has_events" ? "есть" : "не проверено"}</span></div>
-    </div>
+    </div>`)}
     <h2>Найдены в этом выпуске ${hint("Пять кандидатов с самым высоким приоритетом разбора. Приоритет показывает очередь просмотра и не означает вероятность успеха.")}</h2>
     <div class="grid g5 release">${r.release.map((c, i) => candidateCard(c, i + 1)).join("") || "<p class='muted'>Нет кандидатов, прошедших правила</p>"}</div>
     ${r.release.length < 5 ? `<p class="note">Правила прошли ${r.release.length} кандидатов. Места не заполняем искусственно.</p>` : ""}
@@ -239,19 +238,23 @@ function decisionBadge(c) {
   const cls = c.action_source === "team" ? "st-team" : c.status === "Требует проверки" ? "st-check" : "st-auto";
   return `<span class="badge st ${cls}">${esc(label)}</span>`;
 }
+const PREC = { month: "месяц", year: "год" };
 function candidateCard(c, rank) {
   const ev = c.event;
-  const indication = (c.conditions || [])[0];
+  const cohort = (c.conditions || [])[0];
   const limit = (c.route_limits || [])[0];
+  const status = c.action_source === "team" ? "решение команды" : c.status === "Требует проверки" ? "автоматическая гипотеза, требует проверки" : "автоматическая гипотеза";
   return `<article class="card cand-card" data-route="${esc(c.action)}" aria-label="${esc(c.name)}">
-    <div class="title"><span class="name">${rank ? `<span class="rank">${rank}</span>` : ""}${esc(c.name)}</span><span class="prio" title="Приоритет разбора: очередь просмотра, не вероятность успеха">${nf(c.priority, 0)}</span></div>
-    ${indication ? `<p class="small muted ind">${esc(indication)}</p>` : ""}
-    <div class="pill-row">${actionBadge(c.action)}${decisionBadge(c)}<span class="chip" title="${esc(c.max_phase)}">${esc(phaseShort(c.max_phase))}</span></div>
-    ${ev ? `<p class="small ev-line"><b>${esc(TYPE_SHORT[ev.type] || ev.label)}</b> · ${esc(shortDate(ev.date))}${ev.date_basis === "last_update" ? " (обновление записи)" : ""}${ev.why_stopped ? `: «${esc(ev.why_stopped.slice(0, 90))}${ev.why_stopped.length > 90 ? "…" : ""}»` : ""}</p>` : ""}
-    <p class="small reason">${esc(c.main_reason)}</p>
-    ${c.next_action ? `<p class="small next"><span class="muted">Дальше:</span> ${esc(c.next_action)}</p>` : ""}
+    <div class="title"><span class="name">${rank ? `<span class="rank">${rank}</span>` : ""}${esc(c.name)}</span>
+      <span class="prio" title="Приоритет разбора в этой версии среза: очередь просмотра от 0 до 100, не вероятность успеха">${nf(c.priority, 0)}<small>приоритет</small></span></div>
+    <p class="small cohort">${esc(cohort || "показание не указано в записи")} · ${esc(phaseShort(c.max_phase))}</p>
+    ${ev ? `<div class="blk"><span class="k">Событие</span><p>${esc(TYPE_SHORT[ev.type] || ev.label)}, ${esc(shortDate(ev.date))}${ev.date_basis === "last_update" ? " (обновление записи)" : ""}${ev.date && ev.date.length === 7 ? " (точность: месяц)" : ""}. <a href="${esc(ev.url)}" target="_blank" rel="noopener">${esc(ev.record_id || "Источник")} ↗</a></p>
+      ${ev.why_stopped ? `<p class="small muted quote">«${esc(ev.why_stopped.slice(0, 110))}${ev.why_stopped.length > 110 ? "…" : ""}»</p>` : ""}</div>` : ""}
+    <div class="blk"><span class="k">Статус вывода</span><p>${actionBadge(c.action)} <span class="small">${esc(status)}</span></p></div>
+    <div class="blk"><span class="k">Следующий шаг</span><p>${esc(c.next_action || "")}</p></div>
     ${limit ? `<p class="small stop-line">Закрыт маршрут «${esc(limit.route)}»: ${esc(limit.reason)}</p>` : ""}
-    <div class="card-actions">${ev ? `<a class="btn-link" href="${esc(ev.url)}" target="_blank" rel="noopener">Открыть первоисточник ↗</a>` : ""}<a class="btn-link primary" href="${dossierHref(c.id)}">Разобрать досье →</a></div>
+    <details class="why small"><summary>Почему так</summary><p>${esc(c.main_reason)}</p></details>
+    <a class="btn-link primary wide" href="${dossierHref(c.id)}">Разобрать досье →</a>
   </article>`;
 }
 
@@ -331,8 +334,9 @@ async function viewEvents(params) {
 function domainBars(contribs) {
   return `<div class="domains">${Object.values(contribs).map((v) => `
       <div class="dom" data-tip="${esc(v.why || "Данных по этому направлению пока нет.")}"><span>${esc(v.label)}</span>
-        <div class="mini"><div style="left:${v.from / v.weight * 100}%;width:${Math.max(2, (v.to - v.from) / v.weight * 100)}%" class="${v.lo === null ? "unknown" : ""}"></div></div>
-        <b>${v.lo === null ? "?" : nf(v.lo, 1) + (v.hi !== v.lo ? "–" + nf(v.hi, 1) : "")}</b></div>`).join("")}</div>`;
+        <div class="mini"><div style="left:${v.from / v.weight * 100}%;width:${Math.max(2, (v.to - v.from) / v.weight * 100)}%" class="${v.lo === null ? "unknown" : "g" + Math.round((v.lo + v.hi) / 2)}"></div></div>
+        <b class="score-pill ${v.lo === null ? "g-q" : "g" + Math.round((v.lo + v.hi) / 2)}">${v.lo === null ? "?" : nf(v.lo, 1) + (v.hi !== v.lo ? "–" + nf(v.hi, 1) : "")}</b></div>`).join("")}</div>
+    <div class="g-legend small muted" aria-hidden="true"><span class="score-pill g-q">?</span>нет данных<span class="score-pill g0">0</span><span class="score-pill g1">1</span><span class="score-pill g2">2</span><span class="score-pill g3">3</span><span class="score-pill g4">4</span>чем темнее, тем сильнее</div>`;
 }
 const GAP_CLS = { not_checked: "g-nc", not_found: "g-nf", not_published: "g-np", not_extracted: "g-ne", conflict: "g-cf", not_applicable: "g-na", confirmed_zero: "g-z" };
 function evidenceItem(f) {
@@ -357,9 +361,10 @@ function readoutCard(ro) {
     <p class="small">${esc(ro.result)}</p>
     <p class="small muted">Источник: <a href="${esc(ro.url)}" target="_blank" rel="noopener">${esc(ro.source)}</a> · <a href="${esc(ro.registry_url)}" target="_blank" rel="noopener">таблица результатов CT.gov</a></p></div>`;
 }
-function comparatorBlock(comp) {
+function comparatorBlock(comp, protocolControl, controlSource) {
   if (!comp) return fold("С кем сравниваем", `<p class="small">Справочник организаторов охватывает только рак предстательной железы. Для этого показания сопоставимые исследования мы не подбирали: их нужно искать вручную.</p>`);
-  const head = `<p class="small"><b>Состояние:</b> ${esc((comp.state_labels || []).join(", ") || "не определено")} · <b>Линия:</b> ${esc(comp.line_label || "не определена")} · <b>Биомаркер:</b> ${esc((comp.biomarkers || []).join(", ") || "нет")}</p>
+  const ctrl = protocolControl ? `<div class="protocol-ctrl"><b>Контроль в протоколе:</b> ${esc(protocolControl)}${controlSource ? ` <span class="muted">(${esc(controlSource)})</span>` : ""}</div>` : "";
+  const head = ctrl + `<p class="small"><b>Состояние:</b> ${esc((comp.state_labels || []).join(", ") || "не определено")} · <b>Линия:</b> ${esc(comp.line_label || "не определена")} · <b>Биомаркер:</b> ${esc((comp.biomarkers || []).join(", ") || "нет")}</p>
     ${comp.ask ? `<p class="note">${esc(comp.ask)} <a href="#/reference">Открыть справочник →</a></p>` : ""}`;
   const row = (t) => `<details class="trial"><summary><b>${esc(t.name)}</b> <span class="muted small">${esc(t.phase)} · n=${nf(t.n)}</span> <span class="small">${esc(t.experimental)} против ${esc(t.control)}</span></summary>
       <div class="small"><p><b>Почему включено:</b> ${esc(t.why)}.${t.limits ? ` <b>Ограничения:</b> ${esc(t.limits)}.` : ""} ${esc(t.design)}.</p>
@@ -394,12 +399,14 @@ async function viewDossier(cid) {
   const cf = d.conflict;
   view.innerHTML = `
     <a class="back" href="javascript:history.back()">← Назад к результатам</a>
-    <div class="page-head"><h1 title="${esc(c.aliases.join(", "))}">${esc(c.name)}</h1>
-      <div class="pill-row">${actionBadge(h.action)}${decisionBadge({ action_source: dec.source === "Эксперт" ? "team" : "auto", status: dec.status })}<span class="chip">${esc(phaseShort(c.max_phase))}</span><span class="chip">${esc(modalityName(c.modality))}</span>
+    <div class="dossier-head"><div><h1>${esc(c.name)}</h1>
+      <p class="small muted">${esc(c.aliases.filter((x) => x !== c.name).slice(0, 4).join(" · "))}${(c.conditions || [])[0] ? " · " + esc(c.conditions[0]) : ""} · стадия ${esc(phaseShort(c.max_phase))} по CT.gov (${esc((c.trial_ids || [])[0] || "openFDA")})</p></div>
+      <div class="pill-row">${actionBadge(h.action)}${decisionBadge({ action_source: dec.source === "Эксперт" ? "team" : "auto", status: dec.status })}<span class="chip">${esc(modalityName(c.modality))}</span>
       ${d.watchlist ? `<span class="chip">наблюдение команды</span>` : ""}<button class="ghost sm" id="copy">Скопировать ссылку</button><button class="ghost sm" id="fb">Сообщить о неточности</button><button class="ghost sm" id="md">Скачать досье (.md)</button></div></div>
+    <nav class="onpage small" aria-label="На этой странице">На этой странице: <a href="#d-decision">Совет</a><a href="#d-evidence">Доказательства</a><a href="#d-gaps">Что уточнить</a><a href="#d-comp">С кем сравниваем</a><a href="#d-calc">Расчёт РФ</a></nav>
     <p class="small muted">Срез ${esc(d.snapshot.id || d.snapshot.label)} · метод ${esc((d.snapshot.method || {}).version || "исходный")} · ручные данные: ${esc(d.rf_context_version)}</p>
     <div class="grid g2">
-      <div class="card story">
+      <div class="card story" id="d-decision">
         <div class="story-head">${dec.source === "Эксперт" ? "Решение команды" : "Автоматическая гипотеза"}: ${actionBadge(h.action)}</div>
         <p class="story-main">${esc(h.main_reason)}</p>
         <div class="story-row"><span>Что установлено</span><p>${esc(established.join(" ") || "Подтверждённых клинических фактов в срезе нет.")}</p></div>
@@ -421,16 +428,16 @@ async function viewDossier(cid) {
         ${cf.external.map((x) => `<div><b>${esc(x.source)}, ${esc(shortDate(x.date))}</b><p class="small">${esc(x.summary)}</p><a class="small" href="${esc(x.url)}" target="_blank" rel="noopener">Открыть сообщение ↗</a></div>`).join("")}</div>
       <p class="small"><b>Действие:</b> ${esc(cf.action)} Остановка исследования доступность прав не подтверждает.</p></div>` : ""}
     ${readoutCard(s.clinical_readout)}
-    ${moleculeCard(d.molecule)}
+    ${moleculeCard(d.molecule, c)}
     <div class="folds">
-      ${fold("Доказательства", `<ul class="ev">${evidence}</ul>`, true, count(s.clinical_evidence.length))}
-      ${fold("Что нужно уточнить", `<div class="table-wrap"><table><thead><tr><th>Вид пропуска</th><th>Что и какой вопрос</th><th>Кому</th><th>От ответа зависит</th></tr></thead><tbody>${gapRows}</tbody></table></div>`, true, count((d.gap_items || []).length))}
+      <div id="d-evidence">${fold("Доказательства", `<ul class="ev">${evidence}</ul>`, true, count(s.clinical_evidence.length))}</div>
+      <div id="d-gaps">${fold("Что нужно уточнить", `<div class="table-wrap"><table><thead><tr><th>Вид пропуска</th><th>Что и какой вопрос</th><th>Кому</th><th>От ответа зависит</th></tr></thead><tbody>${gapRows}</tbody></table></div>`, true, count((d.gap_items || []).length))}</div>
       ${fold("Когорта", `<p>${esc(s.cohort || "Не описана: это пробел, см. «Что нужно уточнить».")}</p>${ctx.cohort_source ? `<p class="muted small">${esc(ctx.cohort_source)}</p>` : ""}`)}
       ${fold("Препарат и схема", `<div class="table-wrap"><table><thead><tr><th>КИ</th><th>Фаза</th><th>Статус</th><th class="num">N</th><th>Роль вещества</th><th>Название</th></tr></thead><tbody>${trials || "<tr><td class='muted'>Нет</td></tr>"}</tbody></table></div>
         ${d.used_with && d.used_with.length ? `<p class="small"><b>Применяется вместе с:</b> ${d.used_with.map((x) => `<a class="chip" href="${dossierHref(x)}">${esc(x)}</a>`).join("")}</p>` : ""}
         <p class="small"><b>Компаратор в РФ:</b> ${esc(s.drug_and_regimen.comparator_rf || "не указан")}</p>`, false, count(s.drug_and_regimen.trials.length))}
-      ${comparatorBlock(s.comparators)}
-      ${fold("Потребность и расчёт РФ", demandHtml, !!dm)}
+      <div id="d-comp">${comparatorBlock(s.comparators, s.drug_and_regimen.comparator_rf, ctx.comparator_source)}</div>
+      <div id="d-calc">${fold("Потребность и расчёт РФ", demandHtml, !!dm)}</div>
       ${fold("Права и патенты", `<p>${esc(h.rights_and_patents || "Не проверены.")}</p>${ctx.patents_source ? `<p class="muted small">${esc(ctx.patents_source)}</p>` : ""}${d.deal_profile ? `<p class="small muted">${esc(d.deal_profile.rights_note || "")}</p>` : ""}`)}
       ${teamHtml}
       ${d.merge_evidence.length ? fold("Почему записи объединены", `<ul class="small">${d.merge_evidence.map((m) => `<li>${esc(m.a)} ↔ ${esc(m.b)} <span class="muted">${esc(m.why)}</span></li>`).join("")}</ul>`, false, count(d.merge_evidence.length)) : ""}
@@ -490,13 +497,15 @@ function feedbackDialog(ctx) {
 // Что мы узнали о молекуле из открытых баз: ChEMBL, Europe PMC, FDA Orange Book.
 const ROMAN = { 1: "I", 2: "II", 3: "III", 4: "IV" };
 const cap = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
-function moleculeCard(m) {
+function moleculeCard(m, cand) {
   if (!m) return "";
+  const names = cand ? [cand.name, ...(cand.aliases || [])].map((x) => x.toLowerCase()).filter((x) => x.length >= 4) : [];
+  const relevant = (t) => !names.length || names.some((n) => (t || "").toLowerCase().includes(n));
   const ch = m.chembl, comp = m.competitors, pubs = m.publications, ob = m.orange_book;
   const rows = [];
   if (ch) {
     const world = ch.first_approval ? `Молекула одобрена в ${ch.first_approval} году.`
-      : ch.max_phase ? `Самая поздняя стадия в мире: ${ROMAN[Math.floor(ch.max_phase)] || ch.max_phase} фаза.` : "";
+      : ch.max_phase ? `По ChEMBL самая поздняя стадия: ${ROMAN[Math.floor(ch.max_phase)] || ch.max_phase} фаза${cand && cand.max_phase && phaseShort(cand.max_phase) !== "Ф" + Math.floor(ch.max_phase) ? ` (в CT.gov у программы уже ${esc(phaseShort(cand.max_phase))}: ChEMBL обновляется с задержкой)` : ""}.` : "";
     rows.push(["Тип и стадия", `${esc(cap(modalityName(ch.modality || "unknown")))}. ${world} <a href="${esc(ch.url)}" target="_blank" rel="noopener">ChEMBL</a>`]);
   }
   const mech = (m.mechanisms || [])[0];
@@ -512,9 +521,11 @@ function moleculeCard(m) {
     rows.push(["Конкуренты", `${lead}<div class="pill-row mt-s">${comp.top.slice(0, 6).map((x) => `<span class="chip ${x.phase >= 4 ? "chip-new" : ""}" data-tip="${x.phase >= 4 ? "Одобрен" + (x.approved ? " в " + x.approved + " году" : "") : (ROMAN[Math.floor(x.phase)] || "ранняя") + " фаза"}">${esc((x.name || x.id).toLowerCase())}</span>`).join("")}</div>`]);
   }
   if (pubs && pubs.query) {
+    const rel = (pubs.items || []).filter((p) => relevant(p.title));
     rows.push(["Публикации", pubs.count
-      ? `Мы нашли ${nf(pubs.count)} публикаций. <a href="${esc(pubs.search_url)}" target="_blank" rel="noopener">Все в Europe PMC</a>
-         <ul class="pubs">${pubs.items.map((p) => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a> <span class="dates">${esc(shortDate(String(p.date || "")))}</span></li>`).join("")}</ul>`
+      ? `По запросу в Europe PMC ${nf(pubs.count)} записей. <a href="${esc(pubs.search_url)}" target="_blank" rel="noopener">Открыть поиск</a>
+         ${rel.length ? `<ul class="pubs">${rel.map((p) => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a> <span class="dates">${esc(shortDate(String(p.date || "")))}</span></li>`).join("")}</ul>`
+           : `<p class="small muted">В заголовках свежих статей название молекулы не встречается, поэтому связь с ней мы не подтверждаем.</p>`}`
       : "Публикаций о молекуле мы пока не нашли."]);
   }
   const rp = m.rospatent;
@@ -573,7 +584,7 @@ document.addEventListener("focusout", () => { tipEl.hidden = true; });
 window.addEventListener("scroll", () => { tipEl.hidden = true; }, { passive: true });
 
 const SLIDERS = [
-  ["net_price_rub", "Цена за условную упаковку", 40000, 140000, 1000, (v) => rub(v)],
+  ["net_price_rub", "Цена за пациенто-месяц (единица модели)", 40000, 140000, 1000, (v) => rub(v)],
   ["uptake_share", "Доля назначений", 0.02, 0.4, 0.01, (v) => pct(v)],
   ["launch_year", "Год запуска", 2026, 2033, 1, (v) => String(v)],
 ];
@@ -685,11 +696,15 @@ function renderDeal(body, meth, cid) {
             <span class="small muted">Действующее решение по кандидату в досье не меняется.</span>
           </div>
           <div class="kpi"><b>${a.threshold_flow_ceil === null ? (a.threshold_reason === "no_volume" ? "нет объёма" : "нет маржи") : nf(a.threshold_flow_ceil)}</b><span>порог потока, новых пациентов в год ${hint("Столько новых входов в линию в год нужно, чтобы вклад стал положительным. Эту цифру мы проверим у врача.")}</span></div>
-          <div class="kpi"><b>${rub(a.breakeven_price_rub)}</b><span>безубыточная цена за условную единицу</span></div>
+          <div class="kpi"><b>${rub(a.breakeven_price_rub)}</b><span>безубыточная цена за пациенто-месяц</span></div>
           <div class="kpi"><b>${nf(a.launch_year_revenue_mrub, 3)} млн ₽</b><span>выручка года запуска (${a.params.launch_year}), без дисконта</span></div>
         </div>
+        ${b ? `<div class="card mt"><h3>База, сценарий и разница</h3><div class="table-wrap"><table class="cmp-table"><thead><tr><th>Показатель</th><th class="num">База</th><th class="num">Сценарий</th><th class="num">Разница</th></tr></thead><tbody>
+          ${[["Выручка года запуска, млн ₽", "launch_year_revenue_mrub", 3], ["Вклад после аванса, млн ₽", "contribution_after_upfront_mrub", 2], ["Порог потока, пациентов в год", "threshold_flow_ceil", 0], ["Безубыточная цена, ₽ за пациенто-месяц", "breakeven_price_rub", 0]].map(([l, k, dgt]) => { const x = b[k], y = a[k]; const dd = x !== null && y !== null ? y - x : null; return `<tr class="${dd ? "changed" : ""}"><td>${l}</td><td class="num">${nf(x, dgt)}</td><td class="num"><b>${nf(y, dgt)}</b></td><td class="num ${dd > 0 ? "delta-up" : dd < 0 ? "delta-down" : "muted"}">${dd === null ? "нет" : (dd > 0 ? "+" : "") + nf(dd, dgt)}</td></tr>`; }).join("")}
+          <tr class="${b.next_step !== a.next_step ? "changed" : ""}"><td>Действие по сделке</td><td class="num">${esc(b.next_step)}</td><td class="num"><b>${esc(a.next_step)}</b></td><td class="num">${b.next_step !== a.next_step ? "изменилось" : "то же"}</td></tr>
+        </tbody></table></div></div>` : ""}
         <div class="grid g2 mt">
-          <div class="card"><h3>Выручка по годам</h3>${barChart(a.rows.map((x) => ({ label: String(x.year).slice(2), value: x.revenue_mrub, muted: x.units === 0, tip: `${x.year}: ${nf(x.revenue_mrub, 1)} млн ₽ · ${nf(x.units, 0)} усл. уп.` })), { unit: "млн ₽", fmt: (v) => nf(v, 0) })}</div>
+          <div class="card"><h3>Выручка по годам</h3>${barChart(a.rows.map((x) => ({ label: String(x.year).slice(2), value: x.revenue_mrub, muted: x.units === 0, tip: `${x.year}: ${nf(x.revenue_mrub, 1)} млн ₽ · ${nf(x.units, 0)} пациенто-месяцев` })), { unit: "млн ₽", fmt: (v) => nf(v, 0) })}</div>
           <div class="card"><h3>Что изменилось</h3>
             ${r.changes && r.changes.length ? `<div class="cmp">${r.changes.map((c) => `<span>${esc(c.metric)}</span><span class="muted">${fmtChange(c, c.before)}</span><span>→</span><b>${fmtChange(c, c.after)}</b><span class="muted small">${esc(c.unit)}</span>`).join("")}</div>`
               : `<p class="muted small">Сдвиньте любой ползунок, и здесь появится сравнение со сценарием.</p>`}
@@ -754,6 +769,8 @@ function renderDemand(body, teamData) {
           <div class="kpi ${physical ? "main" : ""}"><b>${physical ? nf(y0.revenue_rub / 1e6, 3) + " млн ₽" : "нет цены"}</b><span>оборот по физическим упаковкам ${physical ? "" : "(нужны " + esc((r.missing_revenue || []).join(", ")) + ")"}</span></div>
           <div class="kpi muted-kpi"><b>${conv === undefined || conv === null ? "нет" : nf(conv / 1e6, 3) + " млн ₽"}</b><span>условный оборот для сравнения ${hint("Месяц лечения одного пациента считается одной условной единицей по цене пациенто-месяца. Это допущение модели, не физическая упаковка.")}</span></div>
         </div>
+        <div class="card mt"><h3>От потока пациентов к обороту, ${y0.year || ""}</h3><div class="funnel-steps">
+          ${[["Новые входы в линию", nf(inp.annual_new_entries), "чел./год"], ["С доступом к оплате", nf(inp.annual_new_entries * inp.access_share, 0), "чел./год"], ["Начали лечение", nf(r.monthly_starts * 12, 1), "чел./год"], ["На терапии", nf(y0.patient_months, 1), "пациенто-месяцев"], ["Упаковки", nf(y0.packs, 0), "физических"], ["Оборот", physical ? nf(y0.revenue_rub / 1e6, 3) : "нет цены", physical ? "млн ₽" : "нужна цена упаковки"]].map(([l, v, u]) => `<div class="fstep"><span class="small muted">${l}</span><b>${v}</b><span class="small muted">${u}</span></div>`).join("")}</div></div>
         <div class="card mt"><div class="section-title"><h3>Пациенты на терапии по месяцам</h3><div class="pill-row small">${ready}</div></div>
           ${barChart(r.months.map((m) => ({ label: m.month === 1 ? String(m.year) : "", value: m.on_therapy, gap: m.on_therapy === null, tip: m.on_therapy === null ? `${m.label}: нет данных` : `${m.label}: на терапии ${nf(m.on_therapy, 1)} (новые ${nf(m.new, 1)}, продолжают ${nf(m.continuing, 1)})${m.packs !== null ? " · упаковок " + nf(m.packs, 1) : ""}` })), { height: 170, fmt: (v) => nf(v, 0) })}
           ${r.missing.length ? `<p class="note">Нам не хватает вводов ${esc(r.missing.join(", "))}, поэтому расчёт остановлен на этом шаге.</p>` : ""}</div>
@@ -943,7 +960,7 @@ async function viewRun() {
       }
     }
     if (job.status === "done" || job.status === "partial") {
-      await loadSnapshots(job.snapshot); localStorage.setItem("snap", job.snapshot);
+      await loadSnapshots(job.snapshot); sessionStorage.setItem("snap", job.snapshot);
       box.innerHTML = `<div class="${job.status === "done" ? "ok-note" : "note"}">${JOB_STATUS[job.status]}${job.partial_sources && job.partial_sources.length ? ": неполные источники " + esc(job.partial_sources.join(", ")) : ""} · версия ${esc(job.snapshot)} · <a href="${withSnap("#/release", job.snapshot)}">открыть выпуск →</a></div>`;
     } else box.innerHTML = `<div class="err">${esc(JOB_STATUS[job.status] || job.status)}: ${esc(job.error || "")}</div>`;
   };

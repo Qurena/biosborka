@@ -461,3 +461,47 @@ dialog.fb-dialog { border: 1px solid var(--line); border-radius: var(--radius); 
 dialog.fb-dialog::backdrop { background: rgba(16, 38, 61, .35); }
 dialog.fb-dialog textarea, dialog.fb-dialog select, dialog.fb-dialog input { width: 100%; }
 .fb-preview { white-space: pre-wrap; background: var(--tint); border-radius: var(--radius-s); padding: 8px; margin: 8px 0; }
+
+/* ---------- UX по референсам: карточка из 4 блоков, шапка досье, мягкая зелёная шкала ---------- */
+:root { --g0: #eef6f1; --g1: #d7ecdf; --g2: #b9ddc8; --g3: #8fc9a9; --g4: #5fae86;
+  --g-ink: #1f5b40; }
+.lead { color: var(--ink-2); max-width: 760px; margin: 0 0 12px; }
+.cand-card .prio { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.cand-card .prio small { font-size: 10px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+.cand-card .cohort { margin: -4px 0 0; color: var(--ink-2); }
+.blk { display: grid; gap: 2px; padding-top: 6px; border-top: 1px solid var(--line-2); }
+.blk .k { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.blk p { margin: 0; font-size: 13px; color: var(--ink); }
+details.why summary { cursor: pointer; color: var(--muted); }
+details.why p { margin: 4px 0 0; color: var(--ink-2); }
+.btn-link.wide { justify-content: center; width: 100%; margin-top: auto; }
+.dossier-head { position: sticky; top: 46px; z-index: 4; display: flex; flex-wrap: wrap; justify-content: space-between;
+  gap: 8px 16px; align-items: center; padding: 10px 0 8px; background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.dossier-head h1 { margin: 0; }
+.dossier-head p { margin: 2px 0 0; }
+.onpage { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0; color: var(--muted); }
+[id^="d-"] { scroll-margin-top: 120px; }
+.protocol-ctrl { padding: 8px 10px; margin-bottom: 8px; border-radius: var(--radius-s); background: var(--teal-soft); font-size: 13px; }
+.mini > div.g0 { background: var(--g1); } .mini > div.g1 { background: var(--g2); }
+.mini > div.g2 { background: var(--g3); } .mini > div.g3 { background: var(--g4); }
+.mini > div.g4 { background: color-mix(in srgb, var(--g4) 80%, var(--g-ink)); }
+.score-pill { display: inline-block; min-width: 34px; padding: 1px 7px; border-radius: 999px; text-align: center;
+  font-variant-numeric: tabular-nums; font-weight: 600; color: var(--g-ink); background: var(--g2); }
+.score-pill.g0 { background: var(--g0); } .score-pill.g1 { background: var(--g1); }
+.score-pill.g2 { background: var(--g2); } .score-pill.g3 { background: var(--g3); }
+.score-pill.g4 { background: var(--g4); color: #fff; }
+.score-pill.g-q { background: repeating-linear-gradient(135deg, var(--line-2) 0 4px, #fff 4px 7px); color: var(--muted); }
+.g-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.pick button[data-v="0"].on { background: var(--g0); color: var(--g-ink); border-color: var(--g2); }
+.pick button[data-v="1"].on { background: var(--g1); color: var(--g-ink); border-color: var(--g2); }
+.pick button[data-v="2"].on { background: var(--g2); color: var(--g-ink); border-color: var(--g3); }
+.pick button[data-v="3"].on { background: var(--g3); color: var(--g-ink); border-color: var(--g4); }
+.pick button[data-v="4"].on { background: var(--g4); color: #fff; border-color: var(--g4); }
+.pick button[data-v="?"].on { background: var(--line-2); color: var(--muted); border-color: var(--line); }
+.cmp-table tr.changed td { background: color-mix(in srgb, var(--g1) 55%, #fff); }
+.funnel-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.fstep { position: relative; display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius-s); background: var(--tint); border: 1px solid var(--line-2); }
+.fstep b { font-size: 17px; color: var(--navy); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .dossier-head { position: static; } }
+.score-pill { white-space: nowrap; }

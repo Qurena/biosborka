@@ -75,6 +75,16 @@ def stop_applies(e: Event, c: Candidate) -> bool:
     return st.get("level") != "related_trial"
 
 
+def relevant_publications(c: Candidate, pubs: dict | None) -> int:
+    """Число статей засчитываем, только если название молекулы есть в заголовке хотя бы
+    одной свежей статьи: поиск по коду вроде «QA102» находит посторонние работы."""
+    if not pubs or not pubs.get("count"):
+        return 0
+    names = {n.casefold() for n in [c.name, *c.aliases] if len(n) >= 4}
+    titles = " ".join((p.get("title") or "") for p in pubs.get("items") or []).casefold()
+    return pubs["count"] if any(n in titles for n in names) else 0
+
+
 def clinical_axis(
     c: Candidate, evs: list[Event], enr: dict | None = None, ctx: dict | None = None
 ) -> dict:
@@ -126,7 +136,7 @@ def clinical_axis(
         notes.append("По данным ChEMBL молекула уже одобрена в мире.")
     elif world > PHASE_ORDER.get(c.max_phase, 0) / 2 and world >= 3:
         notes.append("По данным ChEMBL в мире молекула уже дошла до III фазы.")
-    pubs = (enr.get("publications") or {}).get("count") or 0
+    pubs = relevant_publications(c, enr.get("publications"))
     if pubs >= 10:
         base += 0.05
         notes.append(f"О молекуле есть {pubs} публикаций.")
