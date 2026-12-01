@@ -505,3 +505,6 @@ details.why p { margin: 4px 0 0; color: var(--ink-2); }
 .fstep b { font-size: 17px; color: var(--navy); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .dossier-head { position: static; } }
 .score-pill { white-space: nowrap; }
+.bar .dot { position: absolute; top: 50%; width: 14px; height: 14px; margin-left: -7px; transform: translateY(-50%);
+  border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px #fff, 0 1px 3px rgba(16,38,61,.25); }
+.bar.is-stop .fill, .bar.is-stop .dot { background: var(--bad); opacity: .75; }

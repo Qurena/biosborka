@@ -104,12 +104,16 @@ function queueBadge(q) {
 }
 function intervalBar(q, legend = false) {
   if (!q || q.s_min === null || q.s_min === undefined) return "";
+  // Все направления оценены точно — диапазон схлопывается в точку: рисуем маркер, а не щель.
+  const point = q.s_max - q.s_min < 1.5;
+  const stop = q.admission === "Стоп";
   const left = Math.max(0, q.s_min), width = Math.max(0.8, q.s_max - q.s_min);
-  const tip = `Оценка от ${nf(q.s_min, 0)} до ${nf(q.s_max, 0)} из 100. Данными подтверждено ${nf(q.coverage_pct)}% оценки. Отметки на полосе обозначают пороги 40 и 65.`;
-  return `<div class="bar" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">
-      <div class="fill" style="left:${left}%;width:${width}%"></div>
+  const range = point ? `ровно ${nf(q.s_min, 0)}` : `${nf(q.s_min, 0)}–${nf(q.s_max, 0)}`;
+  const tip = `Оценка ${range} из 100. Данными подтверждено ${nf(q.coverage_pct)}% оценки. Отметки 40 и 65 — пороги очереди.${stop ? " Высокий балл не отменяет стоп: одно из направлений закрывает маршрут." : ""}`;
+  return `<div class="bar ${stop ? "is-stop" : ""}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">
+      ${point ? `<div class="dot" style="left:${left}%"></div>` : `<div class="fill" style="left:${left}%;width:${width}%"></div>`}
       <div class="thr" style="left:40%"></div><div class="thr" style="left:65%"></div></div>
-    ${legend ? `<div class="bar-legend"><span>0</span><span>${nf(q.s_min, 0)}–${nf(q.s_max, 0)}</span><span>100</span></div>` : ""}`;
+    ${legend ? `<div class="bar-legend"><span>0</span><span>${point ? "точная оценка " : ""}${range}${stop ? " · маршрут закрыт" : ""}</span><span>100</span></div>` : ""}`;
 }
 function setActiveTab(name) {
   document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("active", a.dataset.tab === name));
