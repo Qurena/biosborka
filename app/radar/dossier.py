@@ -129,6 +129,15 @@ def _patent_documents(ctx: dict, mol: dict | None) -> list[dict]:
     return papers
 
 
+def _technology(modality: str | None) -> dict:
+    """Технологический маршрут по типу препарата из профиля компании (ответы эксперта)."""
+    from app.radar.scoring import load_profile
+
+    fit = load_profile()["technology_fit"]
+    row = fit.get(modality or "unknown") or fit["other"]
+    return {"entry": row["entry"], "route": row["route"], "modality": modality}
+
+
 def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> dict:
     c = snapshot["candidates"][candidate_id]
     pinned = snapshot.get("rf_context")
@@ -502,6 +511,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         "decision": decision,
         "conflict": conflict,
         "deal_profile": {k: v for k, v in deal.items() if k != "params"} if deal else None,
+        "technology": _technology(c.get("modality")),
         "sections": {
             "cohort": cohort,
             "drug_and_regimen": {

@@ -203,8 +203,21 @@ function coverageLabel(row) {
   return COVERAGE_STATUS[row.status] || "Статус неизвестен";
 }
 
+// Реестры без открытого API или с запретом выгрузки: их проверяют вручную по прямым ссылкам.
+const MANUAL_REGISTRIES = {
+  "jRCT / JPRN": { why: "Условия сайтов запрещают автоматическую выгрузку", links: [["jRCT", "https://jrct.mhlw.go.jp/"], ["JPRN (UMIN-CTR)", "https://center6.umin.ac.jp/cgi-open-bin/ctr_e/index.cgi"]] },
+  "PMDA / MHLW": { why: "Открытого API нет, решения публикуются списками", links: [["Одобренные препараты PMDA", "https://www.pmda.go.jp/english/review-services/reviews/approved-information/drugs/0002.html"], ["Отчёты экспертизы PMDA", "https://www.pmda.go.jp/english/review-services/reviews/approved-information/drugs/0001.html"]] },
+  "CDE / ChiCTR": { why: "Открытого API нет, поиск закрыт проверкой на робота", links: [["ChiCTR", "https://www.chictr.org.cn/searchprojEN.html"], ["CDE", "https://www.cde.org.cn/"]] },
+  "NMPA": { why: "Открытого API нет", links: [["NMPA", "https://english.nmpa.gov.cn/"]] },
+};
+const RF_MANUAL = [["ГРЛС", "https://grls.minzdrav.gov.ru/GRLS.aspx", "регистрация в России, поиск закрыт капчей"],
+  ["Реестр разрешённых КИ", "https://grls.minzdrav.gov.ru/CIPermitionReg.aspx", "исследования в России"],
+  ["Предельные цены ЖНВЛП", "https://grls.minzdrav.gov.ru/PriceLims.aspx", "цены в России"],
+  ["Рубрикатор клинических рекомендаций", "https://cr.minzdrav.gov.ru/", "стандарт лечения в России"]];
 function renderCoverage(r, open) {
-  const rows = r.coverage || [];
+  const all = r.coverage || [];
+  const rows = all.filter((x) => x.status !== "not_checked");
+  const manual = all.filter((x) => x.status === "not_checked");
   const partial = !rows.length || rows.some((x) => x.status !== "checked");
   const src = r.sources || {};
   const period = shortDate(r.period.from) + "–" + shortDate(r.period.to);
@@ -218,11 +231,15 @@ function renderCoverage(r, open) {
   </tr>`).join("");
   const counts = r.counts;
   return `<details id="release-coverage" class="fold" ${open ? "open" : ""}>
-    <summary><span>Как собраны данные</span><span class="coverage-status">${partial ? "часть источников не проверена" : "все источники проверены"}</span></summary>
+    <summary><span>Как собраны данные</span><span class="coverage-status">${partial ? "есть сбои загрузки" : `${rows.length} источника загружены автоматически`}</span></summary>
     <div class="fold-body">
       ${r.derived_from ? `<p class="small muted">Исходная версия: <a href="${withSnap("#/release", r.derived_from)}">${esc(r.derived_from)}</a></p>` : ""}
       <div class="table-wrap"><table class="coverage-table"><thead><tr><th>Страна</th><th>Тип событий</th><th>Источник</th><th>Статус</th><th class="num">События в срезе</th></tr></thead>
       <tbody>${table || '<tr><td colspan="5">Сведения об охвате отсутствуют.</td></tr>'}</tbody></table></div>
+      ${manual.length ? `<h3 class="sub">Проверить вручную</h3>
+      <p class="small muted">Эти реестры радар не читает сам. Исследования Японии и Китая он всё равно видит через ClinicalTrials.gov, если спонсор их там зарегистрировал.</p>
+      <ul class="manual-src">${manual.map((row) => { const m = MANUAL_REGISTRIES[row.source] || { why: "", links: [] }; return `<li><b>${esc(COVERAGE_COUNTRY[row.country])}, ${esc(COVERAGE_SCOPE[row.scope].toLowerCase())}</b><span class="small muted">${esc(m.why)}</span><span>${m.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join(" ")}</span></li>`; }).join("")}
+        <li><b>Россия</b><span class="small muted">Сверяется по каждому кандидату в досье</span><span>${RF_MANUAL.map(([t, u, why]) => `<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(why)}">${esc(t)} ↗</a>`).join(" ")}</span></li></ul>` : ""}
       <dl class="coverage-metrics small">
         <div><dt>Получено записей ClinicalTrials.gov</dt><dd>${nf(src.ctgov?.records)}${src.ctgov?.total_reported != null ? " из " + nf(src.ctgov.total_reported) : ""}</dd></div>
         <div><dt>Событий после дедупликации по ID</dt><dd>${nf(counts.events)}</dd></div>
@@ -347,6 +364,14 @@ function evidenceLink(url, label) {
     : esc(label);
 }
 
+// Название реестра по адресу записи: на первой странице вместо кода записи стоит ссылка.
+function registryName(url) {
+  const host = (/^https?:\/\/([^/]+)/i.exec(url || "") || [])[1] || "";
+  if (host.includes("clinicaltrials.gov")) return "ClinicalTrials.gov";
+  if (host.includes("fda.gov")) return "FDA";
+  if (host.includes("ema.europa.eu")) return "EMA";
+  return host.replace(/^www\./, "") || "Источник";
+}
 function sourceDisclosure(event) {
   if (!event) return "";
   const quote = event.quote || event.title;
@@ -361,17 +386,17 @@ function sourceDisclosure(event) {
     <p>${esc(signal.summary || signal.quote)}</p>
     <p>${evidenceLink(signal.url, signal.source || "Сообщение спонсора")}</p>
   </section>`).join("");
-  return `<details class="source-disclosure">
-    <summary>Источник${event.record_id ? `, ${esc(event.record_id)}` : ""}</summary>
+  const link = /^https?:\/\//i.test(event.url || "") ? `<a class="src-link" href="${esc(event.url)}" target="_blank" rel="noopener" title="${esc(event.record_id || "")}">${esc(registryName(event.url))} ↗</a>` : "";
+  return `<div class="src">${link}<details class="source-disclosure">
+    <summary>Цитата и даты</summary>
     ${excerpt ? `<p class="quote">${event.quote ? "«" + esc(excerpt) + "»" : esc(excerpt)}</p>` : ""}
     <dl class="source-dates">
       <div><dt>${event.date_basis === "last_update" ? "Обновление реестра" : "Событие"}</dt><dd>${shortDate(event.date) || "нет даты"}</dd></div>
       <div><dt>Публикация</dt><dd>${shortDate(event.published_at) || "нет даты"}</dd></div>
       <div><dt>Загрузка</dt><dd>${shortDate(event.fetched_at) || "нет даты"}</dd></div>${expected}
     </dl>
-    <p>${evidenceLink(event.url, "Открыть запись " + (event.record_id || ""))}</p>
     ${signals}
-  </details>`;
+  </details></div>`;
 }
 
 function decisionLabel(c) {
@@ -498,7 +523,7 @@ const candRow = (c, back) => {
   return `<tr class="click" data-href="${esc(href)}">
     <td><a href="${esc(href)}"><b>${esc(c.name)}</b></a> <span class="muted small">${esc(c.countries.join(", "))}</span></td><td>${esc(phaseShort(c.max_phase))}</td>
     <td class="catalog-event">${c.event ? `<b>${esc(eventLabel(c.event))}</b><p class="small muted">${esc(eventDateLabel(c.event))}</p>${sourceDisclosure(c.event)}` : "—"}</td>
-    <td>${actionBadge(c.action)} ${decisionBadge(c)}</td><td>${intervalBar(c.queue)}</td><td class="num"><b>${nf(c.priority, 1)}</b></td></tr>`;
+    <td><div class="badges">${actionBadge(c.action)}${decisionBadge(c)}</div></td><td>${intervalBar(c.queue)}</td><td class="num"><b>${nf(c.priority, 1)}</b></td></tr>`;
 };
 // ---------- Сравнение версий ----------
 const COMPARE_KIND = {
@@ -668,7 +693,7 @@ async function viewEvents(params) {
     <div class="table-wrap"><table><thead><tr><th>Даты: событие / сообщение / загрузка</th><th>Событие и вещества</th><th>Тип</th><th>${params.scope === "decision" ? "Юрисдикция" : params.scope === "trial" ? "Площадки" : "Площадки или юрисдикция"}</th></tr></thead><tbody>
     ${data.items.map((e) => `<tr>
       <td class="dates small">${shortDate(e.event_date) || "нет"}<br><span class="muted">${shortDate(e.source.published_at) || "нет"} / ${shortDate(e.source.fetched_at)}</span></td>
-      <td><a href="${esc(e.source.url)}" target="_blank" rel="noopener">${esc(e.title)}</a> <span class="muted small">${esc(e.source.record_id)}</span>
+      <td><a href="${esc(e.source.url)}" target="_blank" rel="noopener" title="${esc(e.source.record_id)}">${esc(e.title)}</a>
         <div class="pill-row mt-s">${(e.candidate_ids || []).map((id) => `<a class="chip" href="${dossierHref(id)}">${esc(id)}</a>`).join("")}</div>
         ${e.details && e.details.why_stopped ? `<p class="small muted">Причина дословно: «${esc(e.details.why_stopped)}»</p>` : ""}</td>
       <td><span class="chip">${esc(TYPE_SHORT[e.type] || e.type)}</span>${e.stop_reason ? `<br><span class="small">${esc(STOP_RU[e.stop_reason] || e.stop_reason)}</span>` : ""}</td>
@@ -767,14 +792,16 @@ function stageSummary(mol, program) {
   const stage = ch.first_approval ? `первое одобрение — ${ch.first_approval}` : `фаза ${ROMAN[ch.max_phase] || ch.max_phase}`;
   return registry + `<p class="small"><b>Запись о молекуле</b> ${esc(stage)}, ${dossierSource(ch.url, "ChEMBL")}, загрузка ${esc(shortDate(loaded) || "без даты")}</p>`;
 }
-function rightsBlock(s, ctx, profile, calcHref, rightsLimit) {
+const ENTRY_CLS = { "быстрый вход": "e-fast", "нужны доп. инвестиции": "e-invest", "партнёр": "e-partner", "нужна оценка": "e-unknown" };
+function rightsBlock(s, ctx, profile, calcHref, rightsLimit, tech) {
   const docs = (s.patent_documents || []).map((p) => `<li>${dossierSource(p.url, p.title || p.id || "Патентный документ")}<br>
       <span class="muted">${esc(p.basis)}, ${p.published ? `публикация ${esc(shortDate(p.published))}, ` : ""}загрузка ${esc(shortDate(p.fetched_at) || "без даты")}</span>
       ${p.holders?.length ? `<br>Указаны в документе: ${esc(p.holders.join(", "))}` : ""}</li>`).join("");
   return fold("Права и путь реализации", `<p class="protocol-ctrl"><b>Территория оценки: Россия</b><br>${esc(rightsLimit?.reason || profile?.rights_note || "Доступность прав на Россию требует подтверждения правообладателя.")}</p>
     <dl class="dossier-data small"><dt>Правообладатель и территория лицензии</dt><dd>Кто распоряжается правами и входит ли Россия в лицензию?</dd>
     <dt>Патентный статус</dt><dd>${esc(s.product_hypothesis.rights_and_patents || "Какие притязания действуют в России и охватывают кандидата?")}</dd>
-    <dt>Технология и срок</dt><dd>Проверить площадку, условия трансфера и возможный год запуска</dd>
+    <dt>Технология</dt><dd>${tech ? `<span class="entry ${ENTRY_CLS[tech.entry] || "e-unknown"}">${esc(tech.entry)}</span> ${esc(tech.route)}` : "Проверить площадку и условия трансфера"}</dd>
+    <dt>Срок запуска</dt><dd>Зависит от прав и переноса технологии, в расчёте РФ задаётся допущением</dd>
     <dt>Условия лицензии</dt><dd>Какие условия готов подтвердить правообладатель?</dd>
     <dt>Аванс</dt><dd>${profile?.kind === "training" ? `Допущение <a href="${calcHref}">в учебной модели</a>` : "Не подтверждён"}</dd>
     <dt>Условные выплаты</dt><dd>Нет подтверждённых условий</dd><dt>Фактические платежи</dt><dd>Нет подтверждённых данных</dd></dl>
@@ -836,7 +863,7 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
       <p class="small"><b>Действие</b> ${esc(cf.action)} Остановка исследования доступность прав не подтверждает.</p></div>` : ""}
     ${readoutCard(s.clinical_readout)}${evidence ? `<ul class="ev">${evidence}</ul>` : `<p class="small">В срезе нет подтверждённых записей. Где опубликованы результаты для целевой когорты?</p>`}`, !!cf, count(s.clinical_evidence.length))}</div>
       <div id="d-comp">${comparatorBlock(s, c, ctx)}</div>
-      <div id="d-rights">${rightsBlock(s, ctx, d.deal_profile, calcHref, limits.find((x) => x.route === "лицензирование"))}</div>
+      <div id="d-rights">${rightsBlock(s, ctx, d.deal_profile, calcHref, limits.find((x) => x.route === "лицензирование"), d.technology)}</div>
       <div id="d-calc">${fold("Потребность и расчёт РФ", demandHtml)}</div>
       <div id="d-gaps">${fold("Что нужно уточнить", gapRows ? `<div class="table-wrap"><table class="stack"><thead><tr><th>Вид пропуска</th><th>Что и какой вопрос</th><th>Кому</th><th>От ответа зависит</th></tr></thead><tbody>${gapRows}</tbody></table></div>` : `<p class="small">В срезе не отмечены открытые вопросы.</p>`, false, count((d.gap_items || []).length))}</div>
       ${fold("Когорта", `<p>${esc(s.cohort || "Не описана: это пробел, см. «Что нужно уточнить».")}</p>${ctx.cohort_source ? `<p class="muted small">${esc(ctx.cohort_source)}</p>` : ""}`)}
@@ -1598,6 +1625,85 @@ async function viewScale() {
 }
 
 // ---------- Справочник ----------
+// ---------- Как читать результаты исследований: схемы вместо списка кодов ----------
+const grlsHref = (inn) => "https://grls.minzdrav.gov.ru/GRLS.aspx?" + new URLSearchParams({ MnnR: inn, isfs: "0", regtype: "1,6", pageSize: "10", order: "RegDate", orderType: "desc", pageNum: "1" });
+function endpointTimeline() {
+  // Одна ось времени от начала лечения; каждый показатель заканчивается своим событием.
+  const ev = [[34, "Рост ПСА", "muted"], [52, "Рост по снимкам", "warn"], [70, "Метастазы", "warn"], [92, "Смерть", "bad"]];
+  const spans = [
+    ["rPFS", "без прогрессирования по снимкам", 52],
+    ["MFS", "без метастазов", 70],
+    ["OS", "общая выживаемость", 92],
+  ];
+  return `<svg class="ill" viewBox="0 0 640 196" role="img" aria-label="Схема: все показатели выживаемости считают время от начала лечения до своего события">
+    <line x1="24" y1="40" x2="616" y2="40" class="ax"/>
+    <circle cx="24" cy="40" r="6" class="start"/><text x="24" y="22" class="lbl" text-anchor="start">Начало лечения</text>
+    ${ev.map(([x, t, c]) => `<circle cx="${24 + x * 5.92}" cy="40" r="5" class="ev ${c}"/><text x="${24 + x * 5.92}" y="22" class="lbl" text-anchor="middle">${t}</text>`).join("")}
+    ${spans.map(([code, name, x], i) => `<g transform="translate(0 ${64 + i * 42})">
+      <rect x="24" y="0" width="${x * 5.92}" height="24" rx="2" class="span s${i}"/>
+      <text x="34" y="16" class="lbl ${i === 2 ? "on-dark" : ""}"><tspan class="code">${code}</tspan> ${name}</text></g>`).join("")}
+  </svg>`;
+}
+function recistScale() {
+  // Ось изменения суммы очагов от −100% до +40%
+  const X = (v) => 20 + (v + 100) / 140 * 600;
+  return `<svg class="ill" viewBox="0 0 640 120" role="img" aria-label="Шкала RECIST: уменьшение на 30% и больше считается ответом, рост на 20% и больше считается прогрессированием">
+    <rect x="${X(-100)}" y="30" width="${X(-30) - X(-100)}" height="28" class="z-good"/>
+    <rect x="${X(-30)}" y="30" width="${X(20) - X(-30)}" height="28" class="z-mid"/>
+    <rect x="${X(20)}" y="30" width="${X(40) - X(20)}" height="28" class="z-bad"/>
+    <text x="${(X(-100) + X(-30)) / 2}" y="49" class="zl" text-anchor="middle">Частичный ответ</text>
+    <text x="${(X(-30) + X(20)) / 2}" y="49" class="zl" text-anchor="middle">Стабилизация</text>
+    <text x="${(X(20) + X(40)) / 2}" y="49" class="zl" text-anchor="middle">Рост</text>
+    ${[-100, -30, 0, 20, 40].map((v) => `<line x1="${X(v)}" y1="58" x2="${X(v)}" y2="66" class="ax"/><text x="${X(v)}" y="80" class="lbl" text-anchor="middle">${v > 0 ? "+" : ""}${v}%</text>`).join("")}
+    <text x="${X(-100)}" y="20" class="lbl" text-anchor="start">Очаги исчезли: полный ответ</text>
+    <text x="${X(40)}" y="20" class="lbl" text-anchor="end">или появились новые очаги</text>
+    <text x="320" y="108" class="lbl muted" text-anchor="middle">изменение суммы размеров главных очагов</text>
+  </svg>`;
+}
+function psaBars() {
+  const rows = [["До лечения", 100, ""], ["PSA50", 50, "снизился вдвое"], ["PSA90", 10, "снизился в 10 раз"]];
+  return `<div class="psa">${rows.map(([t, v, note]) => `<div class="psa-row"><span>${t}</span><div class="psa-track"><div class="psa-fill" style="width:${v}%"></div></div><span class="small muted">${note || "уровень ПСА 100%"}</span></div>`).join("")}</div>`;
+}
+const DATA_STATUS = [
+  ["AVAILABLE", "Есть результат", "s-ok", "Число взято из указанного источника."],
+  ["AVAILABLE_WITH_NOT_REACHED", "Медиана не достигнута", "s-nr", "Событий пока слишком мало, чтобы посчитать медиану. Это не ноль."],
+  ["NO_SIGNIFICANT_DIFFERENCE_WITH_MISSING_ESTIMATE", "Различие незначимо", "s-ns", "Авторы не нашли значимой разницы. Это ещё не доказывает, что схемы равны."],
+  ["NOT_EXTRACTED", "Не извлечено", "s-ne", "В проверенном источнике числа нет. Это не значит, что его никогда не публиковали."],
+];
+function dataStatusBar(trials) {
+  const cnt = {};
+  trials.forEach((t) => Object.entries(t).forEach(([k, v]) => { if (k.startsWith("status_")) cnt[v] = (cnt[v] || 0) + 1; }));
+  const total = Object.values(cnt).reduce((a, b) => a + b, 0) || 1;
+  return `<div class="stack-bar" role="img" aria-label="Заполненность справочника">${DATA_STATUS.map(([k, , cls]) => cnt[k] ? `<div class="${cls}" style="width:${cnt[k] / total * 100}%"></div>` : "").join("")}</div>
+    <ul class="status-legend">${DATA_STATUS.map(([k, label, cls, text]) => `<li><span class="sw ${cls}"></span><b>${label}</b> <span class="num-strong">${nf(cnt[k] || 0)}</span><p class="small muted">${text}</p></li>`).join("")}</ul>`;
+}
+function readingGuide(ref) {
+  const src = (code) => (ref.criteria.find((c) => c.code === code) || {}).source;
+  const link = (code, label) => src(code) && /^https?:/.test(src(code)) ? `<a href="${esc(src(code))}" target="_blank" rel="noopener">${label} ↗</a>` : "";
+  return `<section class="guide" aria-label="Как читать результаты исследований"><h2>Как читать результаты исследований</h2>
+    <div class="guide-grid">
+      <article class="card"><h3>Сколько времени до события</h3>
+        <p class="small">Все показатели выживаемости считают время от начала лечения. Различается событие, на котором отсчёт останавливается. PFS останавливается на первом из двух событий: рост болезни или смерть.</p>
+        ${endpointTimeline()}
+        <p class="small muted">Медиана 33 месяца значит, что у половины пациентов событие наступило раньше. Это не средний срок жизни. ${link("OS", "Руководство FDA")}</p></article>
+      <article class="card"><h3>Насколько уменьшилась опухоль</h3>
+        <p class="small">Врач измеряет до пяти главных очагов и складывает размеры. Уменьшение сравнивают с началом лечения, рост с самым маленьким размером за время лечения.</p>
+        ${recistScale()}
+        <p class="small">Доля ответивших (ORR) складывается из полного и частичного ответа. Для иммунотерапии рост подтверждают повторным снимком через 4–8 недель, потому что опухоль может сначала увеличиться. ${link("RECIST 1.1", "RECIST 1.1")} ${link("iRECIST", "iRECIST")}</p></article>
+      <article class="card"><h3>Как упал ПСА</h3>
+        <p class="small">ПСА измеряют анализом крови. Его падение показывает, что лечение действует, но выживаемость оно не заменяет.</p>
+        ${psaBars()}
+        <p class="small muted">При раке простаты ПСА, кости и мягкие ткани оценивают раздельно. Рост одного ПСА ещё не повод отменять лечение. ${link("PCWG3", "Правила PCWG3")} ${link("PCWG4", "PCWG4, 2026")}</p></article>
+      <article class="card"><h3>Насколько тяжёлые побочные эффекты</h3>
+        <div class="grade">${[1, 2, 3, 4, 5].map((g) => `<span class="gr gr${g}">${g}</span>`).join("")}</div>
+        <div class="grade-cap small muted"><span>лёгкие</span><span>тяжёлые, 3 и выше</span><span>смерть</span></div>
+        <p class="small">Шкала CTCAE. В сравнениях обычно смотрят долю пациентов со степенью 3 и выше. Актуальна версия 6.0, старые исследования используют версии 3–5. ${link("CTCAE", "CTCAE")}</p></article>
+    </div>
+    <article class="card mt"><h3>Что известно по ${nf(ref.trials.length)} исследованиям справочника</h3>
+      <p class="small">По каждому исследованию мы ищем пять чисел: выживаемость без прогрессирования, общую выживаемость, долю ответивших, долю частичных ответов и безопасность.</p>
+      ${dataStatusBar(ref.trials)}</article>
+  </section>`;
+}
 async function viewReference(params) {
   const ref = await api("/case/reference");
   const q = new URLSearchParams(params);
@@ -1612,7 +1718,7 @@ async function viewReference(params) {
       <div class="kpi"><b>${nf(rf("Стадия IV"), 1)}%</b><span>IV стадия при выявлении</span></div>
       <div class="kpi"><b>${nf(ref.trials.length)}</b><span>ключевых КИ</span></div>
     </div>
-    <div class="seg">${["mHSPC", "mCRPC", "нмКРРПЖ", "рецидив"].map((x) => `<a href="#/reference${x === st ? "" : "?state=" + encodeURIComponent(x)}" class="${x === st ? "on" : ""}">${x}</a>`).join("")}</div>
+    <div class="seg">${[["mHSPC", "гормоночувствительный, с метастазами"], ["mCRPC", "кастрационно-резистентный, с метастазами"], ["нмКРРПЖ", "резистентный, без метастазов"], ["рецидив", "биохимический рецидив"]].map(([x, tip]) => `<a href="#/reference${x === st ? "" : "?state=" + encodeURIComponent(x)}" class="${x === st ? "on" : ""}" data-tip="${esc(tip)}">${x} <span class="count">${ref.trials.filter((t) => t.disease_state.toLowerCase().includes(x.toLowerCase())).length}</span></a>`).join("")}</div>
     <div class="table-wrap mt"><table><thead><tr><th>КИ</th><th>Состояние</th><th class="num">N</th><th>Схема vs контроль</th><th>Прогрессирование</th></tr></thead><tbody>
     ${trials.map((t) => `<tr title="${esc("OS: " + t.os + "\nОграничения: " + t.context)}"><td><b>${esc(t.name)}</b> <span class="muted small">${esc(t.phase)}</span>
         ${t.sources.slice(0, 2).map((u, i) => `<a class="small" href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(" ")}</td>
@@ -1620,10 +1726,10 @@ async function viewReference(params) {
       <td class="small">${esc(t.progression_result.slice(0, 60))}</td></tr>`).join("")}
     </tbody></table></div>
     <div class="folds mt">
-      ${fold("Регистрация в РФ", `<div class="table-wrap"><table><tbody>${ref.rf_registration.map((x) => `<tr title="${esc(x.check_level)}"><td><b>${esc(x.inn)}</b></td><td class="small">${esc(x.product)}</td><td class="small">${esc(x.indication)}</td></tr>`).join("")}</tbody></table></div>`, false, count(ref.rf_registration.length))}
+      ${fold("Регистрация в России", `<p class="small muted">Данные взяты с сайтов производителей. Поиск ГРЛС закрыт капчей, поэтому сверку делает человек. Ссылка у названия открывает поиск в ГРЛС.</p><div class="table-wrap"><table class="stack"><thead><tr><th>Вещество</th><th>Препарат</th><th>Показание</th><th>Источник</th></tr></thead><tbody>${ref.rf_registration.map((x) => `<tr><td><a href="${esc(grlsHref(x.inn))}" target="_blank" rel="noopener"><b>${esc(x.inn)}</b> ↗</a></td><td class="small" data-label="Препарат">${esc(x.product)}</td><td class="small" data-label="Показание">${esc(x.indication)}</td><td class="small" data-label="Источник">${(x.sources || "").split(/\s+/).filter((u) => /^https?:\/\//.test(u)).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">сайт производителя${i ? " " + (i + 1) : ""} ↗</a>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>`, false, count(ref.rf_registration.length))}
       ${fold("Онкостатистика РФ 2024", `<ul>${ref.rf_2024.map((x) => `<li>${esc(x.indicator)}: <b>${nf(x.value, 1)}</b> ${esc(x.unit)}</li>`).join("")}</ul><p class="note">Число 59 405 считает пациентов, число 65 200 считает опухоли. Четвёртая стадия не всегда означает отдалённые метастазы.</p>`)}
-      ${fold("Критерии ответа", `<ul class="small">${ref.criteria.map((c) => `<li><b>${esc(c.code)}</b> ${esc(c.name)} — ${esc(c.definition)}</li>`).join("")}</ul>`)}
-    </div>`;
+    </div>
+    ${readingGuide(ref)}`;
 }
 
 // ---------- Новый срез ----------
@@ -1716,7 +1822,13 @@ const runRow = (j) => `<div class="li small"><b>${shortDate(j.request.date_from)
 
 // ---------- Методология и качество ----------
 async function viewMethod() {
-  const [team, quality] = await Promise.all([api("/team"), fetch("/static/quality.json").then((r) => r.ok ? r.json() : null).catch(() => null)]);
+  const [team, quality, rel, runs] = await Promise.all([api("/team"), fetch("/static/quality.json").then((r) => r.ok ? r.json() : null).catch(() => null),
+    state.snap ? release().catch(() => null) : null, api("/runs").catch(() => [])]);
+  // Цена запуска: время, деньги и ручной труд (критерий сравнения команд в кейсе)
+  const lastRun = (runs || []).find((j) => j.status === "done" && j.finished_at);
+  const runMin = lastRun ? Math.max(1, Math.round((new Date(lastRun.finished_at) - new Date(lastRun.started_at)) / 60000)) : null;
+  const manualEvents = rel?.sources?.manual?.events ?? 0;
+  const analyst = rel ? [...rel.release, ...Object.values(rel.watchlist || {})].filter((c) => c.action_source === "team").length : 0;
   const steps = [
     ["Сбор", "Мы читаем открытые реестры. Это база клинических исследований США с центрами в США, Японии и Китае и база одобрений FDA. Японский и китайский национальные реестры запрещают автоматическую выгрузку, поэтому их события мы вносим вручную с цитатой источника."],
     ["События", "Из каждой записи реестра мы извлекаем события: регистрацию исследования, начало набора, результаты, остановку и одобрение. Для каждого события мы храним три даты: когда оно произошло, когда о нём сообщили и когда мы его загрузили."],
@@ -1735,6 +1847,14 @@ async function viewMethod() {
       <div class="kpi"><b>${acc.length}</b><span>требований проверено</span></div>
       <div class="kpi"><b>${quality ? esc(shortDate(quality.generated_at.slice(0, 10))) : "—"}</b><span>последний прогон тестов</span></div>
     </div>
+    <h2>Цена одного запуска</h2>
+    <div class="kpis">
+      <div class="kpi"><b>${runMin ? nf(runMin) + " мин" : "несколько минут"}</b><span>${runMin ? "заняла последняя сборка среза" : "занимает сборка среза"}</span></div>
+      <div class="kpi"><b>0 ₽</b><span>за данные: все источники открытые</span></div>
+      <div class="kpi"><b>${nf(manualEvents)}</b><span>событий внесено вручную</span></div>
+      <div class="kpi"><b>${nf(analyst)}</b><span>решений аналитика в выпуске</span></div>
+    </div>
+    <p class="small muted">Для работы хватает обычного сервера без видеокарты. Повторная сборка из сохранённых ответов не обращается к реестрам и даёт тот же результат.</p>
     <div class="pipeline" role="tablist">${steps.map(([t], i) => `<button type="button" class="pstep ${i === 0 ? "on" : ""}" role="tab" data-i="${i}"><span class="pn">${i + 1}</span>${esc(t)}</button>${i < steps.length - 1 ? `<span class="parrow" aria-hidden="true">›</span>` : ""}`).join("")}</div>
     <div class="card pdetail" id="pdetail" role="tabpanel"></div>
     <div class="folds mt">
@@ -1743,7 +1863,8 @@ async function viewMethod() {
       ${fold("Ограничения", `<ul class="small">
         <li>Реестр исследований США хранит только текущую версию записи. Даты событий мы фильтруем по периоду, остальные поля берём на день загрузки.</li>
         <li>Японию и Китай мы видим через центры этих стран в реестре США и через события, внесённые вручную.</li>
-        <li>Права и патенты в России мы проверяем вручную.</li>
+        <li>Патенты в России мы ищем через API Роспатента. Права на территорию и условия лицензии выясняются только у правообладателя.</li>
+        <li>Регистрацию в России проверяет человек по ссылке на ГРЛС, потому что поиск там закрыт капчей.</li>
         <li>Российские данные без документа мы оставляем пустыми. Расчёт показывает, на каком шаге он остановился.</li>
         <li>Языковые модели в радар пока не встроены. Модель для поиска по смыслу на китайском и японском мы уже выбрали и подключим следующим шагом.</li></ul>`)}
     </div>`;
@@ -1778,7 +1899,7 @@ const TOURS = {
     { sel: ".release-head", title: "Шапка выпуска", text: "В шапке период и версия среза. Справа кнопки сравнения двух версий и выгрузки выпуска в Markdown." },
     { pick: openFirst("#release-coverage"), title: "Как собраны данные", text: "Внизу страницы под кнопкой «Как собраны данные» видно, какие источники проверены по каждой стране. Страна площадки исследования отличается от решения регулятора, поэтому они идут разными строками." },
     { sel: ".release-list .candidate-release-row", title: "Кандидаты выпуска", text: "Строка отвечает на три вопроса. Что произошло, насколько обоснован вывод и что сделать дальше. Строки стоят по убыванию приоритета разбора." },
-    { pick: openFirst(".release-list .source-disclosure"), title: "Источник события", text: "Здесь отрывок записи, три даты и ссылка на первоисточник. Ожидаемые даты подписаны отдельно от состоявшихся." },
+    { pick: openFirst(".release-list .source-disclosure"), title: "Источник события", text: "Ссылка ведёт прямо на запись в реестре. Под ней можно раскрыть отрывок записи и три даты. Ожидаемые даты подписаны отдельно." },
     { sel: ".release-list .candidate-release-row .badge", title: "Статус вывода", text: "Цветной ярлык показывает маршрут, текст под ним показывает, чьё это решение. Решение аналитика отличается от автоматической гипотезы." },
     { sel: ".release-list .candidate-release-row .btn-link.primary", title: "Открыть досье", text: "Главный переход ведёт в досье кандидата. Кнопка назад в досье вернёт к этой строке." },
     { pick: openFold("На контроле у аналитиков"), title: "На контроле у аналитиков", text: "Эти молекулы аналитики разбирают вручную, поэтому они стоят отдельно." },
@@ -1850,7 +1971,8 @@ const TOURS = {
     { sel: ".kpis", title: "Онкостатистика России", text: "Это данные онкологической статистики России за 2024 год. Число 59 405 считает пациентов, число 65 200 считает опухоли." },
     { sel: ".seg", title: "Состояние болезни", text: "Переключатель оставляет исследования одного состояния рака простаты. Выбор сохраняется в адресе страницы." },
     { sel: "table", title: "Опорные исследования", text: "В таблице 35 исследований из справочника. Наведите курсор на строку, чтобы прочитать общую выживаемость и ограничения. Цифры в скобках ведут на источники." },
-    { sel: ".folds", title: "Регистрация и критерии", text: "Ниже раскрываются регистрация в России, онкостатистика и критерии ответа. Статус регистрации пока не сверен с ГРЛС." },
+    { sel: ".folds", title: "Регистрация и онкостатистика", text: "Ниже раскрываются регистрация препаратов в России и онкостатистика. Ссылка у названия вещества открывает поиск в ГРЛС." },
+    { sel: ".guide", title: "Как читать результаты", text: "Схемы объясняют показатели из таблицы: выживаемость, ответ опухоли, падение ПСА и тяжесть побочных эффектов. Внизу видно, сколько чисел мы нашли в источниках." },
   ],
   run: [
     { sel: "#pre", title: "Быстрый выбор периода", text: "Кнопки ставят начало периода от выбранной даты окончания. Обе даты включаются, поэтому семь дней означают семь календарных дат." },
