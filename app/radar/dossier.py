@@ -728,7 +728,7 @@ def to_markdown(d: dict) -> str:
         lines.append(f"- Стандарт в России: {comp.get('rf_standard')}")
     team = d.get("team_dossier")
     if team:
-        lines += ["", f"## Досье команды: {team['title']}", team.get("subtitle", "")]
+        lines += ["", f"## Разбор аналитиков: {team['title']}", team.get("subtitle", "")]
         for st in team.get("steps", []):
             lines.append(f"- **{st['step']}** {st['established']} _(источник: {st['source']})_")
         for r in team.get("rows", []):

@@ -524,7 +524,7 @@ def score_candidate(c, evs, profile, counts, ctx=None) -> dict:
                 rec["next_action"] = NEXT_ACTION[team_route]
             rec["main_reason"] = ctx.get("team_reason") or rec["main_reason"]
             rec["action_source"] = "team"
-            rec["decided_by"] = ctx.get("team_author", "команда 49А")
+            rec["decided_by"] = ctx.get("team_author", "аналитик радара")
             rec["decided_at"] = ctx.get("team_date")
     queue = scale_mod.evaluate(scale_inputs(axes, ctx)).to_dict()
     checks = [x for x in cons if x["kind"] == "check"]

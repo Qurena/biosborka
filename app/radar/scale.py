@@ -42,7 +42,7 @@ HIGH_THRESHOLD = 65.0
 MIN_COVERAGE_PCT = 50.0
 MONEY_LOW_MRUB = 0.0
 MONEY_HIGH_MRUB = 50.0
-WEIGHTS_VERSION = "Izvarino_Master v0.7 · 20/15/10/25/15/15 · пороги 40/65"
+WEIGHTS_VERSION = "веса 20, 15, 10, 25, 15, 15; пороги 40 и 65"
 
 QUEUE_ACTIONS = {
     "stop": "Стоп маршрута",

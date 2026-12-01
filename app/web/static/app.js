@@ -313,7 +313,7 @@ async function viewRelease(params = {}) {
     <section aria-label="${title}"><h2>${title}</h2>
       <div class="release-list">${r.release.map((c) => candidateCard(c, r.id)).join("") || "<p class='muted'>За этот период нет кандидатов, прошедших правила выпуска.</p>"}</div>
     </section>
-    ${watches.length ? fold("Наблюдение команды", '<div class="release-list">' + watches.map((c) => candidateCard(c, r.id)).join("") + "</div>", selectedWatch, count(watches.length)) : ""}
+    ${watches.length ? fold("На контроле у аналитиков", '<div class="release-list">' + watches.map((c) => candidateCard(c, r.id)).join("") + "</div>", selectedWatch, count(watches.length)) : ""}
     ${renderCoverage(r, params.coverage === "1")}`;
   attachReview(r.id);
   document.getElementById("release-export").addEventListener("click", () => exportRelease(r));
@@ -324,7 +324,7 @@ async function viewRelease(params = {}) {
 }
 const SOURCE_LABEL = { team: "Эксперт", auto: "Автоматическая гипотеза" };
 function decisionBadge(c) {
-  const label = c.action_source === "team" ? "Решение команды" : (c.status || "Автоматическая гипотеза");
+  const label = c.action_source === "team" ? "Решение аналитика" : (c.status || "Автоматическая гипотеза");
   const cls = c.action_source === "team" ? "st-team" : c.status === "Требует проверки" ? "st-check" : "st-auto";
   return `<span class="badge st ${cls}">${esc(label)}</span>`;
 }
@@ -373,7 +373,7 @@ function sourceDisclosure(event) {
 }
 
 function decisionLabel(c) {
-  if (c.action_source === "team") return "Решение команды";
+  if (c.action_source === "team") return "Решение аналитика";
   if (c.status === "Требует проверки") return "Автоматическая гипотеза, требует проверки";
   return c.status || "Автоматическая гипотеза";
 }
@@ -421,7 +421,7 @@ function compareLink(url, label) {
 }
 function compareFactor(factor) {
   const { kind, axis, before, after } = factor;
-  const label = { sample: "Состав выборки", comparison_group: "Группа сравнения", coverage: "Доля данных в расчёте", stop_factors: "Стоп-факторы", team: "Решение команды" }[kind] || COMPARE_AXIS[axis] || axis;
+  const label = { sample: "Состав выборки", comparison_group: "Группа сравнения", coverage: "Доля данных в расчёте", stop_factors: "Стоп-факторы", team: "Решение аналитика" }[kind] || COMPARE_AXIS[axis] || axis;
   const axisValue = (x) => [compareNumber(x.value), COMPARE_BASIS[x.basis]].filter(Boolean).join(", ");
   const teamValue = (x) => x ? [routeName(x.action), x.decided_by, shortDate(x.decided_at)].filter(Boolean).join(", ") : "нет решения команды";
   const value = kind === "coverage" ? (x) => x == null ? "нет данных" : pct(x)
@@ -695,7 +695,7 @@ async function viewDossier(cid, params = {}) {
   const evidence = s.clinical_evidence.map(evidenceItem).join("");
   const team = d.team_dossier;
   const teamItems = team ? (team.steps || []).length + (team.rows || []).length : 0;
-  const teamHtml = team ? fold("Досье команды", `<div class="steps">${(team.steps || []).map((st) => `<div class="step" title="${esc(st.source)}"><b>${esc(st.step)}</b><p>${esc(st.established)}</p></div>`).join("")}
+  const teamHtml = team ? fold("Разбор аналитиков", `<div class="steps">${(team.steps || []).map((st) => `<div class="step" title="${esc(st.source)}"><b>${esc(st.step)}</b><p>${esc(st.established)}</p></div>`).join("")}
       ${(team.rows || []).map((r) => `<div class="step" title="${esc(r.check)}"><b>${esc(r.question)}</b><p>${esc(r.data)}</p><p class="muted">${esc(r.implication)}</p></div>`).join("")}</div>`, false, count(teamItems)) : "";
   const dm = s.rf_demand_monthly;
   const calcHref = withSnap(`#/calc?cid=${encodeURIComponent(c.id)}`);
@@ -726,7 +726,7 @@ async function viewDossier(cid, params = {}) {
         <div class="story-row"><span>Следующее действие</span><p>${esc(h.next_action || "Следующее действие требует уточнения.")}</p></div>
         <div class="story-row"><span>Что изменит решение</span><p>${esc(h.revision_trigger)}</p></div>
         ${limits.map((x) => `<div class="story-row stop"><span>Ограничение маршрута «${esc(x.route)}»</span><p>${esc(x.reason)}${x.source ? ` <span class="muted">(${esc(x.source)}${x.date ? ", " + esc(shortDate(x.date)) : ""})</span>` : ""}</p></div>`).join("")}
-        ${dec.team_route_blocked ? `<div class="story-row stop"><span>Ограничение решения команды</span><p>Маршрут «${esc(dec.team_route_blocked.route)}» закрыт: ${esc(dec.team_route_blocked.reason)}.</p></div>` : ""}
+        ${dec.team_route_blocked ? `<div class="story-row stop"><span>Решение аналитика не применено</span><p>Маршрут «${esc(dec.team_route_blocked.route)}» закрыт: ${esc(dec.team_route_blocked.reason)}.</p></div>` : ""}
     </div>
     <nav class="onpage small" aria-label="Разделы досье"><a data-dossier-jump href="#d-evidence">Доказательства</a><a data-dossier-jump href="#d-comp">С кем сравниваем</a><a data-dossier-jump href="#d-rights">Права и путь реализации</a><a data-dossier-jump href="#d-calc">Расчёт РФ</a><a data-dossier-jump href="#d-gaps">Что уточнить</a></nav>
     <div class="dossier-stages">${stageSummary(d.molecule, s.drug_and_regimen.program_stage)}</div>
@@ -1399,21 +1399,21 @@ function renderDemand(body, basis, report, scenarios) {
 
 function renderPharmaco(box) {
   const blocks = [
-    { kind: "funnel", title: "Воронка пациентов", sub: "кейс 2", fields: [["base", "Группа", 10000], ["s1", "Пригодный тест", 0.7], ["s2", "Нужный вариант", 0.12], ["s3", "Критерии", 0.6], ["s4", "Начали", 0.8]],
+    { kind: "funnel", title: "Воронка пациентов", sub: "сколько начнут лечение", fields: [["base", "Группа", 10000], ["s1", "Пригодный тест", 0.7], ["s2", "Нужный вариант", 0.12], ["s3", "Критерии", 0.6], ["s4", "Начали", 0.8]],
       build: (v) => ({ base: v.base, steps: [{ label: "тест", share: v.s1 }, { label: "вариант", share: v.s2 }, { label: "критерии", share: v.s3 }, { label: "старт", share: v.s4 }] }),
       show: (r) => `<span class="big">${nf(r[r.length - 1].n, 0)}</span><span class="muted small">стартов</span>${barChart(r.map((x, i) => ({ label: ["группа", "тест", "вариант", "критер.", "старт"][i], value: x.n })), { height: 90 })}` },
-    { kind: "icer", title: "ICER", sub: "кейс 3", fields: [["cost_ref", "Затраты A, ₽", 1200000], ["effect_ref", "Годы жизни A", 2], ["cost_new", "Затраты Б, ₽", 1800000], ["effect_new", "Годы жизни Б", 2.5]],
+    { kind: "icer", title: "ICER", sub: "цена за год жизни", fields: [["cost_ref", "Затраты A, ₽", 1200000], ["effect_ref", "Годы жизни A", 2], ["cost_new", "Затраты Б, ₽", 1800000], ["effect_new", "Годы жизни Б", 2.5]],
       build: (v) => v, show: (r) => `<span class="big">${rub(r.icer)}</span><span class="muted small">за дополнительный год жизни</span><div class="cmp small mt"><span>CER A</span><b>${rub(r.cer_ref)}</b><span>CER Б</span><b>${rub(r.cer_new)}</b></div><span class="chip">${esc(r.position)}</span>` },
     { kind: "qaly", title: "QALY", sub: "на пациента", fields: [["pf_years", "Лет без прогрессирования", 1.5], ["pp_years", "Лет после", 1], ["u_pf", "Utility без прогр.", 0.8], ["u_pp", "Utility после", 0.6]],
       build: (v) => v, show: (r) => `<span class="big">${nf(r.qaly, 2)}</span><span class="muted small">QALY</span>` },
-    { kind: "cycles", title: "Пациенто-циклы", sub: "кейс 4", fields: [["starts", "Начали", 100], ["c2", "Доля на 2-м цикле", 0.8], ["c3", "Доля на 3-м цикле", 0.6]],
+    { kind: "cycles", title: "Пациенто-циклы", sub: "сколько упаковок", fields: [["starts", "Начали", 100], ["c2", "Доля на 2-м цикле", 0.8], ["c3", "Доля на 3-м цикле", 0.6]],
       build: (v) => ({ starts: v.starts, continuation: [1, v.c2, v.c3] }), show: (r) => `<span class="big">${nf(r.patient_cycles, 0)}</span><span class="muted small">циклов = упаковок при 1 уп./цикл</span>` },
     { kind: "budget", title: "Влияние на бюджет", sub: "за год", fields: [["eligible", "Подходящие пациенты", 1000], ["switch_share", "Доля замещения", 0.2], ["extra_cost_per_patient", "Доп. затраты на пациента, ₽", 300000]],
       build: (v) => v, show: (r) => `<span class="big">${nf(r.extra_budget_rub / 1e6, 1)} млн ₽</span><span class="muted small">${nf(r.patients_on_new)} пациентов на новой схеме</span>` },
-    { kind: "cagr", title: "CAGR", sub: "кейс 1", fields: [["n_start", "N в начале", 58847], ["n_end", "N в конце", 59405], ["years", "Лет", 1]],
+    { kind: "cagr", title: "CAGR", sub: "рост в год", fields: [["n_start", "N в начале", 58847], ["n_end", "N в конце", 59405], ["years", "Лет", 1]],
       build: (v) => v, show: (r) => `<span class="big">${r.cagr === null ? "—" : pct(r.cagr, 1)}</span><span class="muted small">в год ${hint("Мы взяли два разных показателя за 2023 и 2024 годы. Пример показывает механику расчёта и тренд не описывает.")}</span>` },
   ];
-  box.innerHTML = `<p class="muted small">Здесь мы собрали формулы из материалов организаторов. Откройте «Вводы», чтобы изменить числа. Результат пересчитается сам.</p>
+  box.innerHTML = `<p class="muted small">Здесь базовые формулы фармакоэкономики. Откройте «Вводы», чтобы изменить числа. Результат пересчитается сам.</p>
     <div class="grid g3">${blocks.map((b, i) => `<form class="card pe" data-i="${i}"><div class="section-title"><h3>${esc(b.title)}</h3><span class="chip">${esc(b.sub)}</span></div><div class="res"></div>
     ${fold("Вводы", `<div class="form tight">${b.fields.map(([k, l, v]) => `<label>${esc(l)}<input name="${k}" type="number" step="any" value="${v}"></label>`).join("")}</div>`)}</form>`).join("")}</div>`;
   box.querySelectorAll("form").forEach((f) => {
@@ -1500,7 +1500,7 @@ async function viewReference(params) {
   const trials = ref.trials.filter((t) => !st || t.disease_state.toLowerCase().includes(st.toLowerCase()));
   const rf = (name) => (ref.rf_2024.find((x) => x.indicator.startsWith(name)) || {}).value;
   view.innerHTML = `
-    <div class="page-head"><h1>Справочник РПЖ</h1>${hint("Этот справочник дали организаторы кейса. Мы используем его, чтобы сравнивать кандидатов с известными схемами лечения рака простаты.")}</div>
+    <div class="page-head"><h1>Справочник РПЖ</h1>${hint("Справочник ключевых исследований по раку простаты. С ним мы сравниваем кандидатов с известными схемами лечения.")}</div>
     <div class="kpis">
       <div class="kpi"><b>${nf(rf("Пациенты с впервые"))}</b><span>новых C61 на учёте, 2024</span></div>
       <div class="kpi"><b>${nf(rf("На учете на конец"))}</b><span>на учёте к концу года</span></div>
@@ -1627,14 +1627,14 @@ async function viewMethod() {
     <div class="kpis">
       <div class="kpi"><b>${quality ? `${nf(quality.passed)} из ${nf(quality.total)}` : "—"}</b><span>автотестов пройдено</span></div>
       <div class="kpi"><b>0</b><span>нейросетей в расчётах ${hint("Радар работает по правилам и формулам. Нейросети и видеокарта ему не нужны, поэтому любой результат можно повторить и проверить.")}</span></div>
-      <div class="kpi"><b>${acc.length}</b><span>требований кейса в матрице</span></div>
+      <div class="kpi"><b>${acc.length}</b><span>требований проверено</span></div>
       <div class="kpi"><b>${quality ? esc(shortDate(quality.generated_at.slice(0, 10))) : "—"}</b><span>последний прогон тестов</span></div>
     </div>
     <div class="pipeline" role="tablist">${steps.map(([t], i) => `<button type="button" class="pstep ${i === 0 ? "on" : ""}" role="tab" data-i="${i}"><span class="pn">${i + 1}</span>${esc(t)}</button>${i < steps.length - 1 ? `<span class="parrow" aria-hidden="true">›</span>` : ""}`).join("")}</div>
     <div class="card pdetail" id="pdetail" role="tabpanel"></div>
     <div class="folds mt">
       ${quality ? fold("Автотесты", `<div class="table-wrap"><table><tbody>${quality.suites.map((x) => `<tr><td>${esc(x.about || x.file)}</td><td class="num">${x.passed} из ${x.total}</td></tr>`).join("")}</tbody></table></div>`, false, count(quality.total)) : ""}
-      ${fold("Матрица приёмки кейса", `<div class="table-wrap"><table><tbody>${acc.map((x) => `<tr><td>${esc(x.id)}</td><td class="small">${esc(x.requirement.slice(0, 120))}</td><td><span class="chip">${esc(x.status)}</span></td></tr>`).join("")}</tbody></table></div>`, false, count(acc.length))}
+      ${fold("Требования и проверка", `<div class="table-wrap"><table><tbody>${acc.map((x) => `<tr><td>${esc(x.id)}</td><td class="small">${esc(x.requirement.slice(0, 120))}</td><td><span class="chip">${esc(x.status)}</span></td></tr>`).join("")}</tbody></table></div>`, false, count(acc.length))}
       ${fold("Ограничения", `<ul class="small">
         <li>Реестр исследований США хранит только текущую версию записи. Даты событий мы фильтруем по периоду, остальные поля берём на день загрузки.</li>
         <li>Японию и Китай мы видим через центры этих стран в реестре США и через события, внесённые вручную.</li>
@@ -1671,12 +1671,12 @@ const TOURS = {
   release: [
     { sel: "#snapshot", title: "Версия среза", text: "Здесь выбирается срез, то есть период и версия сборки. Версия записывается в адрес страницы, поэтому коллега по ссылке увидит ту же картину." },
     { sel: ".release-head", title: "Шапка выпуска", text: "В шапке период и версия среза. Справа кнопки сравнения двух версий и выгрузки выпуска в Markdown." },
-    { pick: openFirst("#release-coverage"), title: "Охват выпуска", text: "Внизу страницы под кнопкой «Как собраны данные» видно, какие источники проверены по каждой стране. Страна площадки исследования отличается от решения регулятора, поэтому они идут разными строками." },
+    { pick: openFirst("#release-coverage"), title: "Как собраны данные", text: "Внизу страницы под кнопкой «Как собраны данные» видно, какие источники проверены по каждой стране. Страна площадки исследования отличается от решения регулятора, поэтому они идут разными строками." },
     { sel: ".release-list .candidate-release-row", title: "Кандидаты выпуска", text: "Строка отвечает на три вопроса. Что произошло, насколько обоснован вывод и что сделать дальше. Строки стоят по убыванию приоритета разбора." },
-    { pick: openFirst(".release-list .source-disclosure"), title: "Источник события", text: "Мы раскрыли источник. Здесь отрывок записи, три даты и ссылка на первоисточник. Ожидаемые даты подписаны отдельно от состоявшихся." },
-    { sel: ".release-list .candidate-release-row .badge", title: "Статус вывода", text: "Цветной ярлык показывает маршрут, текст под ним показывает, чьё это решение. Решение команды отличается от автоматической гипотезы." },
+    { pick: openFirst(".release-list .source-disclosure"), title: "Источник события", text: "Здесь отрывок записи, три даты и ссылка на первоисточник. Ожидаемые даты подписаны отдельно от состоявшихся." },
+    { sel: ".release-list .candidate-release-row .badge", title: "Статус вывода", text: "Цветной ярлык показывает маршрут, текст под ним показывает, чьё это решение. Решение аналитика отличается от автоматической гипотезы." },
     { sel: ".release-list .candidate-release-row .btn-link.primary", title: "Открыть досье", text: "Главный переход ведёт в досье кандидата. Кнопка назад в досье вернёт к этой строке." },
-    { pick: openFold("Наблюдение команды"), title: "Наблюдение команды", text: "Эти молекулы команда разбирает вручную, поэтому они стоят отдельно от автоматического выпуска." },
+    { pick: openFold("На контроле у аналитиков"), title: "На контроле у аналитиков", text: "Эти молекулы аналитики разбирают вручную, поэтому они стоят отдельно." },
   ],
   compare: [
     { sel: ".page-head", title: "Сравнение срезов", text: "Здесь сравниваются две версии выпуска. Мы показываем только то, что изменилось." },
@@ -1689,13 +1689,13 @@ const TOURS = {
     { sel: "#cf", title: "Поиск", text: "Ищите по коду разработки, международному названию, спонсору или показанию. Нажмите Enter, и фильтр сохранится в адресе страницы." },
     { sel: ".toolbar .seg", title: "Фильтры", text: "Переключатели сужают список по нашему совету и по стране площадки исследования. Повторное нажатие снимает фильтр." },
     { sel: "table thead", title: "Колонки таблицы", text: "Фаза взята из CT.gov или из решения FDA. Совет показан вместе со статусом вывода. Диапазон оценки и приоритет разбора объяснены на следующих шагах." },
-    { sel: "table .bar", title: "Диапазон оценки", text: "Полоса показывает, где может оказаться итог по шкале команды от 0 до 100. Чем меньше данных, тем шире полоса. Две отметки обозначают пороги 40 и 65. Точная оценка рисуется точкой." },
+    { sel: "table .bar", title: "Диапазон оценки", text: "Полоса показывает, где может оказаться итог по шкале от 0 до 100. Чем меньше данных, тем шире полоса. Две отметки обозначают пороги 40 и 65. Точная оценка рисуется точкой." },
     { sel: "table .badge.st", title: "Статус вывода", text: "Автоматическая гипотеза ещё не проверена экспертом. Требует проверки значит, что у кандидата есть ограничение или спорный источник." },
     { sel: "tr.click", title: "Строка ведёт в досье", text: "Нажмите на строку или на название, чтобы открыть досье. Кнопка назад в браузере вернёт к тому же фильтру." },
     { sel: ".pager", title: "Сколько показано", text: "Мы показываем по 100 строк. Кнопка «Показать ещё» добавляет следующую сотню, число страниц сохраняется в адресе." },
   ],
   events: [
-    { sel: ".page-head", title: "События периода", text: "Здесь каждое событие из реестров: регистрация исследования, начало набора, результаты, завершение сбора данных, остановка и решения FDA." },
+    { sel: ".page-head", title: "События периода", text: "Здесь все события из реестров исследований и решения FDA за выбранный период." },
     { sel: "#ef", title: "Поиск", text: "Ищите по названию исследования или препарата. Фильтр сохраняется в адресе страницы." },
     { sel: ".toolbar .seg", title: "Тип события и страна", text: "Переключатели оставляют один тип события или одну страну площадки. Страна площадки не означает решение регулятора этой страны." },
     { sel: "td.dates", title: "Три даты", text: "Верхняя дата показывает, когда событие произошло. Ниже стоит дата сообщения в источнике и дата нашей загрузки. Для остановки датой служит обновление записи, сама остановка могла случиться раньше." },
@@ -1706,9 +1706,9 @@ const TOURS = {
   dossier: [
     { sel: ".dossier-head", title: "Шапка досье", text: "Шапка остаётся наверху при прокрутке. В ней каноническое имя, алиасы, показание и стадии с источником. Кнопки копируют ссылку, принимают замечание и выгружают досье." },
     { sel: ".onpage", title: "Навигация", text: "Ссылки переносят к нужной части досье." },
-    { sel: "#d-decision", title: "Совет", text: "Сверху указано, чьё это решение. Автоматическую гипотезу радара мы отличаем от решения команды. Ниже строки отвечают на главные вопросы эксперта, красным отмечены закрытые маршруты." },
+    { sel: "#d-decision", title: "Совет", text: "Сверху указано, чьё это решение. Автоматическую гипотезу радара мы отличаем от решения аналитика. Ниже строки отвечают на главные вопросы эксперта, красным отмечены закрытые маршруты." },
     { sel: ".conflict", title: "Источники расходятся", text: "Если реестр и сообщение компании говорят разное, мы показываем оба источника рядом и советуем проверку." },
-    { pick: openFold("История решения и оценка"), title: "История решения и оценка", text: "Мы раскрыли оценку. Шесть направлений окрашены в зелёный, и чем темнее цвет, тем сильнее направление. Штриховка со знаком вопроса значит, что данных нет. Приоритет разбора показывает очередь просмотра, это не вероятность успеха." },
+    { pick: openFold("История решения и оценка"), title: "История решения и оценка", text: "Шесть направлений окрашены в зелёный, и чем темнее цвет, тем сильнее направление. Штриховка со знаком вопроса значит, что данных нет. Приоритет разбора показывает очередь просмотра, это не вероятность успеха." },
     { pick: openFold("Молекула и мировой контекст"), title: "Молекула в мире", text: "Здесь сведения из открытых баз и поисковой платформы Роспатента. У каждой строки есть ссылка на источник." },
     { sel: "#d-evidence", title: "Доказательства", text: "Каждый факт ведёт на первоисточник. Рядом роль вещества в исследовании, три даты и дословная причина остановки." },
     { sel: "#d-gaps", title: "Что нужно уточнить", text: "Мы прямо показываем пробелы. У каждого есть вопрос, адресат и маршрут, который зависит от ответа." },
@@ -1718,9 +1718,9 @@ const TOURS = {
     { sel: "#fb", title: "Сообщить о неточности", text: "Если вы нашли ошибку, отправьте замечание. Срез и кандидат подставятся сами, перед отправкой вы увидите текст." },
   ],
   calc: [
-    { sel: ".tabs-calc", title: "Три расчёта", text: "Сделка оценивает лицензию. Спрос считает пациентов, упаковки и оборот по месяцам. Фармакоэкономика собирает формулы из материалов организаторов." },
+    { sel: ".tabs-calc", title: "Три расчёта", text: "Сделка оценивает лицензию. Спрос считает пациентов, упаковки и оборот по месяцам. Фармакоэкономика считает стоимость лечения и бюджет." },
     { sel: ".empty-calc", title: "Нет собственных вводов", text: "У этого кандидата нет профиля для России, поэтому денег мы не показываем. Таблица перечисляет поля и адресатов вопросов. Учебный пример BMS-986365 открывается отдельной кнопкой." },
-    { sel: ".note.training", title: "Чей это расчёт", text: "Плашка называет актив, дату оценки и версию сценария. Учебный сценарий BMS-986365 построен на допущениях команды и решением по сделке не является." },
+    { sel: ".note.training", title: "Чей это расчёт", text: "Плашка называет актив, дату оценки и версию сценария. Учебный сценарий BMS-986365 построен на наших допущениях и решением по сделке не является." },
     { sel: "#scen", title: "Сценарий", text: "Низкий, базовый и высокий сценарии меняют все допущения разом. Кнопка «Сбросить» возвращает значения выбранного сценария." },
     { sel: "#sliders", title: "Попробуйте изменить", text: "Цена указана за пациенто-месяц, это единица модели. Меняйте цену, долю назначений или год запуска, и расчёт обновится сам. Нажмите кнопку ниже, и мы снизим цену до 70 000 ₽.",
       action: ["Снизить цену до 70 000 ₽", () => { const s = document.querySelector("input[name=net_price_rub]"); if (s) { s.value = 70000; s.dispatchEvent(new Event("input", { bubbles: true })); } }] },
@@ -1729,7 +1729,7 @@ const TOURS = {
     { sel: ".funnel-steps", title: "От пациентов к обороту", text: "Во вкладке спроса шаги идут от новых входов в линию через доступ и назначения к пациенто-месяцам, упаковкам и обороту. Пустая цена, ноль и положительная цена считаются по-разному." },
   ],
   scale: [
-    { sel: ".page-head", title: "Шкала команды", text: "Это учебный расчёт по методике Андрея. Здесь можно вручную собрать оценку и посмотреть, как веса и пробелы меняют итог. Решения по кандидатам эта вкладка не меняет." },
+    { sel: ".page-head", title: "Шкала оценки", text: "Это учебный расчёт. Здесь можно вручную собрать оценку и посмотреть, как веса и пробелы меняют итог. Решения по кандидатам эта вкладка не меняет." },
     { sel: "#domains-input", title: "Шесть направлений", text: "Слева названия направлений, рядом их вес из 100. Клиника весит 20, доступ в России 15, конкуренты 10, экономика 25, права 15, исполнение 15." },
     { sel: ".pick", title: "Оценка от 0 до 4", text: "Нажмите цифру, чтобы поставить оценку направлению. Знак вопроса значит, что данных нет. Выбранная оценка подсвечивается зелёным: чем выше, тем темнее." },
     { sel: "#mode", title: "Точная оценка или коридор", text: "В режиме коридора первое нажатие задаёт нижнюю границу, второе верхнюю. Так отражается неуверенность: например, клиника от 1 до 2." },
@@ -1742,7 +1742,7 @@ const TOURS = {
     { sel: "#sres .err", title: "Стоп маршрута", text: "Ноль по клинике, правам или исполнению закрывает маршрут при любом итоге. Поэтому высокий балл не отменяет стоп." },
   ],
   reference: [
-    { sel: ".kpis", title: "Онкостатистика России", text: "Мы взяли эти числа из справочника организаторов кейса за 2024 год. Число 59 405 считает пациентов, число 65 200 считает опухоли." },
+    { sel: ".kpis", title: "Онкостатистика России", text: "Это данные онкологической статистики России за 2024 год. Число 59 405 считает пациентов, число 65 200 считает опухоли." },
     { sel: ".seg", title: "Состояние болезни", text: "Переключатель оставляет исследования одного состояния рака простаты. Выбор сохраняется в адресе страницы." },
     { sel: "table", title: "Опорные исследования", text: "В таблице 35 исследований из справочника. Наведите курсор на строку, чтобы прочитать общую выживаемость и ограничения. Цифры в скобках ведут на источники." },
     { sel: ".folds", title: "Регистрация и критерии", text: "Ниже раскрываются регистрация в России, онкостатистика и критерии ответа. Статус регистрации пока не сверен с ГРЛС." },
@@ -1753,13 +1753,13 @@ const TOURS = {
     { sel: "fieldset.modes", title: "Источник данных", text: "Обновление заново запрашивает реестры. Повтор читает только сохранённые ответы и даёт тот же результат. Отметка «на дату» отбрасывает всё, что опубликовано позже даты окончания." },
     { sel: "#rsum", title: "Проверка перед запуском", text: "Мы показываем число календарных дней и базу сравнения, чтобы ошибку периода было видно до запуска." },
     { sel: "#rbtn", title: "Построить", text: "Сборка идёт на сервере несколько минут. Каждый запуск создаёт новую версию среза, прежняя не перезаписывается." },
-    { sel: ".list", title: "Журнал запусков", text: "Здесь статусы прошлых сборок: завершено, частичный результат, не удалось или прервано перезапуском. Ссылка открывает собранную версию." },
+    { sel: ".list", title: "Журнал запусков", text: "Здесь видно, чем закончилась каждая прошлая сборка. Ссылка открывает собранную версию." },
   ],
   method: [
-    { sel: ".kpis", title: "Коротко о радаре", text: "Мы показываем число автотестов, отсутствие нейросетей в расчётах и дату последнего прогона тестов." },
+    { sel: ".kpis", title: "Коротко о радаре", text: "Здесь число автотестов и дата их последнего прогона. Нейросети в расчётах не участвуют." },
     { sel: ".pipeline", title: "Семь шагов", text: "Нажмите на шаг, чтобы прочитать, как он устроен. Радар работает по правилам и формулам, поэтому любой результат можно повторить." },
     { sel: "#pdetail", title: "Описание шага", text: "Здесь появляется описание выбранного шага простыми словами." },
-    { sel: ".folds", title: "Тесты и ограничения", text: "Ниже раскрываются автотесты по разделам, матрица приёмки кейса и честный список ограничений." },
+    { sel: ".folds", title: "Тесты и ограничения", text: "Ниже раскрываются автотесты по разделам, список требований и ограничения радара." },
   ],
 };
 const tour = { i: -1, spot: null, pop: null, steps: [], name: null };

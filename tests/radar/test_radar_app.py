@@ -254,7 +254,7 @@ def test_bms_dossier_has_team_context_demand_and_comparators(client):
     md = client.get(
         f"/api/v1/radar/snapshots/{B}/candidates/{cid}/dossier", params={"format": "md"}
     ).json()["markdown"]
-    assert "Досье команды" in md and "С кем сравниваем" in md
+    assert "Разбор аналитиков" in md and "С кем сравниваем" in md
 
 
 def test_dossier_without_context_lists_gaps(client):
@@ -834,7 +834,7 @@ def _user_texts(js):
 def test_tour_and_hints_are_plain_we_voice():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     texts = _user_texts(js)
-    assert {"Охват выпуска", "Кандидаты выпуска", "Что изменилось"} <= set(texts)
+    assert {"Как собраны данные", "Кандидаты выпуска", "Что изменилось"} <= set(texts)
     bad = [t for t in texts if ADVERSATIVE.search(t)]
     assert not bad, bad
     assert any(t.startswith("Мы ") for t in texts)
