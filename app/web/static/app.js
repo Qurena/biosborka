@@ -151,11 +151,18 @@ function renderSnapSel() {
   snapSel.innerHTML = state.snapshots.map((s) =>
     `<option value="${esc(s.id)}" ${s.id === state.snap ? "selected" : ""}>${esc(snapshotOptionLabel(s))}</option>`).join("");
 }
+// Подпись среза в списке: буква среза, период словами и номер версии, без служебных строк.
+const MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+function humanPeriod(from, to) {
+  const [fy, fm, fd] = from.split("-").map(Number), [ty, tm, td] = to.split("-").map(Number);
+  if (fy === ty && fm === tm) return `${fd}–${td} ${MONTHS_GEN[tm - 1]} ${ty}`;
+  if (fy === ty) return `${fd} ${MONTHS_GEN[fm - 1]}–${td} ${MONTHS_GEN[tm - 1]} ${ty}`;
+  return `${fd} ${MONTHS_GEN[fm - 1]} ${fy}–${td} ${MONTHS_GEN[tm - 1]} ${ty}`;
+}
 function snapshotOptionLabel(s) {
-  const label = s.label.replace(/\s*·\s*r\d+\s*$/i, "");
-  const base = label.match(/^Срез [A-ZА-Я]/)?.[0] || label;
-  const period = `${shortDate(s.period.from)}–${shortDate(s.period.to)}`;
-  return `${base}, ${s.version || "r1"}, ${period}`;
+  const letter = (s.label.match(/^Срез ([A-ZА-Я])\b/) || [])[1];
+  const version = Number(String(s.version || "r1").replace(/\D/g, "")) || 1;
+  return `${letter ? "Срез " + letter + ", " : ""}${humanPeriod(s.period.from, s.period.to)}, версия ${version}`;
 }
 function useSnap(id) {
   if (!id || id === state.snap) return true;
