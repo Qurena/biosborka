@@ -242,6 +242,19 @@ const RF_MANUAL = [["ГРЛС", "https://grls.minzdrav.gov.ru/GRLS.aspx", "ре�
   ["Реестр разрешённых КИ", "https://grls.minzdrav.gov.ru/CIPermitionReg.aspx", "исследования в России"],
   ["Предельные цены ЖНВЛП", "https://grls.minzdrav.gov.ru/PriceLims.aspx", "цены в России"],
   ["Рубрикатор клинических рекомендаций", "https://cr.minzdrav.gov.ru/", "стандарт лечения в России"]];
+function eulerSets(sets) {
+  const max = sets[0][0] || 1, H = 230, R = 112, cx = 116;
+  const radius = sets.map(([v], i) => Math.max(i === sets.length - 1 ? 20 : 30, R * Math.sqrt((v || 0) / max)));
+  // круги касаются друг друга снизу, подписи стоят в верхней полосе каждого кольца
+  const circles = sets.map(([v, label, why], i) => {
+    const r0 = radius[i], cy = H - 4 - r0, inner = radius[i + 1];
+    const ty = i === sets.length - 1 ? cy + 6 : cy - r0 + Math.min(24, ((2 * r0 - 2 * (inner || 0)) / 2) + 6);
+    return `<g class="eu eu${i}" data-tip="${esc(`${nf(v)} ${label}. ${why}.`)}" tabindex="0">
+      <circle cx="${cx}" cy="${cy}" r="${r0}"/><text x="${cx}" y="${ty}" text-anchor="middle">${nf(v)}</text></g>`;
+  }).join("");
+  return `<div class="euler"><svg viewBox="0 0 232 ${H}" role="img" aria-label="Вложенные множества веществ">${circles}</svg>
+    <ul class="eu-legend">${sets.map(([v, label, why], i) => `<li class="eu${i}"><span class="sw"></span><b>${nf(v)}</b> ${esc(label)}<p class="small muted">${esc(why)}</p></li>`).join("")}</ul></div>`;
+}
 function dataFlow(r) {
   const src = r.sources || {}, n = r.counts || {}, enr = src.enrichment || {};
   const inputs = [
@@ -249,11 +262,13 @@ function dataFlow(r) {
     ["FDA", src.openfda?.events, "решений о регистрации", "https://open.fda.gov/apis/drug/drugsfda/"],
     ...(src.manual?.events ? [["Ручная проверка", src.manual.events, "событий из реестров Японии и Китая", null]] : []),
   ];
-  const steps = [
-    [n.events, "событий", "после удаления повторов"],
-    [n.candidates, "молекул", "распознано по названиям и кодам"],
-    [n.novel_candidates, "новых кандидатов", "ещё не одобрены в США"],
-    [(r.release || []).length, "в выпуске", "лучшие по приоритету разбора"],
+  // Два разных счёта: события (что произошло) и вещества (кого это касается). Вещества вложены
+  // друг в друга, как круги Эйлера: всё распознанное ⊃ с признаками новизны ⊃ прошли правила ⊃ выпуск.
+  const sets = [
+    [n.candidates, "веществ упомянуто в событиях", "одно событие может касаться нескольких веществ, например в комбинации"],
+    [n.novel_signal, "похожи на новые лекарства", "есть код разработки или международное название лекарства, а не описание процедуры"],
+    [n.novel_candidates, "новых кандидатов", "не были одобрены в США до этого периода"],
+    [(r.release || []).length, "в выпуске", "лучшие по приоритету разбора, с известным показанием и фазой"],
   ];
   const extra = [
     ["ChEMBL", enr.chembl_found], ["Europe PMC", enr.with_publications], ["Orange Book", enr.with_us_patents],
@@ -262,8 +277,12 @@ function dataFlow(r) {
   ].filter(([, v]) => typeof v === "number");
   return `<div class="flow">
     <div class="flow-in">${inputs.map(([name, v, what, url]) => `<div class="flow-src">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} ↗</a>` : `<b>${esc(name)}</b>`}<span class="flow-n">${nf(v)}</span><span class="small muted">${esc(what)}</span></div>`).join("")}</div>
-    ${steps.map(([v, what, note], i) => `<span class="flow-arrow" aria-hidden="true"></span><div class="flow-step ${i === steps.length - 1 ? "last" : ""}"><span class="flow-n">${nf(v)}</span><b>${esc(what)}</b><span class="small muted">${esc(note)}</span></div>`).join("")}
+    <span class="flow-arrow" aria-hidden="true"></span>
+    <div class="flow-step"><span class="flow-n">${nf(n.events)}</span><b>событий</b><span class="small muted">регистрации, старты набора, результаты, остановки и одобрения за период, без повторов</span></div>
+    <span class="flow-arrow" aria-hidden="true"></span>
+    ${eulerSets(sets)}
   </div>
+  <p class="flow-sum small">Из ${nf(n.candidates)} веществ, о которых в периоде были события, ${nf(n.novel_candidates)} оказались новыми кандидатами. В выпуск попали ${nf((r.release || []).length)} с самым высоким приоритетом разбора.</p>
   ${extra.length ? `<p class="flow-extra small"><b>Досье дополнены</b> ${extra.map(([k, v]) => `${esc(k)} <span class="muted">${nf(v)}</span>`).join(", ")}</p>` : ""}`;
 }
 function renderCoverage(r, open) {

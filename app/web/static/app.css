@@ -870,3 +870,19 @@ details.mini-fold > summary { cursor: pointer; font-size: 13px; color: var(--tea
 .err-text { color: var(--bad) !important; }
 .lchart { max-width: 760px; }
 .dlt.up, .dlt.down { color: var(--ink-2); }
+
+/* ---------- Как собраны данные: события и вложенные множества веществ ---------- */
+.flow { grid-template-columns: minmax(170px, 1fr) auto minmax(150px, .9fr) auto minmax(0, 2.6fr); }
+.euler { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 10px 16px; align-items: center; }
+.euler svg { width: 100%; height: auto; }
+.eu circle { stroke: #fff; stroke-width: 2; cursor: help; transition: filter .15s var(--ease); }
+.eu:hover circle, .eu:focus circle { filter: brightness(.94); }
+.eu:focus { outline: none; }
+.eu text { font-size: 13px; font-weight: 600; fill: var(--navy); pointer-events: none; font-variant-numeric: tabular-nums; }
+.eu0 circle { fill: #eef3f6; } .eu1 circle { fill: #d9efe8; } .eu2 circle { fill: #a8d8c8; } .eu3 circle { fill: var(--teal); } .eu3 text { fill: #fff; }
+.eu-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.eu-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; border: 1px solid var(--line); }
+.eu-legend .eu0 .sw { background: #eef3f6; } .eu-legend .eu1 .sw { background: #d9efe8; } .eu-legend .eu2 .sw { background: #a8d8c8; } .eu-legend .eu3 .sw { background: var(--teal); }
+.eu-legend p { margin: 1px 0 0 16px; }
+.flow-sum { margin: 0 0 10px; color: var(--ink-2); }
+@media (max-width: 900px) { .euler { grid-template-columns: 1fr; } .euler svg { max-width: 220px; justify-self: center; } }
