@@ -52,7 +52,7 @@ def _norm(s: str) -> str:
 @lru_cache(maxsize=1)
 def case_data() -> dict:
     out = {}
-    for name in ("trials", "drugs", "rf_registration", "criteria", "rf_2024", "meta"):
+    for name in ("trials", "drugs", "rf_registration", "criteria", "rf_2024", "rf_2025", "meta"):
         p = CASE_DIR / f"{name}.json"
         out[name] = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
     return out

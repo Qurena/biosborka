@@ -193,6 +193,10 @@ def build_release(
             continue
         if novel_only and not eligibility(c, evs)[0]:
             continue
+        # В выпуск идут кандидаты с известным показанием и стадией: без них досье
+        # открывается с пустыми полями. Неполные остаются в общем списке кандидатов.
+        if not any(x.strip() for x in c.conditions) or not c.max_phase:
+            continue
         pool.append((s["priority"], c.id))
     pool.sort(key=lambda x: (-x[0], x[1]))
     return [cid for _, cid in pool[:top_n]]

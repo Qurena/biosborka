@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import time
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -131,7 +132,8 @@ def enrich_candidate(
                         "n_late": len(late),
                         "n_approved": sum(1 for o in others if o["phase"] >= 4),
                         "top": late[:8] or others[:5],
-                        "url": "https://www.ebi.ac.uk/chembl/explore/mechanisms",
+                        "url": "https://www.ebi.ac.uk/chembl/g/#search_results/all/query="
+                        + urllib.parse.quote(label),
                     }
             except Exception as exc:
                 res["errors"].append(f"ChEMBL mechanism: {type(exc).__name__}: {exc}")

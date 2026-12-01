@@ -780,7 +780,10 @@ def test_calc_has_no_manual_recalc_buttons():
 
 def test_scale_uses_clickable_scores():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
-    assert '["?", 0, 1, 2, 3, 4]' in js and "Коридор" in js
+    # оценки двигаются ползунком 0–4, «нет данных» снимает оценку; режима коридора больше нет
+    assert (
+        'type="range" min="0" max="4" step="1"' in js and "нет данных" in js and "Коридор" not in js
+    )
 
 
 def _tours_block(js):
@@ -852,7 +855,7 @@ def test_backend_recommendations_are_plain():
 
 def test_routes_shown_as_nouns():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
-    assert '"наблюдать": "наблюдение"' in js and "routeName(a)" in js
+    assert '"наблюдать": "ждать данных"' in js and "routeName(a)" in js and "ROUTE_TIP" in js
 
 
 def test_blacklist_check_has_no_errors_on_site():

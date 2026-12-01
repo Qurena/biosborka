@@ -1,0 +1,114 @@
+[
+ {
+  "indicator": "Пациенты с впервые в жизни установленным диагнозом C61, взятые на учет",
+  "value": 62730.0,
+  "unit": "пациенты",
+  "page": "32",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 20"
+ },
+ {
+  "indicator": "Зарегистрированные ЗНО C61 без посмертно учтенных",
+  "value": 68975.0,
+  "unit": "ЗНО",
+  "page": "34",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 21"
+ },
+ {
+  "indicator": "На учете на конец года",
+  "value": 381012.0,
+  "unit": "пациенты",
+  "page": "32",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 20"
+ },
+ {
+  "indicator": "На учете 5 лет и более",
+  "value": 180677.0,
+  "unit": "пациенты",
+  "page": "32",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 20"
+ },
+ {
+  "indicator": "Доля на учете 5 лет и более",
+  "value": 47.4,
+  "unit": "%",
+  "page": "32",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 20"
+ },
+ {
+  "indicator": "Стадия I",
+  "value": 19.8,
+  "unit": "% зарегистрированных ЗНО",
+  "page": "34",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 21"
+ },
+ {
+  "indicator": "Стадия II",
+  "value": 48.2,
+  "unit": "% зарегистрированных ЗНО",
+  "page": "34",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 21"
+ },
+ {
+  "indicator": "Стадия III",
+  "value": 13.4,
+  "unit": "% зарегистрированных ЗНО",
+  "page": "34",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 21"
+ },
+ {
+  "indicator": "Стадия IV",
+  "value": 18.0,
+  "unit": "% зарегистрированных ЗНО",
+  "page": "34",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 21"
+ },
+ {
+  "indicator": "Стадия не установлена",
+  "value": 0.6,
+  "unit": "% зарегистрированных ЗНО",
+  "page": "34",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 21"
+ },
+ {
+  "indicator": "Диагноз подтвержден морфологически",
+  "value": 98.8,
+  "unit": "%",
+  "page": "34",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 21"
+ },
+ {
+  "indicator": "Летальность на первом году с момента установления диагноза",
+  "value": 4.4,
+  "unit": "%",
+  "page": "32",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 20"
+ },
+ {
+  "indicator": "Распространенность",
+  "value": 260.7,
+  "unit": "на 100 тысяч всего населения",
+  "page": "32",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 20"
+ },
+ {
+  "indicator": "Выявлены активно",
+  "value": 36.5,
+  "unit": "%",
+  "page": "34",
+  "source": "https://glavonco.ru/cancer_register/doc/%D0%A1%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5%20%D0%BE%D0%BD%D0%BA%D0%BE%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B9%20%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%B8%20%D0%BD%D0%B0%D1%81%D0%B5%D0%BB%D0%B5%D0%BD%D0%B8%D1%8E%20%D0%A0%D0%A4%20%D0%B2%202025%20%D0%B3%D0%BE%D0%B4%D1%83.pdf",
+  "citation": "Каприн, Старинский, Шахзадова, Еремеева. Состояние онкологической помощи населению России в 2025 году, табл. 21"
+ }
+]

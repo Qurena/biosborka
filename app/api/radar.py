@@ -13,7 +13,7 @@ import re
 import threading
 import traceback
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -786,7 +786,8 @@ def start_run(req: RunRequest):
         raise HTTPException(422, "Конец периода раньше начала")
     if (req.date_to - req.date_from).days + 1 > 400:
         raise HTTPException(422, "Период не длиннее 400 календарных дней (обе даты включаются)")
-    if req.date_to > date.today():
+    # Сутки запаса на часовой пояс: у пользователя в Москве «сегодня» наступает раньше, чем по UTC.
+    if req.date_to > date.today() + timedelta(days=1):
         raise HTTPException(422, "Конец периода в будущем")
     if req.previous:
         _snapshot(req.previous)

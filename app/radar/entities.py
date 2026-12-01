@@ -227,6 +227,15 @@ def load_alias_dictionary(path: Path | None = None) -> list[list[str]]:
     return [group["names"] for group in json.loads(path.read_text(encoding="utf-8"))["groups"]]
 
 
+def load_pair_review(path: Path | None = None) -> dict:
+    """Проверенные пары из очереди склейки: same объединяется, different остаётся раздельным."""
+    path = path or REFERENCE / "pair_review.json"
+    if not path.exists():
+        return {"same": [], "different": []}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {"same": data.get("same", []), "different": data.get("different", [])}
+
+
 def load_known_drugs(path: Path | None = None) -> set[str]:
     """Ключи препаратов, уже одобренных в США до периода (из openFDA, scripts/build_known)."""
     path = path or REFERENCE / "known_approved_us.json"
@@ -390,7 +399,13 @@ def resolve(
     («EO4010» с otherNames «Nivolumab», «Bevacizumab»): они становятся отдельными веществами
     со связью «применяется вместе». Связь, которая соединила бы два разных МНН, не выполняется
     и уходит в очередь ручного разрешения. Порядок событий на результат не влияет."""
+    use_review = alias_groups is None
     alias_groups = alias_groups if alias_groups is not None else load_alias_dictionary()
+    review = load_pair_review() if use_review else {"same": [], "different": []}
+    alias_groups = alias_groups + [[x[0], x[1]] for x in review["same"]]
+    decided = {
+        frozenset((x[0].lower(), x[1].lower())) for x in review["same"] + review["different"]
+    }
     known = known if known is not None else load_known_drugs()
     events = sorted(events, key=lambda e: e.id)
     uf = UnionFind()
@@ -558,7 +573,11 @@ def resolve(
         if pair not in seen_conf:
             seen_conf.add(pair)
             conf.append(x)
-    review_queue = conf + near_duplicate_pairs(candidates)
+    review_queue = [
+        x
+        for x in conf + near_duplicate_pairs(candidates)
+        if frozenset((x["a"].lower(), x["b"].lower())) not in decided
+    ]
     return candidates, review_queue
 
 
