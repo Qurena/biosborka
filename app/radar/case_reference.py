@@ -260,6 +260,8 @@ def comparators_for(
         row = {
             **t,
             "match": "comparable" if same_line else "indirect",
+            "line_label": LINE_LABELS.get(ref["line"]),
+            "biomarkers": ref["biomarkers"],
             "why": "; ".join(reasons),
             "limits": "; ".join(limits),
             "design": "контрольная группа: " + t["control"]

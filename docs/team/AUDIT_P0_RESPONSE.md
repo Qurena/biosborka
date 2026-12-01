@@ -10,14 +10,15 @@
 ```bash
 uv sync --frozen --group dev
 uv run --no-sync python -m pytest tests/radar -q          # 224 теста, из них 42 по аудиту
-uv run --no-sync python scripts/rebuild_snapshots.py      # повтор A и B из архива ответов реестров
+uv run --no-sync python scripts/rebuild_snapshots.py --version r3  # свободный номер сохраняет A/B r2
 uv run --no-sync python -m uvicorn app.radar_app:app --port 8000
 ```
 
 `rebuild_snapshots.py` читает CT.gov, openFDA и список отслеживания только из
-`data/radar_cache` (режим повтора, сеть запрещена). B из тех же входов даёт те же 1 668
-событий, что и исходный срез. Обогащение и первичные точки берутся из своего кэша,
-недостающее догружается из открытых API.
+`data/radar_cache` (режим повтора, сеть запрещена). Кэш сырого архива в Git не входит.
+B из тех же входов даёт те же 1 668 событий, что и исходный срез. Обогащение и первичные точки
+берутся из локального кэша, пропуски отмечаются. Для пересчёта из сохранённых событий без сетевого сбора
+используйте `python scripts/rebuild_snapshots.py --rescore --version r2`. Пересчёт получит новый номер.
 
 ## P0: что исправлено
 

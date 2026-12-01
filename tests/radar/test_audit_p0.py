@@ -246,6 +246,33 @@ def test_r03_candidate_without_profile_gets_no_bms_money():
     assert t["label"].startswith("Учебный сценарий лицензии BMS")
 
 
+def test_r03_preserves_pinned_demand_and_license_inputs():
+    cand = {"id": "BMS986365", "name": "BMS-986365", "score": {}}
+    demand = {"net_price_per_pack": None, "sources": {"IN11": "Архивный срез"}}
+    ctx = {
+        "cohort": "Когорта из среза",
+        "demand": demand,
+        "license": {
+            "profile": {"asset": recalc.TRAINING_ASSET, "kind": "training"},
+            "net_price_rub": 70_000,
+            "sources": "Цена из архивного сценария",
+        },
+    }
+    result = recalc.for_candidate(cand, ctx, mode="training")
+    assert result["cohort"] == ctx["cohort"]
+    assert result["demand_profile"] == demand
+    assert result["deal_sources"] == ctx["license"]["sources"]
+    assert result["after"]["deal"]["params"]["net_price_rub"] == 70_000
+
+
+def test_r03_demand_only_context_carries_no_license_result():
+    cand = {"id": "example", "name": "example", "score": {}}
+    profile = {"net_price_per_pack": 25_000, "sources": {"IN11": "Допущение"}}
+    result = recalc.for_candidate(cand, {"demand": profile})
+    assert result["after"] is None
+    assert result["demand_profile"] == profile
+
+
 def test_r03_negative_and_out_of_range_inputs_rejected_with_field():
     r = pharmacoecon.license_deal(
         pharmacoecon.license_params("base", variable_cost_rub=-35000, upfront_mrub=-52)

@@ -10,7 +10,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import tempfile
 import time
+from collections import Counter
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
@@ -203,16 +205,51 @@ def snapshot_path(out_dir: Path, start: date, end: date, version: str | None = N
 
 def next_version(out_dir: Path, start: date, end: date) -> str:
     n = 2
-    while snapshot_path(out_dir, start, end, f"r{n}").exists():
+    while os.path.lexists(snapshot_path(out_dir, start, end, f"r{n}")):
         n += 1
     return f"r{n}"
 
 
 def write_atomic(path: Path, data: dict) -> None:
-    """Атомарная запись: читатель видит либо прежний файл, либо новый целиком (R11)."""
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    """Опубликовать готовый файл целиком, сохранив уже существующую версию."""
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, mode="w", encoding="utf-8", delete=False
+        ) as file:
+            tmp = Path(file.name)
+            json.dump(data, file, ensure_ascii=False, indent=1)
+        os.link(tmp, path)
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
+
+
+def publish_snapshot(
+    snap: dict, out_dir: Path, version: str | None = None, *, new_revision: bool = False
+) -> Path:
+    start = date.fromisoformat(snap["period"]["from"])
+    end = date.fromisoformat(snap["period"]["to"])
+    path = snapshot_path(out_dir, start, end, version)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    label = snap["label"]
+    while True:
+        if version is None and (new_revision or os.path.lexists(path)):
+            chosen = next_version(out_dir, start, end)
+            path = snapshot_path(out_dir, start, end, chosen)
+        else:
+            chosen = version or "r1"
+        snap["id"], snap["version"] = path.name, chosen
+        if new_revision:
+            snap["label"] = f"{label} · {chosen}"
+        try:
+            write_atomic(path, snap)
+        except FileExistsError:
+            if version is not None:
+                message = f"Версия {path.name} уже существует. Выберите новую."
+                raise FileExistsError(message) from None
+        else:
+            return path
 
 
 def run(
@@ -231,14 +268,9 @@ def run(
     as_known: bool = False,
 ) -> Path:
     """Сборка среза. offline=True — повтор по сохранённым ответам реестров (без сети)."""
+    if version is not None and os.path.lexists(snapshot_path(out_dir, start, end, version)):
+        raise FileExistsError(f"Версия {version} для периода {start}…{end} уже существует.")
     started = utc_now_iso()
-    prev_offline = http.OFFLINE
-    http.OFFLINE = offline
-    try:
-        events, stats = collect_events(start, end, cache, max_pages, log)
-    finally:
-        http.OFFLINE = prev_offline
-    stats["mode"] = "replay" if offline else "fetch"
     enricher = None
     if enrich_top:
 
@@ -253,32 +285,28 @@ def run(
                 events_by_id=events_by_id,
             )
 
-    snap = build_snapshot(
-        events,
-        stats,
-        start,
-        end,
-        label,
-        started,
-        rf_context=load_rf_context(),
-        enricher=enricher,
-        results=(lambda nct: ctgov.fetch_results(nct, cache)) if results_top else None,
-        results_top=results_top,
-        log=log,
-        as_known=as_known,
-    )
-    path = snapshot_path(out_dir, start, end, version)
-    if version is None and path.exists():
-        version = next_version(out_dir, start, end)  # прежний срез не перезаписываем
-        path = snapshot_path(out_dir, start, end, version)
-    snap["id"] = path.name
-    snap["version"] = version or "r1"
+    with http.cache_only(offline):
+        events, stats = collect_events(start, end, cache, max_pages, log)
+        stats["mode"] = "replay" if offline else "fetch"
+        snap = build_snapshot(
+            events,
+            stats,
+            start,
+            end,
+            label,
+            started,
+            rf_context=load_rf_context(),
+            enricher=enricher,
+            results=(lambda nct: ctgov.fetch_results(nct, cache)) if results_top else None,
+            results_top=results_top,
+            log=log,
+            as_known=as_known,
+        )
     if previous:
         prev = json.loads(previous.read_text(encoding="utf-8"))
         snap["previous"] = previous.name
         snap["changes"] = diff(prev, snap)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    write_atomic(path, snap)
+    path = publish_snapshot(snap, out_dir, version)
     log(
         f"срез: {path} — {snap['counts']['events']} событий, "
         f"{snap['counts']['candidates']} кандидатов, выпуск {snap['release']}"
@@ -290,7 +318,7 @@ def _attach_results(candidates, scores, events_by_id, fetch, top: int, always: s
     """Для верха рейтинга с размещёнными результатами читаем первичную точку CT.gov."""
     ranked = sorted(candidates, key=lambda c: -scores[c.id]["priority"])[:top]
     picked = {c.id for c in ranked} | set(always)
-    n = 0
+    read = failed = 0
     for c in candidates:
         if c.id not in picked:
             continue
@@ -303,12 +331,16 @@ def _attach_results(candidates, scores, events_by_id, fetch, top: int, always: s
                 raw = fetch(nct)
                 po = ctgov.primary_outcome(raw["record"]) or {"status": "not_found"}
                 po["fetched_at"] = raw["fetched_at"]
+                read += 1
+            except http.Offline as exc:
+                po = {"status": "not_checked", "error": str(exc)}
+                failed += 1
             except Exception as exc:  # источник недоступен — пометка в событии
                 po = {"status": "error", "error": f"{type(exc).__name__}: {exc}"}
+                failed += 1
             e.details["primary_outcome"] = po
-            n += 1
-    log(f"первичные точки: прочитано {n}")
-    return n
+    log(f"первичные точки: прочитано {read}, без ответа {failed}")
+    return read, failed
 
 
 def build_snapshot(
@@ -382,10 +414,16 @@ def build_snapshot(
             rf_ctx[cid] = {**rf_ctx.get(cid, {}), "enrichment": enr}
         scores = scoring.score_all(candidates, events_by_id, profile, rf_ctx, as_of)
     if results is not None:
-        n = _attach_results(
+        read, failed = _attach_results(
             candidates, scores, events_by_id, results, results_top, set(watch.values()), log
         )
-        stats = {**stats, "results": {"read": n, "status": "checked"}}
+        status = "checked"
+        if failed and not read:
+            status = "not_checked" if http.is_cache_only() else "error"
+        stats = {
+            **stats,
+            "results": {"read": read, "failed": failed, "status": status, "partial": bool(failed)},
+        }
     release = build_release(candidates, scores, events_by_id, start=start, end=end)
     elig = {}
     for c in candidates:
@@ -558,6 +596,192 @@ def diff(prev: dict, cur: dict) -> dict:
         "total": len(changes),
         "candidates": changes,
     }
+
+
+def _comparison_status(candidate: dict | None, released: bool) -> dict | None:
+    if candidate is None:
+        return None
+    score = candidate["score"]
+    return {
+        "priority": score["priority"],
+        "action": score["action"],
+        "status": score.get("status"),
+        "eligible": candidate.get(
+            "eligible", candidate.get("novel", True) and not candidate.get("known_approved_us")
+        ),
+        "excluded_why": candidate.get("excluded_why") or None,
+        "in_release": released,
+    }
+
+
+def _comparison_events(snap: dict, candidate: dict | None) -> dict:
+    return {
+        eid: snap["events"][eid]
+        for eid in (candidate or {}).get("event_ids", [])
+        if eid in snap["events"]
+    }
+
+
+def _comparison_event(event: dict) -> dict:
+    source = event["source"]
+    details = event.get("details") or {}
+    return {
+        "type": event["type"],
+        "title": event["title"],
+        "phase": event.get("phase"),
+        "status": details.get("overall_status"),
+        "stop_reason": event.get("stop_reason"),
+        "event_date": event.get("event_date"),
+        "date_basis": details.get("date_basis"),
+        "url": source.get("url"),
+        "record_id": source.get("record_id"),
+        "published_at": source.get("published_at"),
+        "fetched_at": source.get("fetched_at"),
+    }
+
+
+def _comparison_event_edits(before: dict, after: dict) -> list[dict]:
+    """Не считаем повторную загрузку тем же источником новым событием."""
+    edits = []
+    for key in sorted(before.keys() | after.keys()):
+        old, new = before.get(key), after.get(key)
+        if old and new:
+            old_facts = {k: v for k, v in old.items() if k != "source"}
+            new_facts = {k: v for k, v in new.items() if k != "source"}
+            old_source = {k: v for k, v in old["source"].items() if k != "fetched_at"}
+            new_source = {k: v for k, v in new["source"].items() if k != "fetched_at"}
+            if old_facts == new_facts and old_source == new_source:
+                continue
+        edits.append(
+            {
+                "before": _comparison_event(old) if old else None,
+                "after": _comparison_event(new) if new else None,
+            }
+        )
+    return edits
+
+
+def _comparison_group(c: dict) -> tuple:
+    return (c.get("areas") or [None])[0], c.get("modality")
+
+
+def _comparison_factors(
+    prev: dict, cur: dict, cid: str, old: dict, new: dict, group_counts: tuple[Counter, Counter]
+) -> list[dict]:
+    factors = []
+    before_score, after_score = old["score"], new["score"]
+    before_axes, after_axes = before_score.get("axes", {}), after_score.get("axes", {})
+    for axis in dict.fromkeys([*before_axes, *after_axes]):
+        before, after = before_axes.get(axis, {}), after_axes.get(axis, {})
+        if (before.get("value"), before.get("basis")) == (after.get("value"), after.get("basis")):
+            continue
+        factor = {"kind": "axis", "axis": axis, "before": before, "after": after}
+        if axis == "competition" and before.get("basis") == after.get("basis") == "proxy":
+            old_group, new_group = _comparison_group(old), _comparison_group(new)
+            counts = [group_counts[0][old_group] - 1, group_counts[1][new_group] - 1]
+            if old_group != new_group or counts[0] != counts[1]:
+                factor["kind"] = "sample" if old_group == new_group else "comparison_group"
+                factor["comparison_counts"] = counts
+        if axis == "clinical":
+            old_ro = ((prev.get("rf_context") or {}).get(cid) or {}).get("clinical_readout") or {}
+            new_ro = ((cur.get("rf_context") or {}).get(cid) or {}).get("clinical_readout") or {}
+            if old_ro.get("primary_met") is not new_ro.get("primary_met"):
+                factor["sources"] = [
+                    {"url": r["url"], "label": r.get("source"), "date": r.get("date")}
+                    for r in (old_ro, new_ro)
+                    if r.get("url") and isinstance(r.get("primary_met"), bool)
+                ]
+        factors.append(factor)
+
+    for name in ("coverage", "stop_factors"):
+        if before_score.get(name) != after_score.get(name):
+            factor = {
+                "kind": name,
+                "before": before_score.get(name),
+                "after": after_score.get(name),
+            }
+            if name == "stop_factors":
+                factor["sources"] = [
+                    {"url": x["url"], "label": x.get("source"), "date": x.get("date")}
+                    for score in (before_score, after_score)
+                    for x in score.get("constraints", [])
+                    if x.get("url") and x.get("reason") in (score.get(name) or [])
+                ]
+            factors.append(factor)
+
+    team = ("decided_by", "decided_at", "action", "main_reason")
+    manual = [
+        {k: s.get(k) for k in team} if s.get("action_source") == "team" else None
+        for s in (before_score, after_score)
+    ]
+    if manual[0] != manual[1]:
+        factors.append({"kind": "team", "before": manual[0], "after": manual[1]})
+    return factors
+
+
+def compare_versions(prev: dict, cur: dict) -> list[dict]:
+    """Сравнение сохранённых значений без пересчёта и причинного вывода из совпадения дат."""
+    old_cands, new_cands = prev["candidates"], cur["candidates"]
+    old_release, new_release = set(prev.get("release", [])), set(cur.get("release", []))
+    groups = (
+        Counter(map(_comparison_group, old_cands.values())),
+        Counter(map(_comparison_group, new_cands.values())),
+    )
+    rows = []
+    for cid in old_cands.keys() | new_cands.keys():
+        old, new = old_cands.get(cid), new_cands.get(cid)
+        before = _comparison_status(old, cid in old_release)
+        after = _comparison_status(new, cid in new_release)
+        if not any(s and (s["eligible"] or s["in_release"]) for s in (before, after)):
+            continue
+        delta = round(after["priority"] - before["priority"], 1) if before and after else None
+        factors = _comparison_factors(prev, cur, cid, old, new, groups) if old and new else []
+        events = _comparison_event_edits(
+            _comparison_events(prev, old), _comparison_events(cur, new)
+        )
+        if before == after and not factors and not events:
+            continue
+        if before is None or after is None:
+            kind = "added" if before is None else "removed"
+        elif before["eligible"] != after["eligible"]:
+            kind = "eligibility"
+        elif before["action"] != after["action"]:
+            kind = "action"
+        elif before["in_release"] != after["in_release"]:
+            kind = "release"
+        elif delta:
+            kind = "priority"
+        elif factors or before != after:
+            kind = "factors"
+        else:
+            kind = "events"
+        rows.append(
+            {
+                "candidate": cid,
+                "name": (new or old)["name"],
+                "aliases": sorted({a for c in (old, new) if c for a in c.get("aliases", [])}),
+                "kind": kind,
+                "before": before,
+                "after": after,
+                "delta": delta,
+                "factors": factors,
+                "events": events,
+            }
+        )
+    order = (
+        "action",
+        "release",
+        "priority",
+        "eligibility",
+        "added",
+        "removed",
+        "factors",
+        "events",
+    )
+    return sorted(
+        rows,
+        key=lambda row: (order.index(row["kind"]), -abs(row["delta"] or 0), row["candidate"]),
+    )
 
 
 def event_from_dict(d: dict) -> Event:

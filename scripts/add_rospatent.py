@@ -4,7 +4,7 @@
         [--previous snapshots/<предыдущий>.json]
 
 Ищем по выпуску, наблюдению команды и верху рейтинга. Ответы кэшируются в data/enrich_cache
-без ключа. Срез перезаписывается атомарно; метод и события не меняются.
+без ключа. Результат сохраняется как новая версия среза.
 """
 
 from __future__ import annotations
@@ -61,8 +61,7 @@ def main() -> int:
         found += bool(rp["n_ru_ea"])
     stats = snap["sources"].setdefault("enrichment", {})
     stats["rospatent"] = {"checked": len(ids) - errors, "with_ru_ea": found, "errors": errors}
-    a.snapshot.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
-    rescore(a.snapshot, a.previous)
+    rescore(a.snapshot, a.previous, source=snap)
     print(
         f"Роспатент: проверено {len(ids) - errors}, с документами РФ/ЕАПВ {found}, ошибок {errors}"
     )

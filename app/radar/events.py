@@ -290,6 +290,7 @@ def ctgov_events(raw: dict, start: date, end: date) -> list[Event]:
         "allocation": design.get("designInfo", {}).get("allocation"),
         "masking": design.get("designInfo", {}).get("maskingInfo", {}).get("masking"),
         "start_date": start_date,
+        "start_date_type": start_type,
         "primary_completion": pc_date,
         "primary_completion_type": pc_type,
         "has_results": bool(study.get("hasResults")),

@@ -1,19 +1,25 @@
 {
- "generated_at": "2026-12-01 20:41",
- "total": 226,
- "passed": 226,
- "seconds": 12.382451,
+ "generated_at": "2026-12-01 20:52",
+ "total": 242,
+ "passed": 242,
+ "seconds": 13.674676,
  "suites": [
   {
    "file": "test_audit_p0.py",
-   "passed": 36,
-   "total": 36,
+   "passed": 38,
+   "total": 38,
    "about": "Исправления по аудиту: склейка, причины остановки, экономика кандидата, компараторы и ограничения маршрутов"
   },
   {
    "file": "test_audit_p1.py",
-   "passed": 6,
-   "total": 6,
+   "passed": 10,
+   "total": 10,
+   "about": ""
+  },
+  {
+   "file": "test_dossier_ux.py",
+   "passed": 2,
+   "total": 2,
    "about": ""
   },
   {
@@ -42,8 +48,8 @@
   },
   {
    "file": "test_radar_app.py",
-   "passed": 60,
-   "total": 60,
+   "passed": 66,
+   "total": 66,
    "about": "Все экраны, фильтры, досье, пересчёт и тур работают; тексты написаны простым языком"
   },
   {
@@ -51,6 +57,12 @@
    "passed": 15,
    "total": 15,
    "about": "События, даты и склейка одной молекулы под разными названиями работают верно"
+  },
+  {
+   "file": "test_rf_scenarios.py",
+   "passed": 2,
+   "total": 2,
+   "about": "Сценарий bomedemstat воспроизводит объём и чувствительность к цене"
   },
   {
    "file": "test_rospatent.py",

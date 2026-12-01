@@ -1,16 +1,18 @@
 """Пересборка срезов A и B исправленным методом из тех же сохранённых ответов реестров.
 
-    python scripts/rebuild_snapshots.py [--version r2] [--online]
+    python scripts/rebuild_snapshots.py [--version r3] [--online]
+    python scripts/rebuild_snapshots.py --rescore --version r2
 
-Режим по умолчанию — повтор (offline): CT.gov, openFDA и список отслеживания читаются только
-из data/radar_cache; если ответа нет, сборка падает, а не идёт в сеть. Обогащение и первичные
-точки берутся из своего кэша, недостающее догружается из открытых API. Прежние файлы срезов
-не перезаписываются: новая версия получает суффикс (_r2).
+Режим по умолчанию — повтор без сети. Ответы реестров, первичные точки и обогащение
+читаются из локального кэша. Отсутствие основных данных прерывает сборку; пробелы во
+вторичных источниках отмечаются в срезе. Прежние файлы сохраняются. При --rescore параметр --version
+выбирает исходный срез, а результат получает следующий свободный номер.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import date
 from pathlib import Path
@@ -26,20 +28,10 @@ PERIODS = [
 ]
 
 
-def rescore(path: Path, previous: Path | None) -> None:
-    """Пересчёт готового среза текущим методом: те же события, то же обогащение."""
-    import json
-
-    from app.radar.snapshot import (
-        build_snapshot,
-        diff,
-        event_from_dict,
-        load_rf_context,
-        write_atomic,
-    )
-
-    old = json.loads(path.read_text(encoding="utf-8"))
-    events = [event_from_dict(e) for e in old["events"].values()]
+def rescore(path: Path, previous: Path | None, *, source: dict | None = None) -> Path:
+    """Пересчитать сохранённые события под новым идентификатором."""
+    old = source if source is not None else json.loads(path.read_text(encoding="utf-8"))
+    events = [snapshot.event_from_dict(e) for e in old["events"].values()]
     stored = old.get("enrichment") or {}
     stats = old["sources"]
 
@@ -47,23 +39,30 @@ def rescore(path: Path, previous: Path | None) -> None:
         return {k: v for k, v in stored.items()}, stats.get("enrichment", {})
 
     p = old["period"]
-    snap = build_snapshot(
+    label = old["label"].removesuffix(f" · {old.get('version', 'r1')}")
+    snap = snapshot.build_snapshot(
         events,
         {k: v for k, v in stats.items() if k != "enrichment"},
         date.fromisoformat(p["from"]),
         date.fromisoformat(p["to"]),
-        old["label"],
-        old["run_at"],
-        rf_context=load_rf_context(),
+        label,
+        snapshot.utc_now_iso(),
+        rf_context=snapshot.load_rf_context(),
         enricher=enricher,
+        as_known=(old.get("mode") or {}).get("kind") == "as_known",
     )
-    snap.update({k: old[k] for k in ("id", "version") if k in old})
+    snap["derived_from"] = path.name
+    if previous is None and old.get("previous"):
+        archived_previous = path.with_name(old["previous"])
+        if archived_previous.is_file():
+            previous = archived_previous
     if previous:
         prev = json.loads(previous.read_text(encoding="utf-8"))
         snap["previous"] = previous.name
-        snap["changes"] = diff(prev, snap)
-    write_atomic(path, snap)
-    print(f"пересчитан {path.name}: выпуск {snap['release']}")
+        snap["changes"] = snapshot.diff(prev, snap)
+    out = snapshot.publish_snapshot(snap, path.parent, new_revision=True)
+    print(f"{path.name} → {out.name}: выпуск {snap['release']}")
+    return out
 
 
 def main() -> int:
@@ -77,26 +76,27 @@ def main() -> int:
         help="пересчитать готовые срезы версии текущим методом (без сети)",
     )
     args = ap.parse_args()
+    for key, start, end, _ in PERIODS:
+        path = snapshot.snapshot_path(snapshot.DEFAULT_OUT, start, end, args.version)
+        if not args.rescore and (not args.only or key == args.only) and path.exists():
+            ap.error(f"Версия уже существует: {path.name}. Выберите новое значение --version.")
     prev = None
-    if args.rescore:
-        for _key, start, end, _label in PERIODS:
-            path = snapshot.snapshot_path(snapshot.DEFAULT_OUT, start, end, args.version)
-            rescore(path, prev)
-            prev = path
-        return 0
     for key, start, end, label in PERIODS:
         path = snapshot.snapshot_path(snapshot.DEFAULT_OUT, start, end, args.version)
         if args.only and key != args.only:
             prev = path
             continue
-        out = snapshot.run(
-            start,
-            end,
-            label=f"{label}, версия {args.version}",
-            previous=prev,
-            version=args.version,
-            offline=not args.online,
-        )
+        if args.rescore:
+            out = rescore(path, prev)
+        else:
+            out = snapshot.run(
+                start,
+                end,
+                label=f"{label}, версия {args.version}",
+                previous=prev,
+                version=args.version,
+                offline=not args.online,
+            )
         print(f"{key}: {out.name}")
         prev = out
     return 0

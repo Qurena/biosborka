@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app.radar.models import Candidate
-from app.radar.sources import chembl, europepmc, orangebook, rospatent
+from app.radar.sources import chembl, europepmc, http, orangebook, rospatent
 from app.radar.sources.http import get_json
 
 LATE_PHASE = 3.0
@@ -148,7 +148,7 @@ def enrich_candidate(
             )
     except Exception as exc:
         res["errors"].append(f"Europe PMC: {type(exc).__name__}: {exc}")
-    if rospatent.api_key():
+    if rospatent.api_key() or http.is_cache_only():
         try:
             rp = rospatent.search(names, cache)
             if rp:
@@ -206,18 +206,20 @@ def enrich(
         except Exception as exc:
             stats["orange_book_error"] = f"{type(exc).__name__}: {exc}"
     chosen = select(candidates, scores, top_n, always)
+    offline = http.is_cache_only()
     with ThreadPoolExecutor(max_workers=workers) as pool:
 
         def texts(c):
             evs = [events_by_id[i] for i in c.event_ids if events_by_id and i in events_by_id]
             return [t for e in evs for t in (e.title, e.details.get("brief_summary", ""))]
 
-        results = list(
-            pool.map(
-                lambda c: (c.id, enrich_candidate(c, cache, fetch, ob_index, texts(c))), chosen
-            )
-        )
+        def enrich_one(c):
+            with http.cache_only(offline):
+                return c.id, enrich_candidate(c, cache, fetch, ob_index, texts(c))
+
+        results = list(pool.map(enrich_one, chosen))
     out = dict(results)
+    errors = sum(len(r["errors"]) for r in out.values())
     stats.update(
         {
             "candidates": len(out),
@@ -231,11 +233,12 @@ def enrich(
             ),
             "with_us_patents": sum(1 for r in out.values() if r["orange_book"]),
             "rospatent": (
-                "ключ не задан"
-                if not rospatent.api_key()
-                else sum(1 for r in out.values() if (r["rospatent"] or {}).get("n_ru_ea"))
+                sum(1 for r in out.values() if (r["rospatent"] or {}).get("n_ru_ea"))
+                if rospatent.api_key() or offline
+                else "ключ не задан"
             ),
-            "errors": sum(len(r["errors"]) for r in out.values()),
+            "errors": errors,
+            "partial": bool(errors or stats.get("orange_book_error")),
             "seconds": round(time.perf_counter() - t0, 1),
         }
     )

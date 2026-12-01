@@ -352,9 +352,6 @@ button.sm { padding: 4px 10px; font-size: 12px; }
 .tour-dots i.on { background: var(--teal); }
 .tour-nav { display: flex; justify-content: space-between; }
 .tour-wait { color: var(--muted); padding: 8px; }
-.tour-offer { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: grid; gap: 6px; max-width: 300px; padding: 14px 16px;
-  background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: 12px; box-shadow: var(--shadow-hover); }
-.tour-offer span { color: var(--muted); font-size: 13px; }
 
 .molecule { margin-top: 14px; display: grid; gap: 10px; }
 .molecule .story-row > div { color: var(--ink-2); }
@@ -499,6 +496,63 @@ details.why p { margin: 4px 0 0; color: var(--ink-2); }
 .fstep b { font-size: 17px; color: var(--navy); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .dossier-head { position: static; } }
 .score-pill { white-space: nowrap; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.release-head { justify-content: space-between; align-items: center; }
+.release-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.release-list { display: grid; gap: 8px; }
+.candidate-release-row { display: grid; align-items: start; gap: 10px 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .85fr) minmax(0, 1.25fr) auto;
+  padding: 13px 15px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow-wrap: anywhere; }
+.candidate-release-row h3, .candidate-release-row p, .catalog-event p { margin: 0; }
+.candidate-release-row .btn-link { white-space: nowrap; }
+.release-risk { color: var(--bad); }
+.source-disclosure { margin-top: 5px; font-size: 12px; }
+.source-disclosure summary { cursor: pointer; color: var(--navy); font-weight: 600; }
+.source-disclosure[open] { padding-bottom: 4px; }
+.source-disclosure .quote { margin: 5px 0; }
+.source-disclosure summary:focus-visible, .fold > summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.source-dates { margin: 5px 0; }
+.source-dates div { display: flex; flex-wrap: wrap; column-gap: 6px; }
+.source-dates dt { color: var(--muted); }
+.source-dates dd { margin: 0; font-variant-numeric: tabular-nums; }
+.program-signal { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 7px; }
+.program-signal p { margin: 4px 0; }
+.catalog-event { min-width: 150px; max-width: 320px; }
+.coverage-status { color: var(--muted); font-weight: 500; font-size: 12px; margin-left: auto; }
+.coverage-table { min-width: 550px; }
+.coverage-metrics { display: grid; gap: 4px; }
+.coverage-metrics div { display: grid; grid-template-columns: minmax(0, 18rem) 1fr; gap: 5px 12px; }
+.coverage-metrics dd { margin: 0; }
+#release-coverage code { overflow-wrap: anywhere; }
+#compare-form label { min-width: 0; }
+#compare-form select, #compare-form input { max-width: 100%; }
+.calc-meta, .calc-export, .calc-choice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.calc-export { justify-content: flex-end; margin-top: 12px; }
+.calc-sources { overflow-wrap: anywhere; }
+.calc-detail { margin-top: 12px; }
+.folds { grid-template-columns: minmax(0, 1fr); }
+#scen button[aria-pressed="true"], #pre button[aria-pressed="true"] { background: var(--teal-soft); color: var(--navy); border-color: var(--teal); }
+.dossier-head { overflow-wrap: anywhere; }
+.story-head { flex-wrap: wrap; }
+.dossier-stages { margin: 8px 0; }
+.dossier-stages p { margin: 4px 0; }
+.dossier-stages:empty { display: none; }
+.dossier-data { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 4px 12px; }
+.dossier-data dt { color: var(--muted); }
+.dossier-data dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .candidate-release-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .candidate-release-row .btn-link { justify-self: start; }
+}
+@media (max-width: 520px) {
+  .candidate-release-row, .coverage-metrics div { grid-template-columns: minmax(0, 1fr); }
+  .candidate-release-row .btn-link { min-height: 40px; }
+  .source-disclosure summary { min-height: 32px; display: list-item; align-content: center; }
+  .dossier-data { grid-template-columns: minmax(0, 1fr); }
+}
 .bar .dot { position: absolute; top: 50%; width: 14px; height: 14px; margin-left: -7px; transform: translateY(-50%);
   border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px #fff, 0 1px 3px rgba(16,38,61,.25); }
 .bar.is-stop .fill, .bar.is-stop .dot { background: var(--bad); opacity: .75; }

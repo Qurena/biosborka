@@ -19,7 +19,7 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-from app.radar.sources.http import utc_now_iso
+from app.radar.sources.http import Offline, is_cache_only, utc_now_iso
 
 API = "https://searchplatform.rospatent.gov.ru/patsearch/v0.2"
 DOC_URL = "https://searchplatform.rospatent.gov.ru/doc/{id}"
@@ -126,7 +126,8 @@ def search(
     """Патенты РФ и ЕАПВ, где упоминается молекула. None — нет ключа или нет запроса."""
     key = key or api_key()
     q = build_query(names)
-    if not key or not q:
+    offline = is_cache_only()
+    if not q or (not key and not offline):
         return None
     payload = {"q": q, "datasets": DATASETS, "limit": limit, "sort": "publication_date:desc"}
     path = None
@@ -137,6 +138,8 @@ def search(
         if path.exists():
             stored = json.loads(path.read_text(encoding="utf-8"))
             return summarize(stored["body"], q, stored["fetched_at"])
+    if offline:
+        raise Offline("Нет сохранённого ответа Роспатента")
     body = (post or _post)(f"{API}/search", payload, key)
     fetched = utc_now_iso()
     if path is not None:  # в кэш — только запрос и ответ, без ключа

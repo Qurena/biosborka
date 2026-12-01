@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 
 from app.radar import case_reference, market, pharmacoecon, recalc
+from app.radar.entities import PHASE_ORDER
 from app.radar.events import STOP_LABELS_RU
 from app.radar.models import EVENT_TYPES
 
@@ -30,6 +31,7 @@ GAP_STATUS = {
     "conflict": "противоречие источников",
     "not_applicable": "не применимо",
     "confirmed_zero": "подтверждённый ноль",
+    "unavailable": "источник недоступен",
 }
 
 
@@ -62,6 +64,71 @@ def _gap(field, status, why, ask=None, affects=None, question=None) -> dict:
     }
 
 
+def _molecule_details(raw: dict | None, c: dict) -> dict | None:
+    if not raw or not raw.get("publications"):
+        return raw
+    pubs = raw["publications"]
+    names = []
+    for name in (c["name"], *c["aliases"]):
+        words = re.findall(r"[^\W_]+", name.casefold())
+        if sum(map(len, words)) >= 4:
+            names.append(r"[^\w]*".join(map(re.escape, words)))
+    title_match = re.compile(r"(?<!\w)(?:" + "|".join(names) + r")(?!\w)") if names else None
+    items = [
+        p
+        for p in pubs.get("items", [])
+        if title_match and title_match.search((p.get("title") or "").casefold())
+    ]
+    return {**raw, "publications": {**pubs, "items": items, "count": len(items)}}
+
+
+def _program_stage(trials: list[dict]) -> dict | None:
+    phased = [t for t in trials if PHASE_ORDER.get(t["phase"], 0)]
+    return max(
+        phased,
+        key=lambda t: (PHASE_ORDER[t["phase"]], t["published_at"] or ""),
+        default=None,
+    )
+
+
+def _decision_reference(score: dict, readout: dict | None, team: dict | None) -> dict | None:
+    reason = score["main_reason"]
+    for item in score.get("constraints") or []:
+        if item.get("url") and item["reason"] in reason:
+            return {"url": item["url"], "label": item.get("source"), "date": item.get("date")}
+    if readout and readout.get("url"):
+        return {"url": readout["url"], "label": readout["source"], "date": readout.get("date")}
+    if score.get("action_source") == "team":
+        for step in (team or {}).get("steps", []):
+            source = step.get("source") or ""
+            doi = re.search(r"DOI (10\.\d+/[^\s]+[^\s.])", source)
+            if doi and "Одногрупповые" in (step.get("decision") or ""):
+                return {"url": f"https://doi.org/{doi.group(1)}", "label": source, "date": None}
+    return None
+
+
+def _patent_documents(ctx: dict, mol: dict | None) -> list[dict]:
+    search = (mol or {}).get("rospatent") or {}
+    papers = [
+        {**hit, "fetched_at": search.get("fetched_at"), "basis": "Совпадение по названию"}
+        for hit in search.get("hits", [])
+        if hit.get("office") in ("RU", "EA")
+    ]
+    for number in re.findall(r"выданный EA (\d{6})", ctx.get("patents") or ""):
+        reference = f"EA{number}B1"
+        if any(hit.get("id") == reference for hit in papers):
+            continue
+        papers.append(
+            {
+                "id": reference,
+                "office": "EA",
+                "url": f"https://patents.google.com/patent/{reference}/ru",
+                "basis": "Связь с кандидатом указана в закреплённой заметке команды",
+            }
+        )
+    return papers
+
+
 def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> dict:
     c = snapshot["candidates"][candidate_id]
     pinned = snapshot.get("rf_context")
@@ -77,6 +144,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         key=lambda e: e.get("event_date") or "",
     )
     s = c["score"]
+    mol = _molecule_details((snapshot.get("enrichment") or {}).get(candidate_id), c)
     gaps: list[dict] = []
     route = s["action"]
 
@@ -91,6 +159,8 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
             "source": src["name"],
             "record_id": src.get("record_id"),
             "event_type": ev["type"],
+            "study_countries": ev["countries"] if ev["phase"] != "Registration" else [],
+            "registration_jurisdictions": ev["countries"] if ev["phase"] == "Registration" else [],
             "kind": "registry",
             **extra,
         }
@@ -110,32 +180,42 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
             )
         )
     # 2. Препарат и схема
-    trials, seen = [], set()
+    trials_by_id: dict[str, dict] = {}
     partners = set()
     for e in evs:
         d = e["details"]
         for p in (d.get("co_administered") or {}).values():
             partners.update(p)
-        if e["source"]["name"] == "ctgov" and d.get("nct_id") not in seen:
-            seen.add(d.get("nct_id"))
+        src = e["source"]
+        tid = d.get("nct_id")
+        if src["name"] == "ctgov" and tid:
+            existing = trials_by_id.get(tid)
+            if existing and (existing["published_at"] or "") > (src.get("published_at") or ""):
+                continue
             role = _role(e, c)
-            trials.append(
-                {
-                    "nct_id": d.get("nct_id"),
-                    "title": e["title"],
-                    "phase": e["phase"],
-                    "status": d.get("overall_status"),
-                    "enrollment": d.get("enrollment"),
-                    "allocation": d.get("allocation"),
-                    "countries": e["countries"],
-                    "sponsor": e["sponsor"],
-                    "url": e["source"]["url"],
-                    "role": role,
-                    "role_label": ROLE_RU[role],
-                    "interventions": e["interventions"],
-                    "arms": d.get("arm_descriptions") or [],
-                }
-            )
+            trials_by_id[tid] = {
+                "nct_id": tid,
+                "title": e["title"],
+                "phase": e["phase"],
+                "status": d.get("overall_status"),
+                "enrollment": d.get("enrollment"),
+                "allocation": d.get("allocation"),
+                "countries": e["countries"],
+                "sponsor": e["sponsor"],
+                "url": src["url"],
+                "published_at": src.get("published_at"),
+                "fetched_at": src.get("fetched_at"),
+                "role": role,
+                "role_label": ROLE_RU[role],
+                "interventions": e["interventions"],
+                "arms": d.get("arm_descriptions") or [],
+                "controls": [
+                    name
+                    for name, arm_role in (d.get("arm_roles") or {}).items()
+                    if arm_role == "control"
+                ],
+            }
+    trials = list(trials_by_id.values())
     partners -= {c["name"], *c["aliases"]}
     comparator = ctx.get("comparator_rf")
     if not comparator:
@@ -327,14 +407,14 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         gaps.append(
             _gap(
                 "grls",
-                "not_checked",
+                "unavailable",
                 "Регистрацию в России (ГРЛС) мы не проверяли: реестр из нашей сети недоступен.",
                 "бизнес",
                 "производство",
                 "Зарегистрирован ли препарат или его аналог в ГРЛС?",
             )
         )
-    rp_checked = ((snapshot.get("enrichment") or {}).get(candidate_id) or {}).get("rospatent")
+    rp_checked = (mol or {}).get("rospatent")
     if ctx.get("patents") is None and rp_checked is None:
         gaps.append(
             _gap(
@@ -371,10 +451,19 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
             gaps.append(_gap(f"axis_{k}", "not_checked", ax["why"], None, route))
     cons = s.get("constraints") or []
     deal = recalc.profile_for(ctx)
+    revision = s["revision_trigger"]
+    if readout and readout.get("primary_met") is False:
+        revision = (
+            "Пересмотреть после клинической проверки первичной точки "
+            f"«{readout['primary_endpoint']}» "
+            f"в {readout['trial']}: нужны статистическое сравнение по группам и объяснение состава "
+            "анализируемой выборки."
+        )
     decision = {
         "action": s["action"],
         "status": s.get("status"),
         "source": "Эксперт" if s.get("action_source") == "team" else "Автоматическая гипотеза",
+        "reference": _decision_reference(s, readout, team),
         "decided_by": s.get("decided_by"),
         "decided_at": s.get("decided_at"),
         "auto_action": s.get("auto_action"),
@@ -405,7 +494,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         "merge_evidence": c["merge_evidence"],
         "used_with": sorted(partners),
         "scale": s.get("scale"),
-        "molecule": (snapshot.get("enrichment") or {}).get(candidate_id),
+        "molecule": mol,
         "team_dossier": team,
         "watchlist": any(e["details"].get("watchlist") for e in evs),
         "rf_context": {k: v for k, v in ctx.items() if k not in ("market", "demand")},
@@ -417,6 +506,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
             "cohort": cohort,
             "drug_and_regimen": {
                 "trials": trials,
+                "program_stage": _program_stage(trials),
                 "comparator_rf": comparator,
                 "conditions": c["conditions"],
             },
@@ -425,12 +515,13 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
             "rf_demand": market_block,
             "rf_demand_monthly": demand_block,
             "comparators": comparators,
+            "patent_documents": _patent_documents(ctx, mol),
             "product_hypothesis": {
                 "action": s["action"],
                 "auto_action": s.get("auto_action"),
                 "main_reason": s["main_reason"],
                 "main_risk": s["main_risk"],
-                "revision_trigger": s["revision_trigger"],
+                "revision_trigger": revision,
                 "next_action": s.get("next_action"),
                 "status": s.get("status"),
                 "score": s["score"],
@@ -446,6 +537,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         "gap_items": gaps,
         "snapshot": {
             "id": snapshot.get("id"),
+            "sha256": snapshot.get("_file_sha256"),
             "label": snapshot["label"],
             "period": snapshot["period"],
             "run_at": snapshot["run_at"],
@@ -466,6 +558,7 @@ def to_markdown(d: dict) -> str:
         f"Срез: {snap.get('id') or snap['label']} · период {snap['period'].get('from')}…"
         f"{snap['period'].get('to')} · запуск {snap['run_at']} · метод "
         f"{(snap.get('method') or {}).get('version', 'не указан')}",
+        f"SHA-256: {snap['sha256']}" if snap.get("sha256") else "",
         f"Ручные данные: {d.get('rf_context_version', 'не указано')}",
         "",
         f"## Решение: **{h['action']}** ({dec.get('source', 'Автоматическая гипотеза')}"
@@ -475,12 +568,21 @@ def to_markdown(d: dict) -> str:
         f"- Основной риск: {h['main_risk']}",
         f"- Условие пересмотра: {h['revision_trigger']}",
     ]
-    if dec.get("auto_action"):
+    ref = dec.get("reference")
+    if ref:
+        lines.append(f"- Источник основания: [{ref['label'] or 'документ'}]({ref['url']})")
+    if dec.get("decided_by"):
+        lines.append(
+            f"- Автор решения: {dec['decided_by']} · {dec.get('decided_at') or 'без даты'}"
+        )
+    if dec.get("auto_action") and dec["source"] == "Эксперт":
         lines.append(
             f"- История решения: автоматическая гипотеза «{dec['auto_action']}», "
             f"решение команды «{h['action']}» ({dec.get('decided_by') or 'команда'}, "
             f"{dec.get('decided_at') or 'дата не указана'})"
         )
+    elif dec.get("auto_action"):
+        lines.append(f"- Исходная автоматическая гипотеза: «{dec['auto_action']}»")
     if dec.get("route_limits"):
         lines.append(
             "- Ограничения маршрутов: "
@@ -518,6 +620,13 @@ def to_markdown(d: dict) -> str:
         "",
         "## 2. Препарат и схема лечения",
     ]
+    program = sec["drug_and_regimen"].get("program_stage")
+    if program:
+        lines.append(
+            f"- Стадия конкретного протокола: {program['phase']}, "
+            f"[CT.gov {program['nct_id']}]({program['url']}), "
+            f"запись от {program['published_at'] or 'дата не указана'}"
+        )
     for t in sec["drug_and_regimen"]["trials"]:
         lines.append(
             f"- [{t['nct_id']}]({t['url']}) {t['phase']} · {t['status']} · "
@@ -536,6 +645,10 @@ def to_markdown(d: dict) -> str:
             f"- {f['text']} [{f['source']}]({f['url']}) · {f.get('event_date')} / "
             f"{f.get('published_at')} / {f.get('fetched_at')}"
         )
+        if f.get("registration_jurisdictions"):
+            line += " · юрисдикция решения: " + ", ".join(f["registration_jurisdictions"])
+        if f.get("study_countries"):
+            line += " · страны исследования: " + ", ".join(f["study_countries"])
         if f.get("stop"):
             st = f["stop"]
             line += f" · причина дословно: «{st['quote']}» · разбор: {st['interpretation']}" + (
@@ -627,9 +740,18 @@ def to_markdown(d: dict) -> str:
         lines += ["", "## Что мы узнали о молекуле (ChEMBL, Europe PMC, FDA Orange Book)"]
         ch = mol.get("chembl")
         if ch:
+            ch_date = next(
+                (
+                    src.get("fetched_at")
+                    for src in mol.get("sources", [])
+                    if src["name"] == "ChEMBL"
+                ),
+                None,
+            )
             lines.append(
-                f"- Тип: {ch.get('type')}; стадия в мире: {ch.get('max_phase')}; "
-                f"первое одобрение: {ch.get('first_approval') or 'нет'} ({ch.get('url')})"
+                f"- Запись о молекуле в [ChEMBL]({ch.get('url')}): тип {ch.get('type')}, "
+                f"стадия {ch.get('max_phase')}, первое одобрение "
+                f"{ch.get('first_approval') or 'не указано'}, загрузка {ch_date or 'не указана'}"
             )
         for mech in mol.get("mechanisms", [])[:1]:
             lines.append(f"- Механизм: {mech.get('moa')}")
@@ -642,7 +764,10 @@ def to_markdown(d: dict) -> str:
             )
         pubs = mol.get("publications") or {}
         if pubs.get("count"):
-            lines.append(f"- Публикаций: {pubs['count']} ({pubs.get('search_url')})")
+            lines.append(
+                f"- Публикаций с названием кандидата в заголовке: {pubs['count']} "
+                f"({pubs.get('search_url')})"
+            )
             lines += [f"  - [{p['title']}]({p['url']}) {p.get('date')}" for p in pubs["items"]]
         rp = mol.get("rospatent")
         if rp:
@@ -658,6 +783,19 @@ def to_markdown(d: dict) -> str:
         ob = mol.get("orange_book")
         if ob:
             lines.append(f"- Патенты США действуют до {ob['last_expiry']}, всего {ob['n_patents']}")
+    ctx = d.get("rf_context") or {}
+    lines += [
+        "",
+        "## Права и путь реализации",
+        "- Территория оценки: Россия. Доступность прав требует подтверждения правообладателя.",
+        f"- Патенты и технология: {h['rights_and_patents'] or 'требуют проверки'}",
+    ]
+    if ctx.get("patents_source"):
+        lines.append(f"- Основание: {ctx['patents_source']}")
+    for p in sec.get("patent_documents", []):
+        lines.append(f"- [{p.get('title') or p['id']}]({p['url']}): {p['basis']}")
+    if dp and dp.get("rights_note"):
+        lines.append(f"- Условия сделки: {dp['rights_note']}")
     lines += [
         "",
         "## 5. Что нужно уточнить",

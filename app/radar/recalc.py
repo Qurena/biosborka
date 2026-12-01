@@ -52,6 +52,8 @@ REQUIRED_INPUTS = [
     ("access_share", "Доля пациентов с доступом к оплате", "бизнес"),
     ("uptake_share", "Доля назначений среди имеющих доступ", "клиницист"),
     ("months_on_therapy", "Длительность курса, мес.", "клиницист"),
+    ("regimen_and_pack", "Режим лечения, единица дозирования и фасовка", "клиницист и бизнес"),
+    ("net_price_per_pack", "Чистая цена физической упаковки, ₽", "бизнес"),
     ("net_price_rub", "Чистая цена единицы, ₽", "бизнес"),
     ("variable_cost_rub", "Закупочные и переменные затраты, ₽", "бизнес"),
     ("royalty_share", "Роялти правообладателю, доля", "бизнес"),
@@ -81,8 +83,14 @@ def for_candidate(
     """Расчёт сделки для кандидата. mode=own — только собственный профиль кандидата;
     mode=training — явный учебный пример BMS-986365 (с подписью и сменой названия)."""
     prof = profile_for(ctx)
-    if mode == "training":
+    use_pinned = mode == "own" or (
+        (prof or {}).get("asset") == TRAINING_ASSET and prof.get("kind") == "training"
+    )
+    pinned = (ctx or {}) if use_pinned else {}
+    demand_profile = pinned.get("demand")
+    if mode == "training" and not (use_pinned and prof):
         prof = {**TRAINING_PROFILE, "params": {}}
+    context = {"cohort": pinned.get("cohort"), "demand_profile": demand_profile}
     if prof is None:
         return {
             "status": "insufficient_data",
@@ -96,8 +104,11 @@ def for_candidate(
             "after": None,
             "changes": [],
             "explanation": [],
+            **context,
         }
-    res = compare(cand, scenario, overrides, prof["params"])
+    # A legacy explicit training request against another candidate uses example economics
+    # without applying that candidate's evidence or portfolio score to the example.
+    res = compare(cand if use_pinned else {}, scenario, overrides, prof["params"])
     asset = prof.get("asset", cand["name"])
     return {
         "status": "ready",
@@ -106,6 +117,8 @@ def for_candidate(
         "profile": {k: v for k, v in prof.items() if k != "params"},
         "asset": asset,
         "label": prof.get("label"),
+        "deal_sources": (pinned.get("license") or {}).get("sources"),
+        **context,
         **res,
     }
 

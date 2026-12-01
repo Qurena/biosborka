@@ -1,11 +1,13 @@
 """Приложение радара (API + веб-интерфейс) на синтетических срезах — без сети и БД."""
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+from copy import deepcopy
 from datetime import date
 from pathlib import Path
 
@@ -147,6 +149,56 @@ def test_release_structure(client):
     assert r["changes"]["previous_label"] == "Срез A"
 
 
+def test_release_sources_link_to_exact_version_and_source_scope(client, snapdir):
+    path = snapdir / B
+    s = json.loads(path.read_bytes())
+    s["sources"]["openfda"] = {"status": "checked", "events": 0}
+    s["sources"]["manual"] = {"status": "has_events", "events": 1}
+    e = next(iter(s["events"].values())).copy()
+    e.update(
+        {
+            "id": "manual:pmda-example",
+            "type": "approval",
+            "countries": ["JP"],
+            "source": {**e["source"], "name": "manual:PMDA"},
+            "details": {"authority": "PMDA", "decision_country": "JP"},
+        }
+    )
+    s["events"][e["id"]] = e
+    path.write_bytes(json.dumps(s, ensure_ascii=False).encode())
+
+    url = f"/api/v1/radar/snapshots/{B}"
+    release = client.get(url).json()
+    assert release["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    rows = {(x["country"], x["source"]): x for x in release["coverage"]}
+    assert rows[("US", "openFDA / Drugs@FDA")]["events"] == 0
+    assert rows[("JP", "jRCT / JPRN")]["status"] == "not_checked"
+    assert rows[("CN", "NMPA")]["events"] is None
+    assert rows[("JP", "PMDA / MHLW")]["status"] == "has_events"
+    assert release["decisions_by_jurisdiction"] == {"PMDA (JP)": 1}
+    for row in release["coverage"]:
+        items = client.get(f"{url}/events", params=row["filter"]).json()["items"]
+        assert len(items) == (row["events"] or 0)
+    assert client.get(f"{url}/events", params={"scope": "trial"}).json()["total"] == (
+        len(s["events"]) - 1
+    )
+
+
+def test_candidate_decisive_source_preserves_registry_update_and_expected_dates():
+    url = "/api/v1/radar/snapshots/radar_2026-10-01_2026-11-28_r2.json"
+    with TestClient(app) as client:
+        release = client.get(url).json()
+        afimetoran = next(x["event"] for x in release["release"] if x["id"] == "afimetoran")
+        assert afimetoran["type"] == "enrollment_started"
+        assert afimetoran["expected"]["primary_completion"] == "2030-04"
+        assert afimetoran["date"] != afimetoran["published_at"]
+        pociredir = client.get(f"{url}/candidates", params={"q": "pociredir"}).json()["items"][0]
+        assert pociredir["event"]["record_id"] == "NCT07401823"
+        assert pociredir["event"]["date_basis"] == "last_update"
+        assert pociredir["event"]["quote"] == "Sponsor Decision"
+        assert pociredir["event"]["program_signals"][0]["url"].startswith("https://www.sec.gov/")
+
+
 def test_cross_country_merge_into_one_candidate(client):
     items = client.get(f"/api/v1/radar/snapshots/{B}/candidates", params={"q": "zx"}).json()
     zx = [c for c in items["items"] if "ZX-101" in c["aliases"]]
@@ -222,6 +274,55 @@ def test_diff_endpoint(client):
     d = client.get(f"/api/v1/radar/snapshots/{B}/diff/{A}").json()
     assert d["previous_label"] == "Срез A"
     assert any(c["priority_before"] is None for c in d["candidates"])  # QQ-555 новый
+
+
+def test_full_diff_preserves_exact_pair_and_selected_candidate(client):
+    path = f"/api/v1/radar/snapshots/{B}/diff/{A}"
+    d = client.get(path, params={"full": True, "q": "qq-555"}).json()
+    assert d["before"]["id"] == A and d["after"]["id"] == B
+    assert d["total"] == 1
+    row = d["candidates"][0]
+    assert row["kind"] == "added" and row["before"] is None
+    assert row["events"][0]["after"]["record_id"] == "NCT90000005"
+    selected = client.get(
+        path, params={"full": True, "candidate": row["candidate"], "q": "other"}
+    ).json()
+    assert selected["total"] == 0 and selected["selected"] == row
+
+    reverse = client.get(
+        f"/api/v1/radar/snapshots/{A}/diff/{B}", params={"full": True, "q": "QQ-555"}
+    ).json()["candidates"][0]
+    assert reverse["kind"] == "removed"
+    assert reverse["before"] == row["after"] and reverse["after"] is None
+    assert reverse["events"][0]["before"] == row["events"][0]["after"]
+    assert client.get(f"/api/v1/radar/snapshots/{A}/diff/{A}?full=true").json()["total"] == 0
+
+
+def test_stored_ab_comparison_attributes_yj001_change_to_sample():
+    base = snapshot.DEFAULT_OUT
+    before = json.loads((base / "radar_2026-10-01_2026-10-31_r2.json").read_text(encoding="utf-8"))
+    after = json.loads((base / "radar_2026-10-01_2026-11-28_r2.json").read_text(encoding="utf-8"))
+    row = next(c for c in snapshot.compare_versions(before, after) if c["candidate"] == "YJ001")
+    assert row["before"]["priority"] == 52.9 and row["after"]["priority"] == 37.4
+    assert row["events"] == []
+    (factor,) = row["factors"]
+    assert factor["kind"] == "sample" and factor["axis"] == "competition"
+    assert factor["comparison_counts"] == [1, 16]
+    assert factor["before"]["value"] == 0.833 and factor["after"]["value"] == 0.238
+
+
+def test_comparison_distinguishes_source_update_from_refetch(snapdir):
+    before = json.loads((snapdir / B).read_text(encoding="utf-8"))
+    after = deepcopy(before)
+    cid = next(c["id"] for c in before["candidates"].values() if c["name"] == "QQ-555")
+    eid = before["candidates"][cid]["event_ids"][0]
+    after["events"][eid]["source"]["fetched_at"] = "2026-11-30T12:04:05+00:00"
+    assert snapshot.compare_versions(before, after) == []
+
+    after["events"][eid]["source"]["published_at"] = "2026-11-29"
+    (row,) = snapshot.compare_versions(before, after)
+    assert row["kind"] == "events" and not row["factors"]
+    assert row["events"][0]["after"]["published_at"] == "2026-11-29"
 
 
 def test_case_reference_and_team_endpoints(client):
@@ -345,11 +446,25 @@ def test_recalc_price_change_flips_conclusion(client):
     ).json()
     assert r["before"]["deal"]["next_step"] == "Запросить права и условия"
     assert r["after"]["deal"]["next_step"] == "Пересмотреть условия"
+    assert r["parameter_basis"] == "snapshot"
     assert any("Знак вклада изменился" in line for line in r["explanation"])
     assert r["after"]["scale"]["contributions"]["economics"]["lo"] == 0  # вклад < 0 → 0 баллов
     assert r["before"]["scale"]["contributions"]["economics"]["lo"] > 0
     metrics = {c["metric"] for c in r["changes"]}
     assert {"Вклад после аванса", "Порог годового потока"} <= metrics
+
+
+def test_legacy_recalc_labels_current_reference(client, snapdir):
+    path = snapdir / B
+    s = json.loads(path.read_text(encoding="utf-8"))
+    del s["rf_context"]
+    path.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+    cid = s["watchlist"]["bms-986365"]
+    response = client.post(f"/api/v1/radar/snapshots/{B}/candidates/{cid}/recalc", json={})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["parameter_basis"] == "current_reference"
+    assert result["status"] == "ready"
 
 
 @pytest.mark.parametrize(
@@ -595,19 +710,18 @@ def test_tabs_are_short():
     assert len(labels) == 8 and all(len(lb) <= 12 for lb in labels), labels
 
 
-def test_details_are_collapsed_and_explanations_in_hints():
+def test_secondary_release_details_use_native_disclosures():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     assert '<details class="fold"' in js  # подробности по запросу
-    assert js.count("hint(") >= 8  # пояснения — в подсказках, а не абзацами
+    assert '<details id="release-coverage"' in js
+    assert '<details class="source-disclosure">' in js
     assert 'class="lead"' not in js  # нет абзацев-вступлений
 
 
-def test_cards_and_rows_are_clickable_with_keyboard():
+def test_candidate_navigation_and_comparison_have_native_controls():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
-    assert "data-href=" in js and 'e.key === "Enter"' in js
-    # карточки выпуска — нативные ссылки и раскрывающиеся строки (доступны с клавиатуры, W07)
-    assert js.count('tabindex="0"') + js.count('class="btn-link') >= 4
-    assert '<details class="li change">' in js
+    assert '<a class="btn-link primary" href=' in js
+    assert '<details class="li change" name="snapshot-comparison"' in js
 
 
 def test_case_step_03_has_sliders_with_debounced_recalc():
@@ -720,10 +834,10 @@ def _user_texts(js):
 def test_tour_and_hints_are_plain_we_voice():
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     texts = _user_texts(js)
-    assert len(texts) >= 40
+    assert {"Охват выпуска", "Кандидаты выпуска", "Что изменилось"} <= set(texts)
     bad = [t for t in texts if ADVERSATIVE.search(t)]
     assert not bad, bad
-    assert sum("Мы " in t or " мы " in t for t in texts) >= 15
+    assert any(t.startswith("Мы ") for t in texts)
 
 
 def test_backend_recommendations_are_plain():

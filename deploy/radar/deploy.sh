@@ -11,14 +11,32 @@ scp -q "/tmp/biosborka-$REV.tgz" "$TARGET:/tmp/"
 ssh "$TARGET" "REV=$REV FULL_REV=$FULL_REV bash -s" <<'REMOTE'
 set -euo pipefail
 id biosborka >/dev/null 2>&1 || sudo useradd --system --home /opt/biosborka --shell /usr/sbin/nologin biosborka
-sudo mkdir -p /opt/biosborka/releases/$REV
-sudo tar -xzf /tmp/biosborka-$REV.tgz -C /opt/biosborka/releases/$REV
-echo "$FULL_REV" | sudo tee /opt/biosborka/releases/$REV/REVISION >/dev/null
-# срезы, построенные на сервере, переживают выкладку; эталонные срезы из git обновляются
-sudo mkdir -p /opt/biosborka/shared/snapshots /opt/biosborka/shared/data
-sudo cp -f /opt/biosborka/releases/$REV/snapshots/*.json /opt/biosborka/shared/snapshots/
-sudo rm -rf /opt/biosborka/releases/$REV/snapshots
-sudo ln -sfn /opt/biosborka/shared/snapshots /opt/biosborka/releases/$REV/snapshots
+archive="/tmp/biosborka-$REV.tgz"
+release="/opt/biosborka/releases/$REV"
+shared="/opt/biosborka/shared/snapshots"
+staging="$(mktemp -d)"
+trap 'rm -rf "$staging"' EXIT
+sudo mkdir -p "$release" "$shared" /opt/biosborka/shared/data
+sudo tar -xzf "$archive" --exclude='snapshots' -C "$release"
+tar -xzf "$archive" -C "$staging" snapshots
+echo "$FULL_REV" | sudo tee "$release/REVISION" >/dev/null
+# Ревизия, уже доступная по публичной ссылке, сохраняет исходное содержимое.
+for src in "$staging"/snapshots/*.json; do
+  dst="$shared/${src##*/}"
+  if ! sudo test -e "$dst"; then
+    tmp="$(sudo mktemp "$shared/.incoming.XXXXXXXX")"
+    sudo install -m 0644 "$src" "$tmp"
+    if ! sudo ln -T "$tmp" "$dst" && ! sudo test -e "$dst"; then
+      sudo rm -f "$tmp"
+      exit 1
+    fi
+    sudo rm -f "$tmp"
+  fi
+  if ! sudo cmp -s "$src" "$dst"; then
+    echo "Сохранена опубликованная версия ${src##*/}. Для данных из git нужен новый номер версии." >&2
+  fi
+done
+sudo ln -sfnT "$shared" "$release/snapshots"
 sudo ln -sfn /opt/biosborka/shared/data /opt/biosborka/releases/$REV/data
 if [ ! -x /opt/biosborka/venv/bin/uvicorn ]; then
   sudo python3 -m venv /opt/biosborka/venv

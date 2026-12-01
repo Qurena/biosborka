@@ -13,7 +13,9 @@ import logging
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -31,6 +33,26 @@ class FetchError(RuntimeError):
     pass
 
 
+class Offline(FetchError):
+    """Режим повтора: ответа нет в архиве, а сеть запрещена."""
+
+
+_CACHE_ONLY = ContextVar("radar_cache_only", default=False)
+
+
+def is_cache_only() -> bool:
+    return _CACHE_ONLY.get()
+
+
+@contextmanager
+def cache_only(enabled: bool = True) -> Iterator[None]:
+    token = _CACHE_ONLY.set(enabled)
+    try:
+        yield
+    finally:
+        _CACHE_ONLY.reset(token)
+
+
 def utc_now_iso() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat()
 
@@ -44,6 +66,8 @@ def fetch(
     sleep: Callable[[float], None] = time.sleep,
     opener: Callable = urllib.request.urlopen,
 ) -> bytes:
+    if is_cache_only():
+        raise Offline(f"Нет сохранённого ответа для {url}")
     if urlsplit(url).scheme.lower() not in ("http", "https"):
         raise FetchError(f"Разрешены только http(s)-адреса: {url}")
     request = urllib.request.Request(
@@ -67,14 +91,6 @@ def fetch(
     raise FetchError(f"Не удалось загрузить {url}: {last}") from last
 
 
-class Offline(FetchError):
-    """Режим повтора: ответа нет в архиве, а сеть запрещена."""
-
-
-# Режим «повтор по сохранённым данным» (R07, R11): реестры читаются только из архива ответов.
-OFFLINE = False
-
-
 def get_json(
     url: str,
     cache_dir: Path | None = None,
@@ -90,7 +106,7 @@ def get_json(
         if path.exists() and not refresh:
             stored = json.loads(path.read_text(encoding="utf-8"))
             return stored["body"], stored["fetched_at"]
-    if OFFLINE:
+    if is_cache_only():
         raise Offline(f"Нет сохранённого ответа для {url}")
     body = json.loads((fetcher or fetch)(url).decode("utf-8"))
     fetched_at = utc_now_iso()
