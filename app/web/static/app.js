@@ -1650,15 +1650,19 @@ function renderPharmaco(box) {
 // Каждое направление двигается ползунком от 0 до 4; «нет данных» снимает оценку. Можно загрузить
 // оценки любой молекулы среза и посмотреть, что меняет итог. Решений по кандидатам вкладка не меняет.
 function stackBar(contribs) {
+  // Ширина блока равна весу направления. Внутри блока заливка показывает подтверждённую часть
+  // вклада, светлый тон показывает разброс, пустое место показывает, чего не хватает до максимума.
   const segs = Object.values(contribs);
-  return `<div class="stack-wrap"><div class="stack-score" role="img" aria-label="Вклад направлений в оценку">
-    ${segs.map((v) => {
+  const score = (v) => v.lo === null ? "нет данных" : `${nf(v.lo, 0)}${v.hi !== v.lo ? "–" + nf(v.hi, 0) : ""} из 4`;
+  return `<div class="stack-wrap" role="img" aria-label="Вклад направлений в оценку">
+    <div class="stack-score">${segs.map((v) => {
       const known = v.lo !== null;
-      const fixed = known ? v.from / v.weight * 100 : 0, range = known ? (v.to - v.from) / v.weight * 100 : 100;
-      const tip = `${v.label}, вес ${nf(v.weight)}. ${known ? `Оценка ${nf(v.lo, 1)}${v.hi !== v.lo ? "–" + nf(v.hi, 1) : ""} из 4, вклад ${nf(v.from, 1)}${v.to !== v.from ? "–" + nf(v.to, 1) : ""} из ${nf(v.weight)}.` : "Данных нет, вклад от 0 до " + nf(v.weight) + "."}${v.why ? " " + v.why : ""}`;
-      return `<div class="ss-seg" style="flex:${v.weight}" data-tip="${esc(tip)}" tabindex="0"><div class="ss-fix g${known ? Math.round((v.lo + v.hi) / 2) : "q"}" style="width:${fixed}%"></div><div class="ss-unc" style="width:${range}%"></div><span>${esc(v.label)}</span></div>`;
+      const fixed = known ? v.from / v.weight * 100 : 0, range = known ? (v.to - v.from) / v.weight * 100 : 0;
+      const tone = known ? "g" + Math.round((v.lo + v.hi) / 2) : "gq";
+      const tip = `${v.label}, вес ${nf(v.weight)}. ${known ? `Оценка ${score(v)}, вклад ${nf(v.from, 1)}${v.to !== v.from ? "–" + nf(v.to, 1) : ""} из ${nf(v.weight)}.` : `Данных нет, вклад может быть от 0 до ${nf(v.weight)}.`}${v.why ? " " + v.why : ""}`;
+      return `<div class="ss-seg ${tone}" style="flex:${v.weight}" data-tip="${esc(tip)}" tabindex="0"><div class="ss-fix" style="width:${fixed}%"></div><div class="ss-unc" style="width:${range}%"></div></div>`;
     }).join("")}</div>
-    <div class="ss-axis"><span style="left:0">0</span><span style="left:40%">40</span><span style="left:65%">65</span><span style="left:100%">100</span></div></div>`;
+    <ul class="stack-legend">${segs.map((v) => `<li><span class="sw ${v.lo === null ? "gq" : "g" + Math.round((v.lo + v.hi) / 2)}"></span><b>${esc(v.label)}</b><span>${esc(score(v))}, вес ${nf(v.weight)}</span></li>`).join("")}</ul></div>`;
 }
 async function viewScale(params = {}) {
   const meth = state.method || (state.method = await api("/methodology"));
@@ -1705,7 +1709,7 @@ async function viewScale(params = {}) {
       const r = await api("/scale", { method: "POST", body: { scores, weights: meth.weights } });
       box.innerHTML = `<div class="card"><div class="score-head"><span class="huge">${nf(r.s_min, 0)}${Math.round(r.s_max) !== Math.round(r.s_min) ? "–" + nf(r.s_max, 0) : ""}</span><span class="small muted">из 100</span>${queueBadge(r)}</div>
         ${stackBar(r.contributions)}
-        <p class="small muted">Тёмная часть уже подтверждена оценками, светлая показывает, сколько может добавить направление без данных или с разбросом. Наведите на часть полосы, чтобы увидеть объяснение.</p>
+        <p class="small muted">Ширина блока равна весу направления, заливка показывает набранную часть. Наведите на блок, чтобы прочитать объяснение.</p>
         ${intervalBar(r, true)}
         <p class="small muted">Заполнено ${nf(r.coverage_pct)}% веса. Это ручной подбор значений, он не меняет решение по кандидату и не означает вероятность успеха.</p>
         ${r.stops.length ? `<p class="err">Стоп маршрута: ${esc(r.stops.join(", "))}</p>` : ""}</div>`;
@@ -2089,7 +2093,7 @@ const TOURS = {
     { sel: "#prof", title: "Готовые примеры", text: "Примеры заполняют все направления разом. Нажмите кнопку ниже, и мы загрузим пример «Нет прав»: при высоком балле он показывает стоп маршрута.",
       action: ["Загрузить пример «Нет прав»", () => { const a = [...document.querySelectorAll("#prof a")].find((x) => x.textContent.includes("Нет прав")); if (a) a.click(); }] },
     { sel: "#sres .score-head", wait: 500, title: "Итог", text: "Крупное число показывает итог по шкале. Если есть пробелы, показываем диапазон от худшего до лучшего случая." },
-    { sel: "#sres .stack-score", title: "Из чего сложилась оценка", text: "Ширина части равна весу направления. Тёмная заливка уже подтверждена, светлая показывает возможный добор. Наведите на часть, чтобы прочитать объяснение." },
+    { sel: "#sres .stack-score", title: "Из чего сложилась оценка", text: "Ширина блока равна весу направления. Заливка показывает набранную часть, светлый тон показывает разброс оценки. Под полосой подписаны направления и их оценки." },
     { sel: "#sres .bar", title: "Полоса и пороги", text: "Отметки 40 и 65 делят очередь: ниже 40 отложить, выше 65 углубить разбор. Если диапазон пересекает порог, мы советуем уточнить решающий факт." },
     { sel: "#sres .err", title: "Стоп маршрута", text: "Ноль по клинике, правам или исполнению закрывает маршрут при любом итоге. Поэтому высокий балл не отменяет стоп." },
   ],
