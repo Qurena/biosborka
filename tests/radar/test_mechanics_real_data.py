@@ -244,10 +244,8 @@ def test_api_filters_and_events(api_client, name):
     pot = api_client.get(
         f"{V}/snapshots/{name}/candidates", params={"sort": "potential", "limit": 50}
     ).json()
-    assert all(
-        x["queue"]["s_max"] >= 65 and x["queue"]["s_max"] - x["queue"]["s_min"] >= 30
-        for x in pot["items"]
-    )
+    release = {c["id"] for c in api_client.get(f"{V}/snapshots/{name}?limit=10").json()["release"]}
+    assert all(x["queue"]["s_max"] >= 80 and x["id"] not in release for x in pot["items"])
     types = api_client.get(f"{V}/snapshots/{name}/events?limit=1").json()["types"]
     for t in types:
         ev = api_client.get(f"{V}/snapshots/{name}/events", params={"type": t, "limit": 200}).json()

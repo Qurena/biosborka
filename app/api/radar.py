@@ -315,6 +315,9 @@ def get_release(name: str, limit: int = Query(50, ge=1, le=500)):
     }
 
 
+POTENTIAL_CEILING = 80
+
+
 @router.get("/snapshots/{name}/candidates")
 def list_candidates(
     name: str,
@@ -353,11 +356,13 @@ def list_candidates(
         def scale(c):
             return c["score"].get("scale") or {}
 
+        # Потолок 80 и выше, в выпуск пока не попали: данные могут поднять их в начало.
+        released = set(s.get("release") or [])
         items = [
             c
             for c in items
-            if (scale(c).get("s_max") or 0) >= 65
-            and (scale(c).get("s_max") or 0) - (scale(c).get("s_min") or 0) >= 30
+            if (scale(c).get("s_max") or 0) >= POTENTIAL_CEILING
+            and c["id"] not in released
             and c["score"]["priority"] > 0
         ]
         items.sort(key=lambda c: (-scale(c).get("s_max", 0), -c["score"]["priority"], c["id"]))
