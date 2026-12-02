@@ -1041,29 +1041,45 @@ function moleculeCard(m) {
   return fold("Молекула и мировой контекст", rows.map(([k, v]) => `<div class="story-row"><span>${k}</span><div>${v}</div></div>`).join(""));
 }
 function demandYears(dm) {
-  const price = dm.inputs?.net_price_per_pack;
-  return lineChart(dm.years.map((y) => ({ label: String(y.year), value: y.packs ?? y.patient_months, y })),
-    { label: dm.years.some((y) => y.packs != null) ? "Упаковки по годам" : "Месяцы лечения по годам", fmt: (v) => nf(v, 0),
-      tip: (p) => `${p.label}: ${nf(p.y.new, 1)} начали лечение, ${nf(p.y.patient_months, 1)} пациенто-месяцев, ${nf(p.y.packs, 0)} упаковок` })
-    + `<details class="mini-fold"><summary>Таблица</summary><div class="table-wrap"><table><thead><tr><th>Год</th><th class="num">Начали лечение</th><th class="num">Пациенто-месяцы</th><th class="num">Упаковки</th><th class="num">Выручка, ₽</th><th class="num">Условная выручка, ₽</th></tr></thead><tbody>
-    ${dm.years.map((y, i) => { const cv = (dm.conventional || [])[i] || {}; return `<tr><td>${y.year}</td><td class="num">${nf(y.new, 1)}</td><td class="num">${nf(y.patient_months, 1)}</td><td class="num">${nf(y.packs, 0)}</td><td class="num">${nf(y.revenue_rub)}${y.revenue_rub == null ? `<span class="fx">${esc(fxRevenue(y.packs, price))}</span>` : ""}</td><td class="num">${nf(cv.revenue_rub)}${cv.revenue_rub == null ? `<span class="fx">пациенто-месяцы × цена месяца</span>` : ""}</td></tr>`; }).join("")}
-  </tbody></table></div></details>${dm.missing.length ? `<p class="note">Не хватает данных: ${esc(dm.missing.join(", "))}</p>` : ""}`;
+  const packs = dm.years.some((y) => y.packs != null);
+  const revenue = dm.years.some((y) => y.revenue_rub != null);
+  return `<div class="chart-table">${lineChart(dm.years.map((y) => ({ label: String(y.year), value: packs ? y.packs : y.patient_months, y })),
+    { label: packs ? "Упаковки по годам" : "Месяцы лечения по годам", width: 620, height: 250, fmt: (v) => nf(v, 0),
+      tip: (p) => `${p.label}: ${nf(p.y.new, 1)} начали лечение, ${nf(p.y.patient_months, 1)} пациенто-месяцев, ${nf(p.y.packs, 0)} упаковок` })}
+    <div class="table-wrap compact"><table><thead><tr><th>Год</th><th class="num">Начали</th><th class="num">${packs ? "Упаковки" : "Пац.-мес."}</th>${revenue ? '<th class="num">Выручка, млн ₽</th>' : ""}</tr></thead><tbody>
+    ${dm.years.map((y) => `<tr><th scope="row">${y.year}</th><td class="num">${nf(y.new, 0)}</td><td class="num">${nf(packs ? y.packs : y.patient_months, 0)}</td>${revenue ? `<td class="num">${nf(y.revenue_rub == null ? null : y.revenue_rub / 1e6, 1)}</td>` : ""}</tr>`).join("")}
+  </tbody></table></div></div>${dm.missing.length ? `<p class="note">Не хватает данных: ${esc(dm.missing.join(", "))}</p>` : ""}`;
 }
 
 // Линейный график: точка показывает число при наведении, нажатие закрепляет подпись.
-function lineChart(points, { unit = "", fmt = (v) => nf(v, 0), label = "", height = 180, tip } = {}) {
+// Плавная линия через точки (Catmull-Rom в кривые Безье), без выбросов за точки.
+function smoothPath(pts) {
+  if (pts.length < 3) return "M" + pts.map((p) => p.join(",")).join(" L");
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    const lo = Math.min(p1[1], p2[1]), hi = Math.max(p1[1], p2[1]);
+    c1[1] = Math.min(hi, Math.max(lo, c1[1])); c2[1] = Math.min(hi, Math.max(lo, c2[1]));
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function lineChart(points, { unit = "", fmt = (v) => nf(v, 0), label = "", height = 180, width = 640, tip } = {}) {
   const vals = points.map((p) => p.value).filter((v) => v != null);
   if (!vals.length) return `<p class="small muted">Для графика пока нет чисел.</p>`;
-  const W = 640, H = height, L = 46, Rt = 16, T = 18, B = 26;
+  const W = width, H = height, L = 46, Rt = 16, T = 22, B = 26;
   const max = Math.max(...vals) * 1.12 || 1;
-  const x = (i) => L + (points.length === 1 ? (W - L - Rt) / 2 : i * (W - L - Rt) / (points.length - 1));
+  const P = 16;
+  const x = (i) => L + P + (points.length === 1 ? (W - L - Rt - P) / 2 : i * (W - L - Rt - P) / (points.length - 1));
   const y = (v) => T + (H - T - B) * (1 - v / max);
   const path = points.map((p, i) => p.value == null ? null : `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).filter(Boolean);
   const ticks = [0, max / 2, max].map((v) => `<line x1="${L}" x2="${W - Rt}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="lc-grid"/><text x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" class="lc-ax">${esc(fmt(v))}</text>`).join("");
   return `<figure class="lchart">${label ? `<figcaption class="small muted">${esc(label)}${unit ? ", " + esc(unit) : ""}</figcaption>` : ""}
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${ticks}
-      <polyline points="${path.join(" ")}" class="lc-line"/>
-      <polygon points="${L},${y(0)} ${path.join(" ")} ${x(points.length - 1)},${y(0)}" class="lc-area"/>
+      ${(() => { const pts = points.map((p, i) => p.value == null ? null : [Number(x(i).toFixed(1)), Number(y(p.value).toFixed(1))]).filter(Boolean); const d = smoothPath(pts);
+        return `<path d="${d} L${pts.at(-1)[0]},${y(0)} L${pts[0][0]},${y(0)} Z" class="lc-area"/><path d="${d}" class="lc-line"/>`; })()}
       ${points.map((p, i) => `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="lc-ax">${esc(p.label)}</text>${p.value == null ? "" : `
       <g class="lc-pt" tabindex="0" data-tip="${esc(tip ? tip(p) : `${p.label}: ${fmt(p.value)}${unit ? " " + unit : ""}`)}">
         <circle cx="${x(i).toFixed(1)}" cy="${y(p.value).toFixed(1)}" r="12" class="lc-hit"/>
@@ -1167,19 +1183,6 @@ function calcDownload(button, report) {
   };
 }
 
-function calcSource(text) {
-  return String(text).split(/(https?:\/\/[^\s()<>"']+)/).map((part, index) => index % 2
-    ? `<a href="${esc(part)}" target="_blank" rel="noopener">${esc(registryName(part))} ↗</a>`
-    : esc(part)).join("");
-}
-
-function assumptionsList(sources = {}) {
-  if (!Object.keys(sources).length) return "";
-  const labels = Object.fromEntries(DEMAND_FORM.map(([key, label, code]) => [code || key, label]));
-  return `<div class="calc-sources">${Object.entries(sources).map(([key, source]) =>
-    `<div class="cs-item"><b>${esc(labels[key] || key)}</b><p>${calcSource(source)}</p></div>`).join("")}</div>`;
-}
-
 function scenarioNotice(model) {
   const trial = /^NCT\d{8}$/.test(model.anchor_trial) ? `<a href="https://clinicaltrials.gov/study/${model.anchor_trial}" target="_blank" rel="noopener">${model.anchor_trial}</a>` : esc(model.anchor_trial);
   const assessment = [esc(model.territory), esc(ruDate(model.assessed_at)), trial].filter(Boolean).join(", ");
@@ -1269,7 +1272,6 @@ function calcValueRow(label, before, after, digits = 0, fx = null) {
     <td class="num"><b>${nf(after, digits)}</b>${f(fx?.cur)}</td><td class="num ${delta > 0 ? "delta-up" : delta < 0 ? "delta-down" : "muted"}">
     ${delta > 0 ? "+" : ""}${nf(delta, digits)}${fx ? f("сценарий минус база") : ""}</td></tr>`;
 }
-const fxRevenue = (packs, price) => `${packs == null ? "упаковки" : nf(packs, 1) + " уп."} × ${price == null ? "цена упаковки" : rub(price)}`;
 
 function calcComparison(rows) {
   return `<div class="table-wrap"><table class="cmp-table"><thead><tr><th>Показатель</th><th class="num">База</th>
@@ -1321,11 +1323,12 @@ function renderDeal(body, probe, report) {
           `<button type="button" data-s="${id}" aria-pressed="${id === "base"}" class="${id === "base" ? "on" : ""}">${label}</button>`).join("")}</div>
         <button class="btn-link" type="button" id="reset">Вернуть базу</button></div>
       <div class="slider-grid">${SLIDERS.map((field) => sliderHtml(field, base.params[field[0]])).join("")}</div>
-      ${demand ? `<label class="price-field">Цена упаковки, ₽ <input id="pack-price" type="number" min="0" step="any" placeholder="пока неизвестна" value="${esc(packPrice ?? "")}"><span class="small muted">введите цену, и выручка по упаковкам посчитается сама</span></label>` : ""}
       ${fold("Остальные допущения сделки", `<div class="form tight" id="more">${DEAL_MORE.map(([key, label]) =>
         `<label>${esc(label)}<input name="${key}" type="number" step="any" placeholder="${esc(base.params[key])}"></label>`).join("")}</div>`)}
     </div>
-    <div id="lres" class="mt" aria-busy="true"></div>
+    <div id="lres-verdict" class="mt"></div>
+    ${demand ? `<div class="price-bar"><label for="pack-price">Цена упаковки</label><span class="price-input"><input id="pack-price" type="number" min="0" step="100" inputmode="decimal" placeholder="не указана" value="${esc(packPrice ?? "")}"><span>₽</span></span></div>` : ""}
+    <div id="lres" aria-busy="true"></div>
     <div class="calc-export"><button type="button" class="btn-link" id="deal-export" disabled>Скачать расчёт JSON</button></div>`;
 
   const sliders = [...body.querySelectorAll("#sliders input[type=range]")];
@@ -1376,24 +1379,23 @@ function renderDeal(body, probe, report) {
       const range = `${current.params.first_year}–${current.params.first_year + current.params.horizon_years - 1}`;
       const rows = [
         calcValueRow("Условный объём, пациенто-месяцев", base.launch_year_units, current.launch_year_units, 1),
-        calcValueRow("Выручка по условному объёму, млн ₽", base.launch_year_revenue_mrub, current.launch_year_revenue_mrub, 3,
-          { base: `${nf(base.launch_year_units, 1)} × ${rub(base.params.net_price_rub)}`, cur: `${nf(current.launch_year_units, 1)} × ${rub(current.params.net_price_rub)}` }),
+        calcValueRow("Выручка по условному объёму, млн ₽", base.launch_year_revenue_mrub, current.launch_year_revenue_mrub, 3),
       ];
       if (demand) rows.push(
         calcValueRow("Физические упаковки по параметрам модели", baseYear?.packs, currentYear?.packs, 1),
         calcValueRow("Выручка по физическим упаковкам, млн ₽", baseYear?.revenue_rub == null ? null : baseYear.revenue_rub / 1e6,
-          currentYear?.revenue_rub == null ? null : currentYear.revenue_rub / 1e6, 3,
-          { base: fxRevenue(baseYear?.packs, packPrice), cur: fxRevenue(currentYear?.packs, packPrice) }),
+          currentYear?.revenue_rub == null ? null : currentYear.revenue_rub / 1e6, 3),
       );
       box.classList.remove("stale");
       box.setAttribute("aria-busy", "false");
-      box.innerHTML = `
+      body.querySelector("#lres-verdict").innerHTML = `
         <div class="card verdict ${positive ? "ok" : "bad"}" id="verdict">
           <b class="next">${esc(current.next_step)}</b><span class="small muted">Следующий шаг по сделке в этом сценарии</span>
-        </div>
+        </div>`;
+      box.innerHTML = `
         <div class="card mt"><h3>Год запуска, база ${base.params.launch_year}, сценарий ${current.params.launch_year}</h3>
           ${calcComparison(rows.join(""))}
-          ${demand ? `<p class="small muted">Выручка по упаковкам считается как число упаковок, умноженное на цену упаковки. Введите цену в поле «Цена упаковки» выше, и строка заполнится сама. В условном расчёте единица равна месяцу лечения одного пациента.</p>` : ""}
+          ${demand && packPrice == null ? `<p class="small muted">Чтобы посчитать выручку по упаковкам, укажите цену упаковки над таблицей.</p>` : ""}
         </div>
         <div class="card mt"><h3>Экономика сделки, ${range}</h3>
           ${calcComparison([
@@ -1405,14 +1407,10 @@ function renderDeal(body, probe, report) {
           ${current.threshold_reason ? `<p class="small muted">Порог не определён: ${current.threshold_reason === "no_volume" ? "нет назначений в горизонте" : "маржа на единицу не положительна"}.</p>` : ""}
         </div>
         <div class="folds">
-          ${fold("Потребность по годам", lineChart(current.rows.map((row) => ({ label: String(row.year), value: row.units, revenue: row.revenue_mrub })),
-            { label: "Месяцы лечения по годам", fmt: (v) => nf(v, 0), tip: (p) => `${p.label}: ${nf(p.value, 1)} пациенто-месяцев, условная выручка ${nf(p.revenue, 2)} млн ₽` })
-            + `<details class="mini-fold"><summary>Таблица</summary><div class="table-wrap"><table><thead><tr><th>Год</th><th class="num">Пациенто-месяцы</th><th class="num">Условная выручка, млн ₽</th></tr></thead><tbody>
-            ${current.rows.map((row) => `<tr><th scope="row">${row.year}</th><td class="num">${nf(row.units, 1)}</td><td class="num">${nf(row.revenue_mrub, 3)}</td></tr>`).join("")}</tbody></table></div></details>`, true)}
-          ${cDemand ? fold("Как рассчитаны потребность и упаковки", demandDetail(cDemand)) : ""}
-          ${fold("Откуда взяты числа", `<p class="small">Дата оценки ${esc(ruDate(current.params.valuation))}, ставка дисконтирования ${pct(current.params.discount_rate)}.</p>
-            ${report.sources.deal ? `<p class="src-lead">${calcSource(report.sources.deal)}</p>` : ""}
-            ${assumptionsList(cDemand?.inputs.sources)}`)}
+          ${fold("Потребность по годам", `<div class="chart-table">${lineChart(current.rows.map((row) => ({ label: String(row.year), value: row.units, revenue: row.revenue_mrub })),
+            { label: "Месяцы лечения по годам", width: 620, height: 250, fmt: (v) => nf(v, 0), tip: (p) => `${p.label}: ${nf(p.value, 1)} пациенто-месяцев, условная выручка ${nf(p.revenue, 2)} млн ₽` })}
+            <div class="table-wrap compact"><table><thead><tr><th>Год</th><th class="num">Пац.-мес.</th><th class="num">Выручка, млн ₽</th></tr></thead><tbody>
+            ${current.rows.map((row) => `<tr><th scope="row">${row.year}</th><td class="num">${nf(row.units, 0)}</td><td class="num">${nf(row.revenue_mrub, 1)}</td></tr>`).join("")}</tbody></table></div></div>`, true)}
         </div>`;
       calcDownload(exportButton, {
         ...report, scenario, overrides,
@@ -1450,7 +1448,7 @@ function renderDeal(body, probe, report) {
   const runSoon = debounce(run);
   for (const input of sliders.concat(extra)) input.addEventListener("input", () => { showValues(); runSoon(start()); });
   body.querySelector("#pack-price")?.addEventListener("input", (e) => {
-    packPrice = e.target.value === "" ? null : Number(e.target.value);
+    packPrice = e.target.value === "" || Number(e.target.value) < 0 ? null : Number(e.target.value);
     runSoon(start());
   });
   for (const button of buttons) button.addEventListener("click", () => select(button.dataset.s));
@@ -1561,8 +1559,7 @@ function renderDemand(body, basis, report, scenarios) {
         } };
       } else rows.push(
         calcValueRow("Физические упаковки по параметрам модели", b.packs, y.packs, 1),
-        calcValueRow("Выручка по физическим упаковкам, ₽", b.revenue_rub, y.revenue_rub, 0,
-          { base: fxRevenue(b.packs, before.inputs?.net_price_per_pack), cur: fxRevenue(y.packs, current.inputs?.net_price_per_pack) }),
+        calcValueRow("Выручка по физическим упаковкам, ₽", b.revenue_rub, y.revenue_rub),
         calcValueRow("Условный объём, пациенто-месяцев", b.patient_months, y.patient_months, 1),
         calcValueRow("Выручка по условному объёму, ₽", cb?.revenue_rub, cy?.revenue_rub),
       );
@@ -1574,13 +1571,12 @@ function renderDemand(body, basis, report, scenarios) {
             ${calcComparison(calcValueRow("Условная выручка, ₽", calendar.base_revenue_rub, calendar.current_revenue_rub))}
             ${y.year > b.year ? `<p class="small muted">При запуске в ${y.year} г. выручка в год запуска базы равна нулю.</p>` : ""}` : ""}
           ${current.missing.length ? "<p class=\"note\">Для расчёта объёма заполните поток пациентов, доли доступа и назначений, длительность курса.</p>" : ""}
-          ${!model ? `<p class="small muted">Выручка по упаковкам равна числу упаковок, умноженному на цену упаковки. Введите цену в поле «Цена физической упаковки» выше, и строка посчитается сама.</p>` : ""}
+          ${!model && current.inputs?.net_price_per_pack == null ? `<p class="small muted">Чтобы посчитать выручку по упаковкам, укажите цену физической упаковки в полях выше.</p>` : ""}
         </div>
         ${model?.decision ? `<div class="card mt"><h3>Проверка гипотезы</h3><p>${esc(model.decision)}</p></div>` : ""}
         <div class="folds">${fold("Как рассчитаны потребность и упаковки", demandDetail(current, model))}
-          ${fold("Потребность по годам", conditional ? lineChart(conditional.current.map((yr) => ({ label: String(yr.year), value: yr.packs, yr })), { label: "Условные упаковки по годам", fmt: (v) => nf(v, 0), tip: (p) => `${p.label}: ${nf(p.yr.starts, 1)} начали, ${nf(p.value, 1)} условных упаковок, выручка ${rub(p.yr.revenue_rub)}` })
-            + `<details class="mini-fold"><summary>Таблица</summary>${conditionalDemandYears(conditional.current)}</details>` : demandYears(current), true)}
-          ${Object.keys(current.inputs.sources || {}).length ? fold("Откуда взяты числа", assumptionsList(current.inputs.sources)) : ""}
+          ${fold("Потребность по годам", conditional ? `<div class="chart-table">${lineChart(conditional.current.map((yr) => ({ label: String(yr.year), value: yr.packs, yr })), { label: "Условные упаковки по годам", width: 620, height: 250, fmt: (v) => nf(v, 0), tip: (p) => `${p.label}: ${nf(p.yr.starts, 1)} начали, ${nf(p.value, 1)} условных упаковок, выручка ${rub(p.yr.revenue_rub)}` })}
+            <div class="compact">${conditionalDemandYears(conditional.current)}</div></div>` : demandYears(current), true)}
           ${model?.required_evidence?.length ? fold("Что нужно подтвердить", `<ul class="small">${model.required_evidence.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`) : ""}
         </div>`;
       calcDownload(exportButton, {
@@ -2081,9 +2077,9 @@ const TOURS = {
     { sel: "#sliders", title: "Попробуйте изменить", text: "Цена указана за пациенто-месяц, это единица модели. Меняйте цену, долю назначений или год запуска, и расчёт обновится сам. Нажмите кнопку ниже, и мы снизим цену до 70 000 ₽.",
       action: ["Снизить цену до 70 000 ₽", () => { const s = document.querySelector("input[name=net_price_rub]"); if (s) { s.value = 70000; s.dispatchEvent(new Event("input", { bubbles: true })); } }] },
     { sel: "#verdict", wait: 700, title: "Главный итог", text: "Здесь дисконтированный вклад после аванса за весь горизонт. Зелёная карточка значит, что сделка окупается при этих допущениях. Действие по сделке на решение в досье не влияет." },
-    { sel: ".cmp-table", title: "База, сценарий, разница", text: "Таблица сравнивает базовый сценарий с вашими изменениями. Под числами серым написана формула. Если строка пустая, формула показывает, какого числа не хватает." },
-    { sel: "#pack-price, input[name=net_price_per_pack]", title: "Цена упаковки", text: "Цена упаковки пока неизвестна, поэтому выручка по упаковкам пустая. Введите цену в это поле, и строка в таблице посчитается сама." },
-    { sel: ".lchart", title: "График по годам", text: "Наведите на точку или нажмите её, чтобы увидеть число за год. Таблица с теми же числами раскрывается под графиком." },
+    { sel: ".cmp-table", title: "База, сценарий, разница", text: "Таблица сравнивает базовый сценарий с вашими изменениями. Подсвечены строки, которые изменились." },
+    { sel: ".price-bar, input[name=net_price_per_pack]", title: "Цена упаковки", text: "Цена упаковки пока неизвестна, поэтому выручка по упаковкам пустая. Введите цену в это поле, и строка таблицы посчитается сразу." },
+    { sel: ".chart-table", title: "Потребность по годам", text: "Слева график, справа те же числа таблицей. Наведите на точку или нажмите её, чтобы увидеть число за год." },
     { sel: ".funnel-steps", title: "От пациентов к обороту", text: "Во вкладке спроса шаги идут от новых входов в линию через доступ и назначения к пациенто-месяцам, упаковкам и обороту. Пустая цена, ноль и положительная цена считаются по-разному." },
   ],
   scale: [
