@@ -109,7 +109,7 @@ def test_r02_sponsor_decision_has_no_motive():
     "why,primary,excluded",
     [
         ("The decision was not based on safety concerns. Business reasons.", "business", "safety"),
-        ("Administrative hold pending non-safety related changes", "other", "safety"),
+        ("Administrative hold pending non-safety related changes", "temporary", "safety"),
         ("Study stopped due to dose-limiting adverse events", "safety", None),
         ("Lack of efficacy", "efficacy", None),
         ("Pending Interim Analysis", "interim", None),

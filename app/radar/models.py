@@ -30,6 +30,11 @@ STOP_REASONS = (
     "enrollment",
     "interim",
     "sponsor_decision",
+    "completed",
+    "regulatory",
+    "supply",
+    "organizational",
+    "temporary",
     "other",
     "unknown",
 )

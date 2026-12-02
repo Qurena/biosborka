@@ -46,7 +46,8 @@ DESCRIPTIVE = re.compile(
     re.IGNORECASE,
 )
 NON_DRUG = re.compile(
-    r"^(placebo|saline|normal saline|vehicle|sham|standard of care|soc|best supportive care|"
+    r"^(placebo|saline|normal saline|sterile saline|vehicle|sham|standard of care|soc|"
+    r"best supportive care|"
     r"bsc|observation|no intervention|usual care|dummy|matching placebo|control)\b"
 )
 _SPLIT = re.compile(r"\s*(?:\+| plus | and | with |/|;|,)\s*", re.IGNORECASE)
@@ -178,6 +179,10 @@ def is_non_drug(name: str) -> bool:
         or re.match(r"^anti[- ]", norm)
         or CELL_DOSE.search(raw)
         or re.match(r"^[\d.,\s×x*^/-]+$", raw)
+        # строка дозы без названия вещества: «0-0.5 ng», «32 mu», «10%bsa», «2.0-3.2 mu»
+        or re.match(
+            r"^[\d.,\s~–-]+\s*(ng|mg|mcg|µg|μg|g|ml|mu|iu|u|%\s*bsa|%)(/\w+)?$", raw.lower()
+        )
     ):
         return True
     if is_code(name):
@@ -402,7 +407,13 @@ def resolve(
     use_review = alias_groups is None
     alias_groups = alias_groups if alias_groups is not None else load_alias_dictionary()
     review = load_pair_review() if use_review else {"same": [], "different": []}
-    alias_groups = alias_groups + [[x[0], x[1]] for x in review["same"]]
+    # В очереди пары записаны идентификаторами кандидатов, где пробел заменён дефисом
+    # («trop2-car»). Связываем и такую запись, и исходное имя с пробелами.
+    alias_groups = alias_groups + [
+        g
+        for x in review["same"]
+        for g in ([x[0], x[1]], [x[0].replace("-", " "), x[1].replace("-", " ")])
+    ]
     decided = {
         frozenset((x[0].lower(), x[1].lower())) for x in review["same"] + review["different"]
     }

@@ -37,7 +37,14 @@ STOP_CUES = [
         r"met (its|the) primary (end ?point|objective)",
     ),
     (
+        "completed",
+        r"enrol\w* (completion|complete[d]?\b|(to [\w ]{1,40} )?(has been|was) met)|"
+        r"meeting (the )?study objectives|met (study|its|the) objectives|"
+        r"end of (the )?initial phase|completed as planned",
+    ),
+    (
         "safety_explicit",
+        r"no safe (and tolerable )?dos\w*|\baes?\b|"
         r"toxicit|adverse (event|reaction|effect)s?|dose[- ]limiting|\bdlts?\b|"
         r"\bdeaths?\b|\bdied\b|fatal|\bsaes?\b|safety (issue|event|signal|"
         r"finding|concern)s?|unfavou?rable benefit[- ]risk|malignanc|"
@@ -48,23 +55,52 @@ STOP_CUES = [
         r"futil|lack of (efficacy|benefit|response|activity)|(did not|didn't|failed to|"
         r"does not|do not|could not) (meet|demonstrate|support|achieve|show|yield)|"
         r"not (achieved|met)\b|no significant improvement|ineffective|"
-        r"insufficient (efficacy|activity)|\befficacy\b",
+        r"insufficient (efficacy|activity)|\befficacy\b|suboptimal (treatment )?response|"
+        r"inability to meet (the )?(protocol|study) objectives",
     ),
-    ("safety_implied", r"clinical hold|safety data|benefit[- ]risk|\bsafety\b"),
+    ("safety_implied", r"clinical hold|safety data|benefit[- ]risk|benefit and risk|\bsafety\b"),
     (
         "business",
         r"business|strateg|portfolio|reprioriti|prioriti[sz]|funding|financ|budget|"
         r"commercial|acquisi|merger|resourc|development goals|program(me)? "
         r"considerations|company'?s assets|treatment landscape|could no longer be "
-        r"supplied|licens|partner",
+        r"supplied|licens|partner|not funded|withdr\w* (its |their )?support|"
+        r"support (was )?withdrawn|(changes|change) in support|insufficient support|"
+        r"pulled out|sponsor closed|loss of (research )?support|"
+        r"did not receive (the )?(anticipated )?funding|\bgrant\b|standard of care",
+    ),
+    (
+        "regulatory",
+        r"\bind\b|\birb\b|ethic\w* committee|regulat\w* (authorit|agenc|requirement|decision)|"
+        r"state council|prohibited|hgrac|amendment|accelerated approval|fda agreement|"
+        r"\bohrp\b|policy change|\bfwa\b",
+    ),
+    (
+        "supply",
+        r"\bsupply\b|shortage|unavailab|no drug|drugs?/equipment|no longer available|"
+        r"formulation|stability",
     ),
     (
         "enrollment",
-        r"(slow|low|poor|insufficient|limited|lack of) (enrol|accrual|recruit)|"
+        r"(slow|low|poor|insufficient|limited|lack of|inadequate) (timely )?"
+        r"(enrol|accrual|recruit)|"
         r"\baccrual\b|(enrol|recruit)\w* (challenges|difficult\w*|issues|"
-        r"was slow|rate)|disinterest|unable to (enrol|recruit)",
+        r"was slow|rate)|disinterest|unable to (enrol|recruit)|"
+        r"difficult\w* (in |with )?(recruit|enrol)|no (participants|patients|subjects)\b|"
+        r"participation|slower than (anticipated|expected) (enrol|accrual|recruit)|"
+        r"enrol\w* (has )?declined",
     ),
-    ("interim", r"interim analys"),
+    (
+        "interim",
+        r"interim analys|\bdsm[bc]\b|data (and safety )?monitoring|\bsdmc\b|"
+        r"review of events",
+    ),
+    (
+        "organizational",
+        r"\bpi\b|principal investigator|investigator (left|depart|request|decision)|"
+        r"departure|new institution|site (clos|issue)|staff|covid|pandemic|timeline|logistic",
+    ),
+    ("temporary", r"temporar\w*|suspen\w*|\bhold\b|paus\w*"),
     (
         "sponsor_decision",
         r"sponsor'?s?\s*decision|company decision|sponsor (has )?decided|"
@@ -82,10 +118,15 @@ STOP_PRIMARY_ORDER = (
     "safety_explicit",
     "efficacy",
     "positive",
+    "completed",
     "safety_implied",
-    "business",
     "enrollment",
+    "regulatory",
+    "business",
+    "supply",
     "interim",
+    "organizational",
+    "temporary",
     "sponsor_decision",
     "administrative",
 )
@@ -100,6 +141,11 @@ LEGACY_REASON = {
     "interim": "interim",
     "sponsor_decision": "sponsor_decision",
     "administrative": "other",
+    "completed": "completed",
+    "regulatory": "regulatory",
+    "supply": "supply",
+    "organizational": "organizational",
+    "temporary": "temporary",
 }
 STOP_LABELS_RU = {
     "safety": "вред или риск для пациентов назван прямо",
@@ -110,6 +156,11 @@ STOP_LABELS_RU = {
     "enrollment": "трудности с набором",
     "interim": "анализ или пересмотр данных без названного итога",
     "sponsor_decision": "решение спонсора без названного мотива",
+    "completed": "набор или этап завершён по плану",
+    "regulatory": "решение регулятора или этического комитета",
+    "supply": "проблемы с препаратом или его поставкой",
+    "organizational": "организационная причина у исследователя или площадки",
+    "temporary": "временная приостановка",
     "other": "другая причина",
     "unknown": "причина не указана",
 }
@@ -153,8 +204,11 @@ def interpret_stop(why: str | None, names: list[str] | None = None) -> dict:
         found.discard("safety_implied")
         found.discard("efficacy")
         found.add("interim")
-    if "positive" in found:
+    if "positive" in found or "completed" in found:
         found.discard("efficacy")
+    # «набор приостановлен из-за отзыва IND» — причина регуляторная, а не трудности набора
+    if "regulatory" in found:
+        found.discard("temporary")
     if found & {"safety_explicit"}:
         found.discard("safety_implied")
     if "safety_implied" in excluded or "safety_explicit" in excluded:

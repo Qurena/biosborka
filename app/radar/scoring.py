@@ -360,7 +360,7 @@ def constraints(c: Candidate, evs: list[Event], ctx: dict, axes: dict) -> list[d
                     **common,
                 )
             )
-        elif primary == "positive":
+        elif primary in ("positive", "completed"):
             continue
         else:
             label = STOP_LABELS_RU.get(primary, "причина не раскрыта")

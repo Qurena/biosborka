@@ -66,6 +66,11 @@ const hint = (text) => `<span class="hint" tabindex="0" role="note" data-tip="${
 const phaseShort = (p) => (p || "").replace("Registration", "Рег.").replace("Phase 1 (early)", "Ф0").replace(/Phase /g, "Ф");
 const RU_MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const ruDate = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ""); return m ? `${Number(m[3])} ${RU_MONTHS[Number(m[2]) - 1]} ${m[1]}` : ""; };
+// Склонение по числу: plural(2, ["день", "дня", "дней"]) → «дня».
+const plural = (n, [one, few, many]) => {
+  const a = Math.abs(Math.trunc(n)) % 100, b = a % 10;
+  return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many;
+};
 const shortDate = (s) => ruDate(s) || (s || "").slice(0, 10).split("-").reverse().join(".");
 const debounce = (fn, ms = 160) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
@@ -278,7 +283,7 @@ function dataFlow(r) {
   return `<div class="flow">
     <div class="flow-in">${inputs.map(([name, v, what, url]) => `<div class="flow-src">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} ↗</a>` : `<b>${esc(name)}</b>`}<span class="flow-n">${nf(v)}</span><span class="small muted">${esc(what)}</span></div>`).join("")}</div>
     <span class="flow-arrow" aria-hidden="true"></span>
-    <div class="flow-step"><span class="flow-n">${nf(n.events)}</span><b>событий</b><span class="small muted">регистрации, старты набора, результаты, остановки и одобрения за период, без повторов</span></div>
+    <div class="flow-step"><span class="flow-n">${nf(n.events)}</span><b>${plural(n.events, ["событие", "события", "событий"])}</b><span class="small muted">регистрации, старты набора, результаты, остановки и одобрения за период, без повторов</span></div>
     <span class="flow-arrow" aria-hidden="true"></span>
     ${eulerSets(sets)}
   </div>
@@ -726,7 +731,7 @@ async function viewCandidates(params) {
 
 // ---------- События ----------
 const TYPE_SHORT = { trial_registered: "Протокол", enrollment_started: "Набор", results_posted: "Результаты", primary_completion: "Первичная точка", trial_stopped: "Остановка", approval: "Одобрение", new_indication: "Новое показание", submission: "Подача", rejection: "Отказ" };
-const STOP_RU = { safety: "вред назван прямо", safety_unclear: "безопасность без названного вреда", efficacy: "недостаточная эффективность", positive: "цель достигнута", business: "деловая причина", enrollment: "набор", interim: "анализ без итога", sponsor_decision: "решение спонсора без мотива", other: "другая", unknown: "не указана" };
+const STOP_RU = { safety: "вред назван прямо", safety_unclear: "безопасность без названного вреда", efficacy: "недостаточная эффективность", positive: "цель достигнута", business: "деловая причина", enrollment: "набор", interim: "анализ без итога", sponsor_decision: "решение спонсора без мотива", completed: "этап завершён по плану", regulatory: "решение регулятора", supply: "нет препарата", organizational: "организационная причина", temporary: "временная приостановка", other: "другая", unknown: "не указана" };
 async function viewEvents(params) {
   const q = new URLSearchParams(params); q.delete("snap");
   const limit = PAGE * (Number(q.get("pages")) || 1);
@@ -736,7 +741,7 @@ async function viewEvents(params) {
   const filtered = ["q", "type", "country"].some((k) => q.get(k));
   view.innerHTML = `
     <div class="page-head"><h1>События</h1></div>
-    <p class="lead-stat"><b>${nf(rel?.counts?.events ?? data.total)}</b> событий из реестров просмотрено за ${rel ? humanPeriod(rel.period.from, rel.period.to) : "период"}${filtered ? `. По фильтрам найдено ${nf(data.total)}` : ""}</p>
+    <p class="lead-stat"><b>${nf(rel?.counts?.events ?? data.total)}</b> ${plural(rel?.counts?.events ?? data.total, ["событие", "события", "событий"])} из реестров просмотрено за ${rel ? humanPeriod(rel.period.from, rel.period.to) : "период"}${filtered ? `. По фильтрам найдено ${nf(data.total)}` : ""}</p>
     ${params.back?.startsWith("#/release?") ? `<p class="small"><a href="${esc(params.back)}">← К охвату выпуска</a></p>` : ""}
     ${params.scope ? `<p class="small muted">${esc(COVERAGE_SCOPE[params.scope])}${params.source ? `, ${esc(params.source.replaceAll("manual:", ""))}` : ""}</p>` : ""}
     <div class="toolbar one-row">
@@ -1539,7 +1544,14 @@ function renderDemand(body, basis, report, scenarios) {
   const box = body.querySelector("#dres");
   const exportButton = body.querySelector("#demand-export");
   const buttons = [...form.querySelectorAll("#pre button")];
-  const base = demandRequest(basis);
+  // Цена упаковки, которой нет в базе, это недостающий факт, а не изменение сценария:
+  // введённая цена применяется и к базе, чтобы обе колонки считались одинаково.
+  const baseCache = new Map();
+  const baseFor = (price) => {
+    const key = basis.net_price_per_pack == null && price != null ? String(price) : "";
+    if (!baseCache.has(key)) baseCache.set(key, demandRequest(key ? { ...basis, net_price_per_pack: price } : basis));
+    return baseCache.get(key);
+  };
   const prepare = () => {
     box.classList.add("stale");
     box.setAttribute("aria-busy", "true");
@@ -1554,6 +1566,7 @@ function renderDemand(body, basis, report, scenarios) {
         if (input.value !== "" || Object.hasOwn(basis, input.name)) currentInputs[input.name] = input.value === "" ? null : Number(input.value);
       }
       const sameAsBase = preset === "base" && inputs.every(({ name }) => currentInputs[name] === basis[name]);
+      const base = baseFor(currentInputs.net_price_per_pack ?? null);
       const [before, current] = await Promise.all([base, sameAsBase ? base : demandRequest(currentInputs)]);
       if (call !== sequence) return;
       const b = before.years[0];
@@ -1953,7 +1966,15 @@ async function viewRun() {
   const f = document.getElementById("rf");
   // Даты вводятся по-русски: день, месяц, год. Внутри хранится ISO для запроса.
   const toRu = (iso) => iso ? iso.split("-").reverse().join(".") : "";
-  const toIso = (ru) => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec((ru || "").trim()); if (!m) return ""; const iso = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; return Number.isNaN(Date.parse(iso)) ? "" : iso; };
+  // Дата существует, только если календарь её не переносит: 31.02 превратился бы в 03.03.
+  const toIso = (ru) => {
+    const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec((ru || "").trim());
+    if (!m) return "";
+    const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return "";
+    return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  };
   const syncRu = () => { f.elements.from_ru.value = toRu(f.elements.date_from.value); f.elements.to_ru.value = toRu(f.elements.date_to.value); };
   syncRu();
   const summary = () => {
@@ -1966,7 +1987,7 @@ async function viewRun() {
     if (!a || !b) text.textContent = "Введите даты в виде 01.11.2026.";
     else if (b > today) { text.textContent = "Конец периода не может быть позже сегодняшнего дня."; text.classList.add("err-text"); }
     else if (days <= 0) { text.textContent = "Начало периода должно быть раньше конца."; text.classList.add("err-text"); }
-    else text.textContent = `Период с ${ruDate(a)} по ${ruDate(b)}, ${days} календарных дней, включая обе даты.`;
+    else text.textContent = `Период с ${ruDate(a)} по ${ruDate(b)}, ${days} ${plural(days, ["календарный день", "календарных дня", "календарных дней"])}, включая обе даты.`;
     submit.disabled = !a || !b || b > today || days <= 0;
   };
   const submit = document.getElementById("rbtn");
@@ -2060,7 +2081,7 @@ const TOURS = {
     { sel: ".stat-strip", title: "Что просмотрел радар", text: "Полоса показывает путь от записей реестров к новым кандидатам за выбранный период. Ниже список всех новых кандидатов." },
     { sel: "#cf", title: "Поиск", text: "Ищите по коду разработки, международному названию, спонсору или показанию. Нажмите Enter, и фильтр сохранится в адресе страницы." },
     { sel: ".toolbar .seg", title: "Фильтры", text: "Переключатели сужают список по нашему совету и по стране исследования. Наведите на совет, чтобы прочитать, что он значит. Кнопка «Сбросить страну» снимает выбор флага." },
-    { sel: ".potential", title: "Высокий потенциал, мало данных", text: "Здесь молекулы, о которых известно мало, хотя потолок у них выше 65. Их стоит дособрать первыми, иначе они теряются внизу списка." },
+    { sel: ".potential", title: "Высокий потенциал, мало данных", text: "Здесь молекулы, о которых известно мало. Потолок у них выше 65, поэтому их стоит дособрать первыми. Иначе они теряются внизу списка." },
     { sel: "table thead", title: "Колонки таблицы", text: "Приоритет разбора стоит сразу после названия. Это та часть оценки, которую уже подтверждают данные. Под ним серым написан потолок, до которого оценка может вырасти." },
     { sel: "table .bar", title: "Диапазон оценки", text: "Полоса показывает, где может оказаться итог по шкале от 0 до 100. Чем меньше данных, тем шире полоса. Две отметки обозначают пороги 40 и 65. Точная оценка рисуется точкой." },
     { sel: "table .badge.st", title: "Статус вывода", text: "Автоматическая гипотеза ещё не проверена экспертом. Требует проверки значит, что у кандидата есть ограничение или спорный источник." },
