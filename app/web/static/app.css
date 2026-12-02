@@ -948,3 +948,38 @@ details.mini-fold > summary { cursor: pointer; font-size: 13px; color: var(--tea
 .pot-bar { position: relative; height: 8px; border-radius: 4px; background: #eef2f5; box-shadow: inset 0 0 0 1px #dde4ea; }
 .pot-bar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, var(--teal), color-mix(in srgb, var(--teal) 25%, #fff)); }
 .prio-hi { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; text-align: center; }
+
+/* ---------- Движение: подложка переключателя, график, подсказки, карточки ---------- */
+.has-pill { position: relative; isolation: isolate; }
+.seg-pill { position: absolute; left: 0; top: 0; z-index: -1; border-radius: 8px; pointer-events: none;
+  transition: transform .28s var(--ease), width .28s var(--ease), height .28s var(--ease), opacity .15s var(--ease); }
+.seg.has-pill .seg-pill { background: #fff; box-shadow: 0 1px 2px rgba(16, 38, 61, .12); }
+.seg.has-pill a.on { background: transparent; box-shadow: none; }
+#scen.has-pill .seg-pill, #pre.has-pill .seg-pill { background: var(--navy); border-radius: var(--radius-s); }
+#scen.has-pill button[aria-pressed="true"], #pre.has-pill button[aria-pressed="true"] { background: transparent; border-color: transparent; color: #fff; }
+#scen.has-pill button, #pre.has-pill button { position: relative; transition: color .2s var(--ease), background-color .15s var(--ease); }
+.lchart.draw .lc-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lc-draw .9s var(--ease) .1s forwards; }
+.lchart.draw .lc-area { opacity: 0; animation: lc-fade .6s ease-out .5s forwards; }
+.lchart.draw .lc-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: lc-pop .35s var(--ease) forwards;
+  animation-delay: calc(.15s + var(--i) * (.8s / var(--n))); }
+@keyframes lc-draw { to { stroke-dashoffset: 0; } }
+@keyframes lc-fade { to { opacity: .08; } }
+@keyframes lc-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.lchart.draw .lc-pt .lc-dot { animation-delay: calc(.15s + var(--i) * (.8s / var(--n))); }
+button.copied { background: var(--teal-soft) !important; color: #1f5d4f !important; border-color: var(--teal) !important; }
+@media (hover: hover) {
+  .candidate-release-row, .pot, .kpi, .flow-step, .m-row { transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .15s var(--ease), background-color .15s var(--ease); }
+  .candidate-release-row:hover, .pot:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(16, 38, 61, .07); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg-pill, .lchart.draw .lc-line, .lchart.draw .lc-area, .lchart.draw .lc-dot { transition: none; animation: none; stroke-dashoffset: 0; opacity: 1; }
+  .lchart.draw .lc-area { opacity: .08; }
+}
+td.flash { position: relative; }
+td.flash::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--teal) 22%, transparent); animation: td-flash .9s ease-out forwards; }
+@keyframes td-flash { from { opacity: 1; } to { opacity: 0; } }
+.ico-check { width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; animation: check-draw .3s var(--ease) forwards; }
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { td.flash::after { animation: none; opacity: 0; } .ico-check { animation: none; stroke-dashoffset: 0; } }

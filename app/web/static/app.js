@@ -27,11 +27,13 @@ function growBars(root) {
     el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
       { duration: 500, delay: 120 + Math.min(i, 10) * 40, easing: EASE, fill: "backwards" }));
 }
-function countUp(root) {
+function countUp(root, all = false) {
   if (!canAnimate()) return;
   root.querySelectorAll("[data-count]").forEach((el) => {
+    if (!all && el.closest("td, .m-list")) return;  // строки таблиц и списков не пересчитываем
+    if (!el.dataset.count) return;
     const parts = el.dataset.count.split("/").map(Number);
-    if (parts.some(Number.isNaN)) return;
+    if (parts.some((v) => !Number.isFinite(v) || !Number.isInteger(v))) return;
     const t0 = performance.now(), dur = 600;
     const tick = (t) => {
       const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
@@ -41,6 +43,40 @@ function countUp(root) {
     requestAnimationFrame(tick);
   });
 }
+// Сегментированный переключатель: подложка переезжает к выбранному варианту (Tab pill).
+function pillify(group) {
+  if (!group || group.querySelector(".seg-pill")) return;
+  const pill = document.createElement("span");
+  pill.className = "seg-pill"; pill.setAttribute("aria-hidden", "true");
+  group.prepend(pill); group.classList.add("has-pill");
+  const place = (instant) => {
+    const on = group.querySelector('[aria-pressed="true"], a.on');
+    if (!on) { pill.style.opacity = "0"; return; }
+    pill.style.opacity = "1";
+    if (instant || !canAnimate()) pill.style.transition = "none";
+    pill.style.width = on.offsetWidth + "px"; pill.style.height = on.offsetHeight + "px";
+    pill.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+    if (instant) requestAnimationFrame(() => { pill.style.transition = ""; });
+  };
+  place(true);
+  new MutationObserver(() => place(false)).observe(group, { subtree: true, attributes: true, attributeFilter: ["aria-pressed", "class"] });
+}
+// Изменившиеся числа в таблице расчёта коротко подсвечиваются (Number stepper).
+function flashChanged(root, memo) {
+  root.querySelectorAll("table").forEach((t, ti) => t.querySelectorAll("tbody tr").forEach((tr) => {
+    const label = tr.querySelector("th")?.textContent || "";
+    tr.querySelectorAll("td").forEach((td, i) => {
+      const key = `${ti}|${label}|${i}`, val = td.textContent.trim();
+      // Подсветка — отдельный слой, у которого меняется только прозрачность.
+      if (memo.has(key) && memo.get(key) !== val && canAnimate()) {
+        td.classList.remove("flash"); void td.offsetWidth; td.classList.add("flash");
+      }
+      memo.set(key, val);
+    });
+  }));
+}
+// Первый показ графика на странице рисует линию, повторные пересчёты не анимируются.
+let chartDrawn = false;
 function moveTabIndicator() {
   const tabs = document.getElementById("tabs");
   let ind = tabs.querySelector(".tab-ind");
@@ -281,9 +317,9 @@ function dataFlow(r) {
     ["Open Targets", enr.extra?.opentargets], ["PubChem", enr.extra?.pubchem], ["EMA", enr.extra?.ema], ["инструкции FDA", enr.extra?.fda_label],
   ].filter(([, v]) => typeof v === "number");
   return `<div class="flow">
-    <div class="flow-in">${inputs.map(([name, v, what, url]) => `<div class="flow-src">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} ↗</a>` : `<b>${esc(name)}</b>`}<span class="flow-n">${nf(v)}</span><span class="small muted">${esc(what)}</span></div>`).join("")}</div>
+    <div class="flow-in">${inputs.map(([name, v, what, url]) => `<div class="flow-src">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} ↗</a>` : `<b>${esc(name)}</b>`}<span class="flow-n" data-count="${v ?? ""}">${nf(v)}</span><span class="small muted">${esc(what)}</span></div>`).join("")}</div>
     <span class="flow-arrow" aria-hidden="true"></span>
-    <div class="flow-step"><span class="flow-n">${nf(n.events)}</span><b>${plural(n.events, ["событие", "события", "событий"])}</b><span class="small muted">регистрации, старты набора, результаты, остановки и одобрения за период, без повторов</span></div>
+    <div class="flow-step"><span class="flow-n" data-count="${n.events ?? ""}">${nf(n.events)}</span><b>${plural(n.events, ["событие", "события", "событий"])}</b><span class="small muted">регистрации, старты набора, результаты, остановки и одобрения за период, без повторов</span></div>
     <span class="flow-arrow" aria-hidden="true"></span>
     ${eulerSets(sets)}
   </div>
@@ -327,13 +363,11 @@ ${line(c.event)}
     `- ${COVERAGE_COUNTRY[x.country]}, ${COVERAGE_SCOPE[x.scope]}, ${x.source}: ${coverageLabel(x)} (${x.events ?? "—"})`).join("\n");
   const text = `# Выпуск радара
 
-- Период: ${r.period.from} — ${r.period.to}
-- Срез: ${r.id}
-- SHA-256: ${r.sha256 || "не указан"}
-- Метод: ${r.method?.version || "исходный"}
+- Период: ${humanPeriod(r.period.from, r.period.to)}
+- Версия: ${snapName(r.id)}
 
 ${items || "Нет кандидатов, прошедших правила.\n"}
-## Охват выпуска
+## Как собраны данные
 
 ${rows}
 `;
@@ -483,7 +517,7 @@ function potentialBlock(pot) {
 function statStrip(r, shown) {
   const n = r.counts || {}, src = r.sources || {};
   const items = [[src.ctgov?.records, "записей реестров"], [n.events, "событий"], [n.candidates, "молекул разобрано"], [n.novel_candidates, "новых кандидатов"]];
-  return `<div class="stat-strip" aria-label="Что просмотрел радар">${items.map(([v, t], i) => `${i ? '<span class="ss-arrow" aria-hidden="true">→</span>' : ""}<div><b>${nf(v)}</b><span>${t}</span></div>`).join("")}
+  return `<div class="stat-strip" aria-label="Что просмотрел радар">${items.map(([v, t], i) => `${i ? '<span class="ss-arrow" aria-hidden="true">→</span>' : ""}<div><b data-count="${v ?? ""}">${nf(v)}</b><span>${t}</span></div>`).join("")}
     <p class="small muted">${humanPeriod(r.period.from, r.period.to)}. По фильтрам ниже найдено ${nf(shown)}.</p></div>`;
 }
 function mobileList(items, back) {
@@ -741,7 +775,7 @@ async function viewEvents(params) {
   const filtered = ["q", "type", "country"].some((k) => q.get(k));
   view.innerHTML = `
     <div class="page-head"><h1>События</h1></div>
-    <p class="lead-stat"><b>${nf(rel?.counts?.events ?? data.total)}</b> ${plural(rel?.counts?.events ?? data.total, ["событие", "события", "событий"])} из реестров просмотрено за ${rel ? humanPeriod(rel.period.from, rel.period.to) : "период"}${filtered ? `. По фильтрам найдено ${nf(data.total)}` : ""}</p>
+    <p class="lead-stat"><b data-count="${rel?.counts?.events ?? data.total}">${nf(rel?.counts?.events ?? data.total)}</b> ${plural(rel?.counts?.events ?? data.total, ["событие", "события", "событий"])} из реестров просмотрено за ${rel ? humanPeriod(rel.period.from, rel.period.to) : "период"}${filtered ? `. По фильтрам найдено ${nf(data.total)}` : ""}</p>
     ${params.back?.startsWith("#/release?") ? `<p class="small"><a href="${esc(params.back)}">← К охвату выпуска</a></p>` : ""}
     ${params.scope ? `<p class="small muted">${esc(COVERAGE_SCOPE[params.scope])}${params.source ? `, ${esc(params.source.replaceAll("manual:", ""))}` : ""}</p>` : ""}
     <div class="toolbar one-row">
@@ -964,8 +998,14 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
     const q = new URLSearchParams(params);
     q.set("snap", state.snap);
     url.hash = `#/dossier/${encodeURIComponent(c.id)}?${q}`;
-    try { await navigator.clipboard.writeText(url.href); e.target.textContent = "Ссылка скопирована"; }
-    catch { e.target.textContent = url.href; }
+    const btn = e.currentTarget, label = btn.textContent;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      btn.classList.add("copied");
+      btn.innerHTML = '<svg class="ico-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Скопировано';
+      if (canAnimate()) btn.animate([{ transform: "scale(.96)" }, { transform: "none" }], { duration: 220, easing: EASE });
+      setTimeout(() => { btn.classList.remove("copied"); btn.textContent = label; }, 2000);
+    } catch { btn.textContent = url.href; }
   });
 }
 // Замечание эксперта (W07): предзаполнено срезом и кандидатом, показывается до отправки;
@@ -1094,12 +1134,14 @@ function lineChart(points, { unit = "", fmt = (v) => nf(v, 0), label = "", heigh
   const y = (v) => T + (H - T - B) * (1 - v / max);
   const path = points.map((p, i) => p.value == null ? null : `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).filter(Boolean);
   const ticks = [0, max / 2, max].map((v) => `<line x1="${L}" x2="${W - Rt}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="lc-grid"/><text x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" class="lc-ax">${esc(fmt(v))}</text>`).join("");
-  return `<figure class="lchart">${label ? `<figcaption class="small muted">${esc(label)}${unit ? ", " + esc(unit) : ""}</figcaption>` : ""}
+  const draw = !chartDrawn && canAnimate();
+  chartDrawn = true;
+  return `<figure class="lchart${draw ? " draw" : ""}" style="--n:${points.length}">${label ? `<figcaption class="small muted">${esc(label)}${unit ? ", " + esc(unit) : ""}</figcaption>` : ""}
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${ticks}
       ${(() => { const pts = points.map((p, i) => p.value == null ? null : [Number(x(i).toFixed(1)), Number(y(p.value).toFixed(1))]).filter(Boolean); const d = smoothPath(pts);
-        return `<path d="${d} L${pts.at(-1)[0]},${y(0)} L${pts[0][0]},${y(0)} Z" class="lc-area"/><path d="${d}" class="lc-line"/>`; })()}
+        return `<path d="${d} L${pts.at(-1)[0]},${y(0)} L${pts[0][0]},${y(0)} Z" class="lc-area"/><path d="${d}" class="lc-line" pathLength="1"/>`; })()}
       ${points.map((p, i) => `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="lc-ax">${esc(p.label)}</text>${p.value == null ? "" : `
-      <g class="lc-pt" tabindex="0" data-tip="${esc(tip ? tip(p) : `${p.label}: ${fmt(p.value)}${unit ? " " + unit : ""}`)}">
+      <g class="lc-pt" style="--i:${i}" tabindex="0" data-tip="${esc(tip ? tip(p) : `${p.label}: ${fmt(p.value)}${unit ? " " + unit : ""}`)}">
         <circle cx="${x(i).toFixed(1)}" cy="${y(p.value).toFixed(1)}" r="12" class="lc-hit"/>
         <circle cx="${x(i).toFixed(1)}" cy="${y(p.value).toFixed(1)}" r="5" class="lc-dot"/>
         <text x="${x(i).toFixed(1)}" y="${(y(p.value) - 12).toFixed(1)}" text-anchor="middle" class="lc-val">${esc(fmt(p.value))}</text></g>`}`).join("")}
@@ -1127,12 +1169,24 @@ const tipEl = (() => { const t = document.createElement("div"); t.className = "t
 // Подсказки: та же карточка при наведении мыши и при фокусе с клавиатуры.
 let tipHiddenAt = 0;
 const hideTip = () => { if (!tipEl.hidden) tipHiddenAt = performance.now(); tipEl.hidden = true; };
+let tipTimer = null;
 const showTip = (e) => {
   const el = e.target.closest && e.target.closest("[data-tip]");
+  clearTimeout(tipTimer);
   if (!el || !el.dataset.tip) { hideTip(); return; }
-  const wasHidden = tipEl.hidden;
+  // Первая подсказка ждёт 300 мс, чтобы не всплывать при случайном движении мыши.
+  // Если подсказка только что была открыта, следующая показывается сразу.
+  if (e.type === "mouseover" && tipEl.hidden && performance.now() - tipHiddenAt > 400) {
+    tipTimer = setTimeout(() => placeTip(el, true), 300);
+    return;
+  }
+  placeTip(el, false);
+};
+const placeTip = (el, fresh) => {
+  if (!el.isConnected) return;
+  const wasHidden = tipEl.hidden && fresh;
   tipEl.textContent = el.dataset.tip; tipEl.hidden = false;
-  if (wasHidden && canAnimate() && performance.now() - tipHiddenAt > 300) {
+  if (wasHidden && canAnimate()) {
     tipEl.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 150, easing: EASE });
   }
   const r = el.getBoundingClientRect();
@@ -1332,6 +1386,7 @@ function renderDeal(body, probe, report) {
   const base = probe.after.deal;
   const demand = probe.demand_profile;
   let packPrice = demand?.net_price_per_pack ?? null;
+  const changedMemo = new Map();
   const baseDemandFor = (price) => demand ? demandRequest(dealDemandParams(demand, base.params, price)) : Promise.resolve(null);
   const baselines = new Map([["base", Promise.resolve(probe)]]);
   const getBaseline = (id) => {
@@ -1437,6 +1492,7 @@ function renderDeal(body, probe, report) {
             <div class="table-wrap compact"><table><thead><tr><th>Год</th><th class="num">Пац.-мес.</th><th class="num">Выручка, млн ₽</th></tr></thead><tbody>
             ${current.rows.map((row) => `<tr><th scope="row">${row.year}</th><td class="num">${nf(row.units, 0)}</td><td class="num">${nf(row.revenue_mrub, 1)}</td></tr>`).join("")}</tbody></table></div></div>`, true)}
         </div>`;
+      flashChanged(box, changedMemo);
       calcDownload(exportButton, {
         ...report, scenario, overrides,
         units: { deal_volume: "пациенто-месяц", deal_price: "₽ за пациенто-месяц", deal_revenue_and_contribution: "млн ₽",
@@ -1547,6 +1603,7 @@ function renderDemand(body, basis, report, scenarios) {
   // Цена упаковки, которой нет в базе, это недостающий факт, а не изменение сценария:
   // введённая цена применяется и к базе, чтобы обе колонки считались одинаково.
   const baseCache = new Map();
+  const changedMemo = new Map();
   const baseFor = (price) => {
     const key = basis.net_price_per_pack == null && price != null ? String(price) : "";
     if (!baseCache.has(key)) baseCache.set(key, demandRequest(key ? { ...basis, net_price_per_pack: price } : basis));
@@ -1612,6 +1669,7 @@ function renderDemand(body, basis, report, scenarios) {
             <div class="compact">${conditionalDemandYears(conditional.current)}</div></div>` : demandYears(current), true)}
           ${model?.required_evidence?.length ? fold("Что нужно подтвердить", `<ul class="small">${model.required_evidence.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`) : ""}
         </div>`;
+      flashChanged(box, changedMemo);
       calcDownload(exportButton, {
         ...report, scenario: model ? preset : "demand",
         units: { ...(model ? {} : { physical_volume: "физические упаковки" }),
@@ -1868,7 +1926,7 @@ function oncoStats(ref) {
     const txt = pp ? `${d > 0 ? "+" : ""}${nf(d, 1)} п.п.` : `${d > 0 ? "+" : ""}${nf(d, 1)}%`;
     return `<span class="dlt ${d > 0 ? "up" : d < 0 ? "down" : ""}">${txt} к ${year - 1}</span>`;
   };
-  const kpi = (name, label, pp, digits = 0, unit = "") => `<div class="kpi"><b>${nf(get(cur, name), digits)}${unit}</b><span>${label}</span>${delta(name, pp)}</div>`;
+  const kpi = (name, label, pp, digits = 0, unit = "") => `<div class="kpi"><b${digits === 0 && !unit ? ` data-count="${get(cur, name)}"` : ""}>${nf(get(cur, name), digits)}${unit}</b><span>${label}</span>${delta(name, pp)}</div>`;
   const STAGES = [["Стадия I", "I"], ["Стадия II", "II"], ["Стадия III", "III"], ["Стадия IV", "IV"], ["Стадия не установлена", "?"]];
   const stageRow = (rows, y) => `<div class="stg-row"><span class="stg-y">${y}</span><div class="stg-bar">${STAGES.map(([k, l], i) => {
     const v = get(rows, k) || 0; return v ? `<div class="stg s${i}" style="flex:${v}" data-tip="${esc(`${k}: ${nf(v, 1)}% выявленных опухолей, ${y}`)}">${v >= 6 ? `<span>${l} ${nf(v, 1)}%</span>` : ""}</div>` : "";
@@ -2298,12 +2356,15 @@ async function route() {
     const key = `${name}|${state.snap}|${arg || ""}`;
     const first = !state.seen.has(key) && !query;
     state.seen.add(key);
-    enter(view, 0, first ? 8 : 4);
+    chartDrawn = false;
     if (first) {
-      stagger(view.querySelectorAll(".m-list li, .candidate-release-row, tbody tr.click"), 30, 12);
+      // Блоки страницы появляются по очереди, строки списков следом, числа досчитываются.
+      stagger(view.querySelectorAll(":scope > .page-head, :scope > .stat-strip, :scope > .potential, :scope > .onco, :scope > .lead-stat, :scope > .toolbar, :scope > section, :scope > .card, :scope > .grid, :scope > .folds"), 45, 8);
+      stagger(view.querySelectorAll(".m-list li, .candidate-release-row, tbody tr.click, .pot"), 30, 12);
       growBars(view);
-      countUp(view.querySelector(".m-hero") || document.createElement("i"));
-    }
+      countUp(view);
+    } else enter(view, 0, 4);
+    view.querySelectorAll("#scen, #pre, #prof, .tabs-calc").forEach(pillify);
 
   } catch (e) { view.innerHTML = errorBox(e); }
 }

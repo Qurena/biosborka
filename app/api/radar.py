@@ -40,6 +40,16 @@ def _load(path: str, mtime: float) -> dict:
     return result
 
 
+def prewarm(n: int = 2) -> None:
+    """Разобрать самые свежие срезы заранее, чтобы первый посетитель не ждал разбор JSON."""
+    files = sorted(snap_dir().glob("radar_*.json"), key=lambda f: f.stat().st_mtime, reverse=True)
+    for f in files[:n]:
+        try:
+            _load(str(f), f.stat().st_mtime)
+        except Exception:  # повреждённый файл покажет сам маршрут, прогрев не должен падать
+            pass
+
+
 def _snapshot(name: str) -> dict:
     if not SNAP_RE.match(name):
         raise HTTPException(404, "Срез не найден")
@@ -257,7 +267,11 @@ def list_snapshots():
 
 
 @router.get("/snapshots/{name}")
-def get_release(name: str, limit: int = Query(50, ge=1, le=500)):
+def get_release(
+    name: str,
+    limit: int = Query(50, ge=1, le=500),
+    full: bool = Query(False, description="включить список изменений, полный рейтинг и пары"),
+):
     s = _snapshot(name)
     ranked = sorted(
         (c for c in s["candidates"].values() if _eligible(c)),
@@ -308,9 +322,11 @@ def get_release(name: str, limit: int = Query(50, ge=1, le=500)):
         "coverage": _coverage(s, by_ct_site, by_decision),
         "release": [_brief(s["candidates"][c], s) for c in s["release"]],
         "watchlist": watch,
-        "ranking": [_brief(c) for c in ranked[:limit]],
-        "changes": s.get("changes"),
-        "manual_review": review[:50],
+        # Список изменений и рейтинг весят 90% ответа, страница выпуска их не показывает:
+        # они приходят только по запросу full=1 (сравнение версий и выгрузка API).
+        "ranking": [_brief(c) for c in ranked[:limit]] if full else [],
+        "changes": s.get("changes") if full else None,
+        "manual_review": review[:50] if full else [],
         "manual_review_total": len(review),
     }
 

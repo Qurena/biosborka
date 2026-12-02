@@ -146,7 +146,10 @@ def test_release_structure(client):
         assert {"s_min", "s_max", "action"} <= set(c["queue"])
         assert 0 <= c["queue"]["s_min"] <= c["queue"]["s_max"] <= 100
     assert r["watchlist"]["bms-986365"]["id"]
-    assert r["changes"]["previous_label"] == "Срез A"
+    # страница выпуска не получает тяжёлые поля, они приходят по full=1
+    assert r["changes"] is None and r["ranking"] == []
+    full = client.get(f"/api/v1/radar/snapshots/{B}?full=1").json()
+    assert full["changes"]["previous_label"] == "Срез A" and full["ranking"]
 
 
 def test_release_sources_link_to_exact_version_and_source_scope(client, snapdir):

@@ -12,12 +12,15 @@
 from __future__ import annotations
 
 import hashlib
+import threading
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.api.radar import prewarm as radar_api_prewarm
 from app.api.radar import router as radar_router
 
 WEB = Path(__file__).parent / "web"
@@ -73,6 +76,13 @@ app = FastAPI(
 )
 app.include_router(radar_router)
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
+# Сжатие на стороне приложения: app.js и стили nginx отдавал без сжатия (216 КБ).
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+
+
+@app.on_event("startup")
+def _prewarm() -> None:
+    threading.Thread(target=radar_api_prewarm, daemon=True).start()
 
 
 @app.middleware("http")
