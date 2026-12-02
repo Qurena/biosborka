@@ -171,7 +171,8 @@ def test_business_stop_recommends_licensing_and_safety_stop_deprioritises():
     tk = res["TK-3381"][1]
     assert tk["action"] == "лицензирование"
     # остановка доступность прав не подтверждает (R02): права не оценены, нужна проверка
-    assert tk["axes"]["rights"]["value"] is None
+    # остановка права не подтверждает: у отраслевого спонсора остаётся «нужна лицензия» (0,4)
+    assert tk["axes"]["rights"]["value"] in (None, 0.4)
     assert any(x["route"] == "лицензирование" and x["kind"] == "check" for x in tk["constraints"])
     assert "правообладател" in tk["main_reason"]
     glx = res["GLX-58"][1]

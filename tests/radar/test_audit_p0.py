@@ -177,7 +177,8 @@ def test_r02_stop_never_confirms_rights_and_results_do_not_raise_clinical():
     evs, c1, _ = _resolve([stopped])
     s0 = next(iter(scoring.score_all(list(c0.values()), {e.id: e for e in ev0}).values()))
     s1 = next(iter(scoring.score_all(list(c1.values()), {e.id: e for e in evs}).values()))
-    assert s1["axes"]["rights"]["value"] is None  # раньше 0,8 «права, скорее всего, доступны»
+    # остановка права не подтверждает: у отраслевого спонсора остаётся «нужна лицензия» (0,4)
+    assert s1["axes"]["rights"]["value"] in (None, 0.4)
     assert s1["axes"]["clinical"]["value"] <= s0["axes"]["clinical"]["value"]
     assert s1["status"] == "Требует проверки"
     assert s1["next_action"] == "Проверить клинический и регуляторный риск."

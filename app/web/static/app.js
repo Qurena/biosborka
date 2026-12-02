@@ -464,6 +464,17 @@ function scoreBadge(q, priority, cls = "m-score") {
   const tip = v === null ? "Приоритета пока нет" : `Приоритет разбора ${v} из 100`;
   return `<span class="${cls} ${scoreTone(q)}" aria-label="${esc(tip)}"${v === null ? "" : ` data-count="${v}"`}>${v === null ? "?" : v}</span>`;
 }
+// Молекулы с высоким потолком и большим пробелом в данных: подтверждено мало, может быть много.
+function potentialBlock(pot) {
+  const back = withSnap("#/candidates");
+  return `<section class="potential card" aria-label="Высокий потенциал, мало данных">
+    <div class="section-title"><h2>Высокий потенциал, мало данных</h2>${hint("Эти молекулы могут оказаться в начале списка, когда пробелы закроются. Нижнее число уже подтверждено, верхнее показывает потолок. Открыть досье, чтобы увидеть, каких данных не хватает.")}</div>
+    <p class="small muted">Всего ${nf(pot.total)}. Подтверждено мало, потолок выше 65. Их стоит дособрать первыми.</p>
+    <div class="pot-list">${pot.items.map((c) => `<a class="pot" href="${esc(dossierHref(c.id) + "&" + new URLSearchParams({ back }))}">
+      <b>${esc(c.name)}</b><span class="flags-inline">${c.countries.map(flag).join("")}</span>
+      <span class="pot-range"><span class="pot-lo">${nf(c.queue.s_min, 0)}</span><span class="pot-bar"><i style="left:${c.queue.s_min}%;width:${c.queue.s_max - c.queue.s_min}%"></i></span><span class="pot-hi">до ${nf(c.queue.s_max, 0)}</span></span></a>`).join("")}</div>
+  </section>`;
+}
 function statStrip(r, shown) {
   const n = r.counts || {}, src = r.sources || {};
   const items = [[src.ctgov?.records, "записей реестров"], [n.events, "событий"], [n.candidates, "молекул разобрано"], [n.novel_candidates, "новых кандидатов"]];
@@ -558,7 +569,7 @@ const candRow = (c, back) => {
   const href = dossierHref(c.id) + "&" + new URLSearchParams({ back });
   return `<tr class="click" data-href="${esc(href)}">
     <td><a href="${esc(href)}"><b>${esc(c.name)}</b></a><span class="flags-inline">${c.countries.map(flag).join("")}</span></td>
-    <td class="prio-cell">${scoreBadge(c.queue, c.priority, "prio")}</td><td>${esc(phaseShort(c.max_phase))}</td>
+    <td class="prio-cell">${scoreBadge(c.queue, c.priority, "prio")}<span class="prio-hi">до ${nf(c.queue?.s_max, 0)}</span></td><td>${esc(phaseShort(c.max_phase))}</td>
     <td class="catalog-event">${c.event ? `<b>${esc(eventLabel(c.event))}</b><p class="small muted">${esc(eventDateLabel(c.event))}</p>${sourceDisclosure(c.event)}` : "—"}</td>
     <td><div class="badges">${actionBadge(c.action)}${decisionBadge(c)}</div></td><td class="range-cell">${intervalBar(c.queue, true)}</td></tr>`;
 };
@@ -683,12 +694,14 @@ async function viewCandidates(params) {
   const q = new URLSearchParams(params); q.delete("snap");
   const limit = PAGE * (Number(q.get("pages")) || 1);
   const qs = new URLSearchParams(q); qs.delete("pages");
-  const [data, rel] = await Promise.all([api(`/snapshots/${state.snap}/candidates?limit=${limit}&${qs.toString()}`), release().catch(() => null)]);
+  const [data, rel, pot] = await Promise.all([api(`/snapshots/${state.snap}/candidates?limit=${limit}&${qs.toString()}`), release().catch(() => null),
+    api(`/snapshots/${state.snap}/candidates?sort=potential&limit=8`).catch(() => null)]);
   const link = (k, v) => { const p = new URLSearchParams(q); p.delete("pages"); if (p.get(k) === v || !v) p.delete(k); else p.set(k, v); return withSnap("#/candidates?" + p.toString()); };
   const seg = (k, vals, labels) => `<div class="seg">${vals.map((v, i) => `<a href="${link(k, v)}" class="${q.get(k) === v ? "on" : ""}" data-tip="${esc(ROUTE_TIP[v] || "")}">${esc(labels ? labels[i] : v)}</a>`).join("")}</div>`;
   view.innerHTML = `
     <div class="page-head"><h1>Кандидаты</h1></div>
     ${rel ? statStrip(rel, data.total) : ""}
+    ${pot?.items?.length ? potentialBlock(pot) : ""}
     <div class="toolbar">
       <form id="cf" class="search"><input name="q" type="search" value="${esc(q.get("q") || "")}" placeholder="Поиск: код, МНН, спонсор" aria-label="Поиск"></form>
       ${seg("action", ROUTES, ROUTES.map(routeName))}
@@ -2047,7 +2060,8 @@ const TOURS = {
     { sel: ".stat-strip", title: "Что просмотрел радар", text: "Полоса показывает путь от записей реестров к новым кандидатам за выбранный период. Ниже список всех новых кандидатов." },
     { sel: "#cf", title: "Поиск", text: "Ищите по коду разработки, международному названию, спонсору или показанию. Нажмите Enter, и фильтр сохранится в адресе страницы." },
     { sel: ".toolbar .seg", title: "Фильтры", text: "Переключатели сужают список по нашему совету и по стране исследования. Наведите на совет, чтобы прочитать, что он значит. Кнопка «Сбросить страну» снимает выбор флага." },
-    { sel: "table thead", title: "Колонки таблицы", text: "Приоритет разбора стоит сразу после названия: чем он выше, тем раньше молекулу стоит изучить. Цвет приоритета повторяет диапазон оценки." },
+    { sel: ".potential", title: "Высокий потенциал, мало данных", text: "Здесь молекулы, о которых известно мало, хотя потолок у них выше 65. Их стоит дособрать первыми, иначе они теряются внизу списка." },
+    { sel: "table thead", title: "Колонки таблицы", text: "Приоритет разбора стоит сразу после названия. Это та часть оценки, которую уже подтверждают данные. Под ним серым написан потолок, до которого оценка может вырасти." },
     { sel: "table .bar", title: "Диапазон оценки", text: "Полоса показывает, где может оказаться итог по шкале от 0 до 100. Чем меньше данных, тем шире полоса. Две отметки обозначают пороги 40 и 65. Точная оценка рисуется точкой." },
     { sel: "table .badge.st", title: "Статус вывода", text: "Автоматическая гипотеза ещё не проверена экспертом. Требует проверки значит, что у кандидата есть ограничение или спорный источник." },
     { sel: "tr.click", title: "Строка ведёт в досье", text: "Нажмите на строку или на название, чтобы открыть досье. Кнопка назад в браузере вернёт к тому же фильтру." },

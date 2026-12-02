@@ -324,6 +324,7 @@ def list_candidates(
     area: str | None = None,
     country: str | None = None,
     novel_only: bool = True,
+    sort: str = Query("priority", pattern="^(priority|potential)$"),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=500),
 ):
@@ -347,13 +348,27 @@ def list_candidates(
         ):
             continue
         items.append(c)
-    items.sort(key=lambda c: (-c["score"]["priority"], c["id"]))
+    if sort == "potential":
+        # Высокий потолок при большом пробеле в данных: кого стоит дособрать первым.
+        def scale(c):
+            return c["score"].get("scale") or {}
+
+        items = [
+            c
+            for c in items
+            if (scale(c).get("s_max") or 0) >= 65
+            and (scale(c).get("s_max") or 0) - (scale(c).get("s_min") or 0) >= 30
+            and c["score"]["priority"] > 0
+        ]
+        items.sort(key=lambda c: (-scale(c).get("s_max", 0), -c["score"]["priority"], c["id"]))
+    else:
+        items.sort(key=lambda c: (-c["score"]["priority"], c["id"]))
     page = items[offset : offset + limit]
     return {
         "total": len(items),
         "offset": offset,
         "returned": len(page),
-        "sort": "priority desc, id asc",
+        "sort": "potential desc" if sort == "potential" else "priority desc, id asc",
         "items": [_brief(c, s) for c in page],
     }
 

@@ -233,7 +233,13 @@ def rights_axis(c: Candidate, evs: list[Event], ctx: dict) -> dict:
             "Молекула может быть защищена под химическим названием, "
             "окончательно это проверит патентный поверенный.",
         )
-    if c.sponsor_classes and set(c.sponsor_classes) <= {"OTHER", "OTHER_GOV", "NETWORK"}:
+    if c.sponsor_classes and set(c.sponsor_classes) <= {
+        "OTHER",
+        "OTHER_GOV",
+        "NETWORK",
+        "NIH",
+        "FED",
+    }:
         return _axis(
             0.6, "proxy", "Спонсор академический или государственный, такие охотно дают лицензии."
         )
@@ -254,7 +260,7 @@ def rights_axis(c: Candidate, evs: list[Event], ctx: dict) -> dict:
             f"В США действуют патенты {kind} до {year} года. Скорее всего, у них есть "
             "евразийские аналоги, поэтому для России понадобится лицензия.",
         )
-    if enr.get("chembl") and "INDUSTRY" in (c.sponsor_classes or []):
+    if "INDUSTRY" in (c.sponsor_classes or []):
         return _axis(
             0.4,
             "proxy",
@@ -506,8 +512,6 @@ def score_candidate(c, evs, profile, counts, ctx=None) -> dict:
     )
     cons = constraints(c, evs, ctx, axes)
     stops = [x["reason"] for x in cons if x["kind"] == "stop" and x["route"] == ALL_ROUTES]
-    # Приоритет разбора: насколько срочно смотреть кандидата. Это не вероятность успеха.
-    priority = 0.0 if stops else score * (0.6 + 0.4 * coverage)
     rec = recommend(c, evs, axes, score, stops, cons, ctx.get("as_of"))
     rec["action_source"] = "auto"
     # Ручной разбор аналитика главнее автоматической гипотезы, если его маршрут не закрыт.
@@ -527,6 +531,10 @@ def score_candidate(c, evs, profile, counts, ctx=None) -> dict:
             rec["decided_by"] = ctx.get("team_author", "аналитик радара")
             rec["decided_at"] = ctx.get("team_date")
     queue = scale_mod.evaluate(scale_inputs(axes, ctx)).to_dict()
+    # Приоритет разбора равен нижней границе шкалы: столько баллов уже подтверждено данными.
+    # Верхняя граница показывает, до чего может вырасти оценка, когда пробелы закроются.
+    # Это не вероятность успеха.
+    priority = 0.0 if stops else queue["s_min"]
     checks = [x for x in cons if x["kind"] == "check"]
     # Подтверждённый внешний негативный сигнал (риск регулятора, недостигнутая первичная
     # точка, прекращение программы): до проверки клинициста маршрут — наблюдение.
@@ -588,9 +596,10 @@ AXIS_TO_DOMAIN = {
 
 
 def scale_inputs(axes: dict, ctx: dict) -> dict:
-    """Оси радара (0–1) → домены шкалы 0–4. Факт — точка ±0,5 (фаза — косвенная мера
-    доказательности), прокси — коридор ±1, ручная оценка — точка. Экономика — только из
-    денежного вклада маршрута (ctx.economics_mrub) или ручной оценки. Ручная оценка домена
+    """Оси радара (0–1) → домены шкалы 0–4. Факт, посчитанный по правилу из данных реестра,
+    даёт точку. Прокси (косвенный признак) даёт коридор в один шаг, ±0,5. Ручная оценка
+    даёт точку. Экономика — только из денежного вклада маршрута (ctx.economics_mrub) или
+    ручной оценки. Ручная оценка домена
     (ctx.scale) всегда главнее автоматической."""
     out = {}
     for axis, domain in AXIS_TO_DOMAIN.items():
@@ -598,7 +607,7 @@ def scale_inputs(axes: dict, ctx: dict) -> dict:
         if not ax or ax["value"] is None:
             continue
         v = 4 * ax["value"]
-        spread = {"fact": 0.5, "proxy": 1.0}.get(ax["basis"], 0.0)
+        spread = {"proxy": 0.5}.get(ax["basis"], 0.0)
         out[domain] = scale_mod.DomainScore(
             round(max(0.0, v - spread), 3), round(min(4.0, v + spread), 3), ax["basis"], ax["why"]
         )

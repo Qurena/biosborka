@@ -933,3 +933,18 @@ details.mini-fold > summary { cursor: pointer; font-size: 13px; color: var(--tea
 .pay { display: inline-block; min-width: 38px; padding: 2px 10px; border-radius: 3px; font-size: 12px; font-weight: 600; text-align: center; }
 .pay.yes { background: var(--teal-soft); color: #1f5d4f; } .pay.no { background: #f6e3e5; color: #9c3540; }
 .pay-row td { vertical-align: middle; }
+
+/* ---------- Кандидаты: высокий потенциал при малых данных ---------- */
+.potential { margin: 0 0 14px; }
+.potential h2 { font-size: 16px; }
+.pot-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
+.pot { display: grid; gap: 6px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none;
+  transition: border-color .15s var(--ease), background-color .15s var(--ease); }
+.pot:hover { border-color: color-mix(in srgb, var(--teal) 45%, var(--line)); background: var(--tint); text-decoration: none; }
+.pot b { color: var(--navy); }
+.pot .flags-inline { margin-left: 0; }
+.pot-range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.pot-lo { font-weight: 600; color: var(--navy); } .pot-hi { color: var(--teal); font-weight: 600; }
+.pot-bar { position: relative; height: 8px; border-radius: 4px; background: #eef2f5; box-shadow: inset 0 0 0 1px #dde4ea; }
+.pot-bar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, var(--teal), color-mix(in srgb, var(--teal) 25%, #fff)); }
+.prio-hi { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; text-align: center; }
