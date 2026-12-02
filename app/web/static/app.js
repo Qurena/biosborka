@@ -1273,6 +1273,13 @@ function calcValueRow(label, before, after, digits = 0, fx = null) {
     ${delta > 0 ? "+" : ""}${nf(delta, digits)}${fx ? f("сценарий минус база") : ""}</td></tr>`;
 }
 
+// Окупается ли сделка: вклад после аванса больше нуля. Разница словами вместо чисел.
+function paybackRow(base, current) {
+  const ok = (d) => d.contribution_after_upfront_mrub > 0;
+  const chip = (d) => `<span class="pay ${ok(d) ? "yes" : "no"}">${ok(d) ? "да" : "нет"}</span>`;
+  const change = ok(base) === ok(current) ? "не изменилось" : ok(current) ? "стала окупаться" : "перестала окупаться";
+  return `<tr class="pay-row"><th scope="row">Сделка окупается</th><td class="num">${chip(base)}</td><td class="num">${chip(current)}</td><td class="num ${ok(base) === ok(current) ? "muted" : ok(current) ? "delta-up" : "delta-down"}">${change}</td></tr>`;
+}
 function calcComparison(rows) {
   return `<div class="table-wrap"><table class="cmp-table"><thead><tr><th>Показатель</th><th class="num">База</th>
     <th class="num">Сценарий</th><th class="num">Разница</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -1397,13 +1404,13 @@ function renderDeal(body, probe, report) {
           ${calcComparison(rows.join(""))}
           ${demand && packPrice == null ? `<p class="small muted">Чтобы посчитать выручку по упаковкам, укажите цену упаковки над таблицей.</p>` : ""}
         </div>
-        <div class="card mt"><h3>Экономика сделки, ${range}</h3>
+        <div class="card mt"><h3>Экономика сделки за ${nf(current.params.horizon_years)} ${current.params.horizon_years % 10 === 1 && current.params.horizon_years % 100 !== 11 ? "год" : [2, 3, 4].includes(current.params.horizon_years % 10) && ![12, 13, 14].includes(current.params.horizon_years % 100) ? "года" : "лет"} (${range})</h3>
           ${calcComparison([
             calcValueRow("Дисконтированный вклад после аванса, млн ₽", base.contribution_after_upfront_mrub, current.contribution_after_upfront_mrub, 2),
             calcValueRow("Предельный аванс, млн ₽", base.max_upfront_mrub, current.max_upfront_mrub, 2),
             calcValueRow("Порог окупаемости, новых пациентов в год", base.threshold_flow_ceil, current.threshold_flow_ceil),
             calcValueRow("Безубыточная цена, ₽ за пациенто-месяц", base.breakeven_price_rub, current.breakeven_price_rub),
-          ].join("") + `<tr class="text-row"><th scope="row">Следующее действие</th><td class="num wrap">${esc(base.next_step)}</td><td class="num wrap"><b>${esc(current.next_step)}</b></td><td class="num">${base.next_step === current.next_step ? "то же" : "изменилось"}</td></tr>`)}
+          ].join("") + `${paybackRow(base, current)}`)}
           ${current.threshold_reason ? `<p class="small muted">Порог не определён: ${current.threshold_reason === "no_volume" ? "нет назначений в горизонте" : "маржа на единицу не положительна"}.</p>` : ""}
         </div>
         <div class="folds">

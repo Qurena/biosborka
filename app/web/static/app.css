@@ -930,3 +930,6 @@ details.mini-fold > summary { cursor: pointer; font-size: 13px; color: var(--tea
 .chart-table .compact table { font-size: 12.5px; }
 .chart-table .compact th, .chart-table .compact td { padding: 5px 8px; }
 @media (max-width: 760px) { .chart-table { grid-template-columns: 1fr; } }
+.pay { display: inline-block; min-width: 38px; padding: 2px 10px; border-radius: 3px; font-size: 12px; font-weight: 600; text-align: center; }
+.pay.yes { background: var(--teal-soft); color: #1f5d4f; } .pay.no { background: #f6e3e5; color: #9c3540; }
+.pay-row td { vertical-align: middle; }
