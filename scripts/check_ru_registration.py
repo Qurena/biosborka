@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -27,7 +28,9 @@ def main() -> int:
     rows = json.loads(PATH.read_text(encoding="utf-8"))
     found = 0
     for r in rows:
-        inn = r["inn"].split("(")[0].strip()
+        # «Олапариб моно и +абиратерон» → «Олапариб»; «Радий-223» → «Радия хлорид»
+        inn = re.split(r"[\s+(]", r["inn"].strip())[0]
+        inn = {"Радий-223": "Радия хлорид", "177Lu-PSMA-617": "Лютеций"}.get(inn, inn)
         try:
             pr = ru_pharma.price_register(inn, ENRICH_CACHE)
         except Exception as exc:  # сайт недоступен: оставляем прежний статус
