@@ -40,8 +40,24 @@ PHASE_SCORE = {
 ACTIONS = ("разработка", "лицензирование", "производство", "наблюдать", "снизить приоритет")
 
 
+SETTINGS_PATH = Path(__file__).resolve().parents[2] / "data" / "settings.json"
+DEFAULT_PHASE_BOOST = {"Phase 2": 0.05, "Phase 2/3": 0.08, "Phase 3": 0.1}
+
+
+def load_settings() -> dict:
+    """Ручные настройки модели на сервере (правка надбавки поздним фазам)."""
+    if SETTINGS_PATH.exists():
+        return json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+    return {}
+
+
 def load_profile(path: Path | None = None) -> dict:
-    return json.loads((path or PROFILE_PATH).read_text(encoding="utf-8"))
+    profile = json.loads((path or PROFILE_PATH).read_text(encoding="utf-8"))
+    if path is None:
+        boost = {**profile.get("phase_boost", DEFAULT_PHASE_BOOST)}
+        boost.update(load_settings().get("phase_boost") or {})
+        profile["phase_boost"] = boost
+    return profile
 
 
 def _axis(value, basis, why):
@@ -86,11 +102,19 @@ def relevant_publications(c: Candidate, pubs: dict | None) -> int:
 
 
 def clinical_axis(
-    c: Candidate, evs: list[Event], enr: dict | None = None, ctx: dict | None = None
+    c: Candidate,
+    evs: list[Event],
+    enr: dict | None = None,
+    ctx: dict | None = None,
+    phase_boost: dict | None = None,
 ) -> dict:
     enr = enr or {}
     ctx = ctx or {}
     base = PHASE_SCORE.get(c.max_phase, 0.1)
+    # Надбавка II и III фазам: их результаты сильнее всего меняют решение о сделке.
+    # Значения задаются в профиле и правятся вручную в настройках модели.
+    boost = (phase_boost or {}).get(c.max_phase, 0.0)
+    base += boost
     phase_ru = {
         "Phase 1 (early)": "ранняя I",
         "Phase 1": "I",
@@ -102,6 +126,8 @@ def clinical_axis(
         "Registration": "регистрация",
     }.get(c.max_phase, c.max_phase)
     notes = [f"Самая поздняя стадия: {phase_ru}."]
+    if boost:
+        notes.append(f"Надбавка за позднюю фазу +{boost:.2f}.".replace(".", ",", 1))
     readout = ctx.get("clinical_readout")
     if readout and readout.get("primary_met") is False:
         base -= 0.1
@@ -523,7 +549,7 @@ def score_candidate(c, evs, profile, counts, ctx=None) -> dict:
     ctx = ctx or {}
     enr = ctx.get("enrichment") or {}
     axes = {
-        "clinical": clinical_axis(c, evs, enr, ctx),
+        "clinical": clinical_axis(c, evs, enr, ctx, profile.get("phase_boost")),
         "competition": competition_axis(c, counts, enr),
         "rf_need": rf_need_axis(ctx),
         "rights": rights_axis(c, evs, ctx),

@@ -1,0 +1,21 @@
+[Unit]
+Description=BIOSBORKA radar: ежедневный срез, оповещения по подпискам, утренний дайджест
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=biosborka
+Group=biosborka
+WorkingDirectory=/opt/biosborka/app
+Environment=PYTHONUTF8=1
+EnvironmentFile=-/opt/biosborka/shared/secrets.env
+ExecStart=/opt/biosborka/venv/bin/python scripts/daily_update.py
+TimeoutStartSec=3h
+MemoryMax=900M
+Nice=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/biosborka/shared

@@ -229,6 +229,14 @@ def write_atomic(path: Path, data: dict) -> None:
             tmp.unlink(missing_ok=True)
 
 
+def write_atomic_replace(path: Path, data: dict) -> None:
+    """Перезаписать только что собранный файл целиком (служебная правка ежедневного среза)."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
 def publish_snapshot(
     snap: dict, out_dir: Path, version: str | None = None, *, new_revision: bool = False
 ) -> Path:

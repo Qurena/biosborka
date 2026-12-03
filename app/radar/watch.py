@@ -1,0 +1,285 @@
+"""Подписки на молекулы, оповещения о ключевых событиях и утренний дайджест.
+
+Список подписок общий для всей команды: все, кто принимает решение, видят одно и то же.
+Каждую ночь сервер собирает свежий срез (scripts/daily_update.py) и сравнивает его со
+вчерашним. Оповещение создаётся только на ключевое событие, чтобы не было информационного
+шума: опубликованы результаты, исследование остановлено (остановка по деловой причине
+отмечается как финансовый сигнал), решение регулятора, новое исследование II или III фазы,
+изменился совет, приоритет сдвинулся на 3 балла и больше. Каждое оповещение объясняет,
+как событие изменило приоритет.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+from app.radar.events import interpret_stop
+
+ROOT = Path(__file__).resolve().parents[2]
+WATCH_DIR = ROOT / "data" / "watch"
+PRIORITY_STEP = 3.0
+LATE_PHASES = ("Phase 2", "Phase 2/3", "Phase 3")
+AXIS_RU = {
+    "clinical": "клиника",
+    "competition": "конкуренты",
+    "rf_need": "доступ в РФ",
+    "rights": "права",
+    "feasibility": "исполнение",
+}
+ROUTE_RU = {
+    "разработка": "своя разработка",
+    "лицензирование": "лицензия",
+    "производство": "производство",
+    "наблюдать": "ждать данных",
+    "снизить приоритет": "отложить",
+}
+
+
+def _route(action: str | None) -> str:
+    return ROUTE_RU.get(action, action or "нет данных")
+
+
+def _path(name: str) -> Path:
+    WATCH_DIR.mkdir(parents=True, exist_ok=True)
+    return WATCH_DIR / name
+
+
+def _read(name: str, default):
+    p = _path(name)
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
+
+
+def _write(name: str, data) -> None:
+    p = _path(name)
+    fd, tmp = tempfile.mkstemp(dir=p.parent, suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, p)
+
+
+def now_iso() -> str:
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
+
+
+# ---------- подписки ----------
+
+
+def subscriptions() -> list[dict]:
+    return _read("subscriptions.json", [])
+
+
+def subscribe(cid: str, name: str) -> list[dict]:
+    subs = [s for s in subscriptions() if s["id"] != cid]
+    subs.append({"id": cid, "name": name, "added_at": now_iso()})
+    _write("subscriptions.json", subs)
+    return subs
+
+
+def unsubscribe(cid: str) -> list[dict]:
+    subs = [s for s in subscriptions() if s["id"] != cid]
+    _write("subscriptions.json", subs)
+    return subs
+
+
+# ---------- оповещения ----------
+
+
+def _axis_changes(before: dict, after: dict) -> list[str]:
+    out = []
+    for k, label in AXIS_RU.items():
+        a = (before.get("axes") or {}).get(k, {}).get("value")
+        b = (after.get("axes") or {}).get(k, {}).get("value")
+        if a != b and not (a is None and b is None):
+            fa = "нет данных" if a is None else f"{a:.2f}".replace(".", ",")
+            fb = "нет данных" if b is None else f"{b:.2f}".replace(".", ",")
+            out.append(f"{label} {fa} → {fb}")
+    return out
+
+
+def _event_alert(e: dict, c: dict) -> dict | None:
+    """Ключевое событие → оповещение; второстепенные события пропускаются."""
+    t, phase = e["type"], e.get("phase") or ""
+    if t == "results_posted":
+        return {
+            "kind": "results",
+            "severity": "high",
+            "title": "Опубликованы результаты исследования",
+        }
+    if t == "trial_stopped":
+        st = interpret_stop((e.get("details") or {}).get("why_stopped"))
+        if st["primary"] in ("business", "sponsor_decision") or "business" in st["labels"]:
+            return {
+                "kind": "finance",
+                "severity": "high",
+                "title": "Финансовый сигнал: исследование остановлено по деловой причине",
+            }
+        return {"kind": "stopped", "severity": "high", "title": "Исследование остановлено"}
+    if t in ("approval", "new_indication", "rejection", "submission"):
+        what = {
+            "approval": "одобрение",
+            "new_indication": "новое показание",
+            "rejection": "отказ",
+            "submission": "подача заявки",
+        }[t]
+        return {"kind": "regulatory", "severity": "high", "title": f"Решение регулятора: {what}"}
+    if t == "trial_registered" and phase in LATE_PHASES:
+        return {
+            "kind": "new_trial",
+            "severity": "medium",
+            "title": f"Новое исследование, фаза {phase.replace('Phase ', '')}",
+        }
+    if t == "enrollment_started" and phase in ("Phase 2/3", "Phase 3"):
+        return {
+            "kind": "enrollment",
+            "severity": "medium",
+            "title": f"Начат набор в исследование фазы {phase.replace('Phase ', '')}",
+        }
+    return None
+
+
+def compute_alerts(prev: dict, cur: dict, ids: list[str], day: str) -> list[dict]:
+    """Оповещения по подпискам: новые ключевые события, смена совета, сдвиг приоритета."""
+    out = []
+    for cid in ids:
+        a, b = prev["candidates"].get(cid), cur["candidates"].get(cid)
+        if not b:
+            continue
+        sa, sb = (a or {}).get("score") or {}, b["score"]
+        pa, pb = sa.get("priority"), sb.get("priority")
+        why = "; ".join(_axis_changes(sa, sb)) if a else ""
+        effect = (
+            f"Приоритет {pa:.0f} → {pb:.0f}."
+            if pa is not None and pb is not None and abs(pb - pa) >= 0.5
+            else "Приоритет не изменился."
+        )
+        base = {
+            "date": day,
+            "molecule_id": cid,
+            "name": b["name"],
+            "priority_before": pa,
+            "priority_after": pb,
+        }
+        tail = f" Что изменилось: {why}." if why else ""
+        new_events = [e for e in b["event_ids"] if e not in set((a or {}).get("event_ids") or [])]
+        for eid in new_events:
+            e = cur["events"].get(eid)
+            if not e:
+                continue
+            al = _event_alert(e, b)
+            if al:
+                out.append(
+                    {
+                        **base,
+                        **al,
+                        "id": f"{day}:{cid}:{eid}",
+                        "text": f"{e.get('title', '')}. {effect}{tail}",
+                        "url": (e.get("source") or {}).get("url"),
+                    }
+                )
+        if a and sa.get("action") != sb.get("action"):
+            out.append(
+                {
+                    **base,
+                    "id": f"{day}:{cid}:route",
+                    "kind": "route",
+                    "severity": "high",
+                    "title": f"Изменился совет: {_route(sa.get('action'))} → {_route(sb['action'])}",  # noqa: E501
+                    "text": f"{sb.get('main_reason', '')} {effect}".strip(),
+                    "url": None,
+                }
+            )
+        elif a and pa is not None and pb is not None and abs(pb - pa) >= PRIORITY_STEP:
+            up = pb > pa
+            out.append(
+                {
+                    **base,
+                    "id": f"{day}:{cid}:priority",
+                    "kind": "priority",
+                    "severity": "medium",
+                    "title": f"Приоритет {'вырос' if up else 'снизился'} на {abs(pb - pa):.0f}",
+                    "text": f"{effect} Что изменилось: {why or 'новые события в реестрах'}.",
+                    "url": None,
+                }
+            )
+    return out
+
+
+def save_alerts(new: list[dict]) -> list[dict]:
+    have = _read("alerts.json", [])
+    known = {a["id"] for a in have}
+    merged = [a for a in new if a["id"] not in known] + have
+    _write("alerts.json", merged[:2000])
+    return merged
+
+
+def alerts(limit: int = 200) -> list[dict]:
+    return _read("alerts.json", [])[:limit]
+
+
+# ---------- дайджест ----------
+
+
+def build_digest(prev: dict, cur: dict, day: str, sub_alerts: list[dict], law: list[dict]) -> dict:
+    """Самые сильные изменения за сутки по всему срезу и по подпискам."""
+    moves = []
+    for cid, c in cur["candidates"].items():
+        if not c.get("eligible", True):
+            continue
+        a = prev["candidates"].get(cid)
+        if not a:
+            continue
+        d = c["score"]["priority"] - a["score"]["priority"]
+        if abs(d) >= PRIORITY_STEP or a["score"]["action"] != c["score"]["action"]:
+            moves.append(
+                {
+                    "id": cid,
+                    "name": c["name"],
+                    "before": a["score"]["priority"],
+                    "after": c["score"]["priority"],
+                    "delta": round(d, 1),
+                    "route_before": a["score"]["action"],
+                    "route_after": c["score"]["action"],
+                }
+            )
+    moves.sort(key=lambda m: -abs(m["delta"]))
+    new_release = [c for c in cur.get("release", []) if c not in prev.get("release", [])]
+    return {
+        "date": day,
+        "snapshot": cur.get("id") or "",
+        "previous": prev.get("id") or "",
+        "alerts": sub_alerts,
+        "moves": moves[:12],
+        "new_in_release": [{"id": c, "name": cur["candidates"][c]["name"]} for c in new_release],
+        "patent_law": law[:8],
+    }
+
+
+def save_digest(d: dict) -> None:
+    _write(f"digest_{d['date']}.json", d)
+    _write("digest_latest.json", d)
+
+
+def latest_digest() -> dict | None:
+    return _read("digest_latest.json", None)
+
+
+# ---------- патентное право ----------
+
+
+def merge_patent_law(items: list[dict], day: str) -> tuple[list[dict], list[dict]]:
+    """Сохранить ленту; вернуть (вся лента, новые за сутки). Первая загрузка новыми не считается."""
+    have = _read("patent_law.json", [])
+    first_run = not have
+    known = {x["id"] for x in have}
+    fresh = [{**x, "first_seen": day} for x in items if x["id"] not in known]
+    merged = fresh + have
+    _write("patent_law.json", merged[:500])
+    return merged, ([] if first_run else fresh)
+
+
+def patent_law(limit: int = 100) -> list[dict]:
+    return _read("patent_law.json", [])[:limit]

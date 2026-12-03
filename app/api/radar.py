@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import threading
 import traceback
 import uuid
@@ -29,7 +30,9 @@ from app.radar import (
     pharmacoecon,
     recalc,
     rf_scenarios,
+    scoring,
     snapshot,
+    watch,
     xlsx,
 )
 from app.radar import scale as scale_mod
@@ -926,3 +929,138 @@ def post_feedback(req: FeedbackRequest):
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
     return {"id": rec["id"], "status": "received", "duplicate": False}
+
+
+# ---------- Подписки, оповещения, дайджест, патентное право ----------
+
+
+def _latest_snapshot_name() -> str | None:
+    files = sorted(snap_dir().glob("radar_*.json"), key=lambda f: f.stat().st_mtime)
+    return files[-1].name if files else None
+
+
+@router.get("/watch")
+def get_watch():
+    """Подписки команды с текущим приоритетом и последним оповещением по каждой."""
+    subs = watch.subscriptions()
+    name = _latest_snapshot_name()
+    s = _snapshot(name) if name else None
+    last: dict[str, dict] = {}
+    for a in watch.alerts(500):
+        last.setdefault(a["molecule_id"], a)
+    out = []
+    for sub in subs:
+        c = (s or {}).get("candidates", {}).get(sub["id"])
+        out.append(
+            {**sub, "current": _brief(c, s) if c else None, "last_alert": last.get(sub["id"])}
+        )
+    return {"snapshot": name, "items": out}
+
+
+@router.post("/watch/{candidate_id}")
+def add_watch(candidate_id: str, name: str = Query("", max_length=200)):
+    if not re.fullmatch(r"[\w.\-%+]{1,120}", candidate_id):
+        raise HTTPException(422, "Неверный идентификатор кандидата")
+    return {"items": watch.subscribe(candidate_id, name or candidate_id)}
+
+
+@router.delete("/watch/{candidate_id}")
+def remove_watch(candidate_id: str):
+    return {"items": watch.unsubscribe(candidate_id)}
+
+
+@router.get("/alerts")
+def get_alerts(limit: int = Query(100, ge=1, le=1000), molecule: str | None = None):
+    items = watch.alerts(2000)
+    if molecule:
+        items = [a for a in items if a["molecule_id"] == molecule]
+    return {"items": items[:limit], "total": len(items)}
+
+
+@router.get("/digest")
+def get_digest():
+    return watch.latest_digest() or {}
+
+
+@router.get("/patent-law")
+def get_patent_law(limit: int = Query(50, ge=1, le=500)):
+    return {"items": watch.patent_law(limit)}
+
+
+class Settings(BaseModel):
+    phase_boost: dict[str, float]
+
+
+@router.get("/settings")
+def get_settings():
+    prof = scoring.load_profile()
+    return {"phase_boost": prof["phase_boost"], "defaults": scoring.DEFAULT_PHASE_BOOST}
+
+
+@router.put("/settings")
+def put_settings(body: Settings):
+    allowed = set(scoring.DEFAULT_PHASE_BOOST)
+    if set(body.phase_boost) - allowed:
+        raise HTTPException(422, f"Надбавка задаётся только для {sorted(allowed)}")
+    if any(not 0 <= v <= 0.3 for v in body.phase_boost.values()):
+        raise HTTPException(422, "Надбавка от 0 до 0,3")
+    cur = scoring.load_settings()
+    cur["phase_boost"] = {k: round(v, 3) for k, v in body.phase_boost.items()}
+    scoring.SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    scoring.SETTINGS_PATH.write_text(
+        json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    return get_settings()
+
+
+def _rescore_job(job_id: str, name: str):
+    job = JOBS[job_id]
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+        from rebuild_snapshots import rescore
+
+        out = rescore(snap_dir() / name, None)
+        job.update(
+            status="done",
+            snapshot=out.name,
+            finished_at=datetime.now().isoformat(timespec="seconds"),
+        )
+    except Exception as exc:  # видно в журнале запусков
+        job.update(
+            status="error",
+            error=f"{type(exc).__name__}: {exc}",
+            finished_at=datetime.now().isoformat(timespec="seconds"),
+        )
+    finally:
+        _save_jobs()
+
+
+@router.post("/settings/apply", status_code=202)
+def apply_settings():
+    """Пересчитать самый свежий срез с текущими настройками модели (новая версия)."""
+    load_jobs()
+    name = _latest_snapshot_name()
+    if not name:
+        raise HTTPException(404, "Срезов нет")
+    s = _snapshot(name)
+    with _JOB_LOCK:
+        if any(j["status"] == "running" for j in JOBS.values()):
+            raise HTTPException(
+                409, {"message": "Уже идёт пересчёт или сборка, дождитесь окончания"}
+            )
+        job_id = uuid.uuid4().hex[:12]
+        JOBS[job_id] = {
+            "id": job_id,
+            "status": "running",
+            "log": [],
+            "request": {
+                "date_from": s["period"]["from"],
+                "date_to": s["period"]["to"],
+                "mode": "rescore",
+                "as_known": False,
+            },
+            "started_at": datetime.now().isoformat(timespec="seconds"),
+        }
+        _save_jobs()
+    threading.Thread(target=_rescore_job, args=(job_id, name), daemon=True).start()
+    return JOBS[job_id]

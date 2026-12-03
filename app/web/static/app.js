@@ -478,7 +478,7 @@ function candidateCard(c, snap) {
   const query = new URLSearchParams({ back: releaseHref({ item: c.id }, snap) });
   const href = dossierHref(c.id, snap) + "&" + query;
   return `<article class="candidate-release-row" data-candidate="${esc(c.id)}" data-href="${esc(href)}" aria-label="${esc(c.name)}">
-    <div class="rc-name"><h3>${esc(c.name)}<span class="flags-inline">${(c.countries || []).map(flag).join("")}</span></h3>
+    <div class="rc-name"><h3>${starBtn(c.id, c.name)}${esc(c.name)}<span class="flags-inline">${(c.countries || []).map(flag).join("")}</span></h3>
       <p class="small muted">${esc(c.conditions?.[0] || "")}${c.max_phase ? ", " + esc(phaseShort(c.max_phase)) : ""}</p>
       <a class="rc-open" href="${esc(href)}">Открыть досье<span class="sr-only"> ${esc(c.name)}</span> →</a></div>
     <div><b>${ev ? esc(eventLabel(ev)) : "Решающее событие не выделено"}</b>
@@ -607,7 +607,7 @@ function pager(total, shown, id) {
 const candRow = (c, back) => {
   const href = dossierHref(c.id) + "&" + new URLSearchParams({ back });
   return `<tr class="click" data-href="${esc(href)}">
-    <td><a href="${esc(href)}"><b>${esc(c.name)}</b></a><span class="flags-inline">${c.countries.map(flag).join("")}</span></td>
+    <td><span class="name-star">${starBtn(c.id, c.name)}<a href="${esc(href)}"><b>${esc(c.name)}</b></a></span><span class="flags-inline">${c.countries.map(flag).join("")}</span></td>
     <td class="prio-cell">${scoreBadge(c.queue, c.priority, "prio")}<span class="prio-hi">до ${nf(c.queue?.s_max, 0)}</span></td><td>${esc(phaseShort(c.max_phase))}</td>
     <td class="catalog-event">${c.event ? `<b>${esc(eventLabel(c.event))}</b><p class="small muted">${esc(eventDateLabel(c.event))}</p>${sourceDisclosure(c.event)}` : "—"}</td>
     <td><div class="badges">${actionBadge(c.action)}${decisionBadge(c)}</div></td><td class="range-cell">${intervalBar(c.queue, true)}</td></tr>`;
@@ -933,7 +933,7 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
   const cf = d.conflict;
   root.innerHTML = `
     <a class="back" href="${esc(back)}">← ${backLabel}</a>
-    <div class="dossier-head"><div><h1>${esc(c.name)}</h1>
+    <div class="dossier-head"><div><h1>${starBtn(c.id, c.name)}${esc(c.name)}</h1>
       ${aliases.length ? `<details class="dossier-aliases small muted"><summary>Алиасы</summary>${esc(aliases.join(", "))}</details>` : ""}</div>
       <div class="pill-row"><button class="ghost sm" id="copy">Скопировать ссылку</button><button class="ghost sm" id="md">Скачать досье (.md)</button></div></div>
     <div class="m-hero m-only">${scoreBadge(sc, h.priority, "m-hero-score")}<div class="m-hero-side"><b>Приоритет разбора</b><span class="small muted">из 100. Полоса ниже показывает диапазон оценки</span></div>${intervalBar(sc, true)}</div>
@@ -1809,7 +1809,9 @@ async function viewScale(params = {}) {
         <p class="sr-why small muted"></p></div>`).join("")}
         <datalist id="ticks04"><option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></datalist></div>
       <div id="sres"></div>
-    </div>`;
+    </div>
+    <div id="msettings"></div>`;
+  modelSettings(view.querySelector("#msettings")).catch(() => {});
   const rows = [...view.querySelectorAll(".score-row")];
   const paint = () => rows.forEach((row) => {
     const d = row.dataset.d, [lo, hi] = val[d];
@@ -2177,6 +2179,174 @@ const openFold = (title) => () => {
   return d || null;
 };
 const openFirst = (sel) => () => { const d = document.querySelector(sel); if (d) d.open = true; return d; };
+// ---------- Подписки: звезда у молекулы, оповещения, утренний дайджест, патентное право ----------
+// Список подписок общий для команды и хранится на сервере, поэтому все видят одно и то же.
+const watchState = { ids: new Set(), loaded: null };
+const STAR_PATH = "M8 1.6l1.95 4.1 4.45.55-3.27 3.08.83 4.42L8 11.6l-3.96 2.15.83-4.42L1.6 6.25l4.45-.55z";
+function loadWatch(force = false) {
+  if (!watchState.loaded || force) {
+    watchState.loaded = api("/watch").then((r) => { watchState.ids = new Set(r.items.map((x) => x.id)); return r; })
+      .catch(() => { watchState.loaded = null; return { items: [] }; });
+  }
+  return watchState.loaded;
+}
+function starBtn(id, name) {
+  const on = watchState.ids.has(id);
+  const label = on ? `Отписаться от ${name}` : `Подписаться на ${name}`;
+  return `<button type="button" class="star${on ? " on" : ""}" data-star="${esc(id)}" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${esc(label)}" data-tip="${on ? "Вы подписаны. Оповещения о ключевых событиях приходят в раздел «Подписки»" : "Подписаться: оповещения о ключевых событиях и место в утреннем дайджесте"}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${STAR_PATH}"/></svg></button>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-star]");
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = b.dataset.star, name = b.dataset.name, on = !watchState.ids.has(id);
+  const paint = (state) => document.querySelectorAll(`[data-star="${CSS.escape(id)}"]`).forEach((x) => {
+    x.classList.toggle("on", state); x.setAttribute("aria-pressed", state);
+    x.setAttribute("aria-label", `${state ? "Отписаться от" : "Подписаться на"} ${name}`);
+  });
+  paint(on);
+  if (on && canAnimate()) b.animate([{ transform: "scale(.7)" }, { transform: "scale(1.15)" }, { transform: "none" }], { duration: 320, easing: EASE });
+  try {
+    if (on) await api(`/watch/${encodeURIComponent(id)}?` + new URLSearchParams({ name }), { method: "POST" });
+    else await api(`/watch/${encodeURIComponent(id)}`, { method: "DELETE" });
+    on ? watchState.ids.add(id) : watchState.ids.delete(id);
+    watchState.loaded = null;
+  } catch { paint(!on); }
+}, true);
+
+const ALERT_KIND = {
+  results: "Результаты", stopped: "Остановка", finance: "Финансовый сигнал", regulatory: "Регулятор",
+  new_trial: "Новое исследование", enrollment: "Набор", route: "Смена совета", priority: "Приоритет",
+};
+const SEEN_KEY = "alerts:seen";
+async function refreshAlertBadge() {
+  const badge = document.getElementById("alert-badge");
+  if (!badge) return;
+  try {
+    const r = await api("/alerts?limit=200");
+    const seen = localStorage.getItem(SEEN_KEY) || "";
+    const n = r.items.filter((a) => a.date > seen).length;
+    badge.hidden = !n; badge.textContent = n > 99 ? "99+" : String(n);
+    badge.setAttribute("aria-label", `${n} ${plural(n, ["новое оповещение", "новых оповещения", "новых оповещений"])}`);
+  } catch { badge.hidden = true; }
+}
+function alertItem(a) {
+  const href = dossierHref(a.molecule_id) + "&" + new URLSearchParams({ back: "#/watch" });
+  return `<li class="alert sev-${esc(a.severity)}" data-kind="${esc(a.kind)}">
+    <span class="al-date">${esc(shortDate(a.date))}</span>
+    <div><div class="al-head"><a href="${esc(href)}"><b>${esc(a.name)}</b></a><span class="al-kind k-${esc(a.kind)}">${esc(ALERT_KIND[a.kind] || a.kind)}</span></div>
+      <p class="al-title">${esc(a.title)}</p><p class="small muted">${esc(a.text || "")}${a.url ? ` <a href="${esc(a.url)}" target="_blank" rel="noopener">Источник ↗</a>` : ""}</p></div></li>`;
+}
+// Сдвиги приоритета за сутки: полосы расходятся от нуля, вверх зелёным, вниз красным.
+function movesChart(moves) {
+  if (!moves.length) return `<p class="small muted">Сильных сдвигов приоритета за сутки нет.</p>`;
+  const max = Math.max(3, ...moves.map((m) => Math.abs(m.delta)));
+  return `<div class="moves" role="list">${moves.map((m) => {
+    const w = Math.abs(m.delta) / max * 50, up = m.delta > 0;
+    const route = m.route_before !== m.route_after ? `<span class="small muted">${esc(routeName(m.route_before))} → ${esc(routeName(m.route_after))}</span>` : "";
+    const tip = `Приоритет ${nf(m.before, 0)} → ${nf(m.after, 0)}`;
+    return `<a class="mv" role="listitem" href="${esc(dossierHref(m.id) + "&" + new URLSearchParams({ back: "#/watch" }))}" data-tip="${esc(tip)}">
+      <span class="mv-name"><b>${esc(m.name)}</b>${route}</span>
+      <span class="mv-track"><i class="mv-axis"></i><i class="mv-bar ${up ? "up" : "down"}" style="${up ? "left:50%" : `left:${50 - w}%`};width:${w}%"></i></span>
+      <span class="mv-val ${up ? "up" : "down"}">${up ? "+" : "−"}${nf(Math.abs(m.delta), 0)}</span></a>`;
+  }).join("")}</div>`;
+}
+function lawItem(x, fresh) {
+  const d = x.published || x.date || x.first_seen;
+  return `<li><span class="al-date">${esc(d ? shortDate(d) : "")}</span><div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>
+    <p class="small muted">${esc(x.source)}${fresh ? ' <span class="chip chip-new">новое</span>' : ""}</p></div></li>`;
+}
+async function viewWatch() {
+  const [w, dg, al, law] = await Promise.all([loadWatch(true), api("/digest").catch(() => ({})), api("/alerts?limit=300"), api("/patent-law?limit=40")]);
+  const latest = al.items[0]?.date;
+  if (latest) localStorage.setItem(SEEN_KEY, latest);
+  refreshAlertBadge();
+  const digest = dg && dg.date ? dg : null;
+  const keyAlerts = digest ? digest.alerts.filter((a) => a.severity === "high") : [];
+  const subs = w.items;
+  const subRows = subs.map((x) => {
+    const c = x.current, href = dossierHref(x.id) + "&" + new URLSearchParams({ back: "#/watch" });
+    return `<tr class="click" data-href="${esc(href)}"><td>${starBtn(x.id, x.name)}</td>
+      <td><a href="${esc(href)}"><b>${esc(c?.name || x.name)}</b></a>${c ? `<span class="flags-inline">${c.countries.map(flag).join("")}</span>` : ""}</td>
+      <td class="prio-cell">${c ? scoreBadge(c.queue, c.priority, "prio") : '<span class="muted small">нет в срезе</span>'}</td>
+      <td>${c ? actionBadge(c.action) : ""}</td>
+      <td class="small">${x.last_alert ? `<b>${esc(x.last_alert.title)}</b><br><span class="muted">${esc(shortDate(x.last_alert.date))}</span>` : '<span class="muted">Ключевых событий пока не было</span>'}</td>
+      <td class="small muted">${esc(shortDate(x.added_at))}</td></tr>`;
+  }).join("");
+  view.innerHTML = `
+    <div class="page-head"><h1>Подписки</h1>${hint("Радар обновляется сам каждое утро в 06:00 по Москве. Он сравнивает свежие данные реестров со вчерашними и пишет оповещение только о ключевом событии: результаты, остановка, решение регулятора, новое исследование II или III фазы, смена совета, сдвиг приоритета на 3 балла и больше.")}</div>
+    <section class="card digest" id="w-digest">
+      <div class="section-title"><h2>Утренний дайджест${digest ? `, ${esc(ruDate(digest.date))}` : ""}</h2>${digest?.snapshot ? `<a class="small" href="${esc(withSnap("#/release", digest.snapshot))}">Открыть срез →</a>` : ""}</div>
+      ${digest ? `<div class="grid g2 digest-grid">
+        <div><h3>Сильнее всего изменился приоритет</h3>${movesChart(digest.moves)}</div>
+        <div><h3>Ключевые события по подпискам</h3>${keyAlerts.length ? `<ul class="alerts">${keyAlerts.slice(0, 6).map(alertItem).join("")}</ul>` : `<p class="small muted">${subs.length ? "За сутки ключевых событий по подпискам не было." : "Подпишитесь на молекулы, и здесь появятся их ключевые события."}</p>`}
+          ${digest.new_in_release.length ? `<h3>Новые в выпуске</h3><p>${digest.new_in_release.map((c) => `<a href="${esc(dossierHref(c.id))}">${esc(c.name)}</a>`).join(", ")}</p>` : ""}
+          ${digest.patent_law.length ? `<h3>Патентное право</h3><ul class="alerts law">${digest.patent_law.slice(0, 3).map((x) => lawItem(x, true)).join("")}</ul>` : ""}</div></div>`
+    : `<p class="small muted">Первый дайджест появится утром после ночного обновления. Затем он обновляется каждый день в 06:00 по Москве.</p>`}
+    </section>
+    <section class="card" id="w-subs"><div class="section-title"><h2>Мои молекулы ${count(subs.length)}</h2></div>
+      ${subs.length ? `<div class="table-wrap"><table class="watch-table"><thead><tr><th></th><th>Молекула</th><th>Приоритет</th><th>Совет</th><th>Последнее событие</th><th>С какого дня</th></tr></thead><tbody>${subRows}</tbody></table></div>`
+    : `<p class="small muted">Подписок пока нет. Нажмите звезду у молекулы в выпуске, в списке кандидатов или в досье.</p>`}
+    </section>
+    <section class="card" id="w-alerts"><div class="section-title"><h2>Журнал оповещений ${count(al.total)}</h2>
+      <div class="seg" id="al-f"><a data-f="all" class="on" aria-pressed="true">Все</a><a data-f="high" aria-pressed="false">Важные</a><a data-f="finance" aria-pressed="false">Финансовые сигналы</a></div></div>
+      ${al.items.length ? `<ul class="alerts" id="al-list">${al.items.map(alertItem).join("")}</ul>` : `<p class="small muted">Оповещений пока нет. Они появятся после ночного обновления, если по подпискам случится ключевое событие.</p>`}
+    </section>
+    <section class="card" id="w-law"><div class="section-title"><h2>Патентное право в России ${count(law.items.length)}</h2>${hint("Нормативные акты об изобретениях, патентных пошлинах и принудительных лицензиях мы берём с официального портала правовой информации. Новости о правилах и порядке патентования берём с сайтов ФИПС и Евразийского патентного ведомства.")}</div>
+      ${law.items.length ? `<ul class="alerts law">${law.items.map((x) => lawItem(x, digest && x.first_seen === digest.date)).join("")}</ul>` : `<p class="small muted">Лента заполнится после ночного обновления.</p>`}
+    </section>`;
+  clickRows(view);
+  const seg = view.querySelector("#al-f");
+  pillify(seg);
+  seg.querySelectorAll("a").forEach((b) => b.addEventListener("click", () => {
+    seg.querySelectorAll("a").forEach((x) => { x.setAttribute("aria-pressed", x === b); x.classList.toggle("on", x === b); });
+    const f = b.dataset.f;
+    view.querySelectorAll("#al-list .alert").forEach((li) => {
+      li.hidden = f === "high" ? !li.classList.contains("sev-high") : f === "finance" ? li.dataset.kind !== "finance" : false;
+    });
+  }));
+  if (canAnimate()) view.querySelectorAll(".mv-bar").forEach((el, i) =>
+    el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 500, delay: 150 + i * 40, easing: EASE, fill: "backwards" }));
+}
+
+// Настройки модели: надбавка поздним фазам, правится вручную и применяется пересчётом среза.
+const PHASE_RU = { "Phase 2": "II фаза", "Phase 2/3": "II/III фаза", "Phase 3": "III фаза" };
+async function modelSettings(box) {
+  const st = await api("/settings");
+  const keys = Object.keys(st.defaults);
+  box.innerHTML = `<section class="card model-settings" id="model-settings">
+    <div class="section-title"><h2>Надбавка поздним фазам</h2>${hint("Результаты II и III фазы сильнее всего меняют решение о сделке, поэтому клиническая оценка таких молекул получает небольшую надбавку. Клиническая оценка идёт от 0 до 1. Значение можно уменьшить до нуля или увеличить до 0,3, затем пересчитать срез.")}</div>
+    <div class="boost-row">${keys.map((k) => `<label class="boost"><span>${esc(PHASE_RU[k] || k)}</span>
+      <input type="number" min="0" max="0.3" step="0.01" data-k="${esc(k)}" value="${st.phase_boost[k] ?? 0}" inputmode="decimal">
+      <span class="small muted">обычно ${nf(st.defaults[k], 2)}</span></label>`).join("")}</div>
+    <div class="pill-row"><button class="sm" id="bs-save">Сохранить и пересчитать срез</button><button class="ghost sm" id="bs-reset">Вернуть обычные</button><span class="small muted" id="bs-msg" role="status"></span></div>
+  </section>`;
+  const msg = box.querySelector("#bs-msg");
+  const inputs = [...box.querySelectorAll("input[data-k]")];
+  box.querySelector("#bs-reset").onclick = () => inputs.forEach((i) => { i.value = st.defaults[i.dataset.k]; });
+  box.querySelector("#bs-save").onclick = async (e) => {
+    const btn = e.currentTarget;
+    const body = { phase_boost: Object.fromEntries(inputs.map((i) => [i.dataset.k, Number(String(i.value).replace(",", "."))])) };
+    if (Object.values(body.phase_boost).some((v) => !Number.isFinite(v) || v < 0 || v > 0.3)) { msg.textContent = "Надбавка от 0 до 0,3"; return; }
+    btn.disabled = true;
+    try {
+      await api("/settings", { method: "PUT", body });
+      const job = await api("/settings/apply", { method: "POST" });
+      msg.textContent = "Пересчёт идёт, это около минуты";
+      const poll = async () => {
+        const j = await api(`/runs/${job.id}`);
+        if (j.status === "running") { setTimeout(poll, 3000); return; }
+        btn.disabled = false;
+        if (j.status === "done") {
+          await loadSnapshots(j.snapshot);
+          msg.innerHTML = `Готово. <a href="${esc(withSnap("#/release", j.snapshot))}">Открыть пересчитанный срез →</a>`;
+        } else msg.textContent = j.error || "Пересчёт не удался";
+      };
+      setTimeout(poll, 2000);
+    } catch (err) { btn.disabled = false; msg.textContent = err.message; }
+  };
+}
+
 const TOURS = {
   release: [
     { sel: "#snapshot", title: "Версия среза", text: "Здесь выбирается срез, то есть период и версия сборки. Версия записывается в адрес страницы, поэтому коллега по ссылке увидит ту же картину." },
@@ -2251,6 +2421,12 @@ const TOURS = {
     { sel: "#sres .stack-score", title: "Из чего сложилась оценка", text: "Ширина блока равна весу направления. Заливка показывает набранную часть, светлый тон показывает разброс оценки. Под полосой подписаны направления и их оценки." },
     { sel: "#sres .bar", title: "Полоса и пороги", text: "Отметки 40 и 65 делят очередь: ниже 40 отложить, выше 65 углубить разбор. Если диапазон пересекает порог, мы советуем уточнить решающий факт." },
     { sel: "#sres .err", title: "Стоп маршрута", text: "Ноль по клинике, правам или исполнению закрывает маршрут при любом итоге. Поэтому высокий балл не отменяет стоп." },
+  ],
+  watch: [
+    { sel: "#w-digest", title: "Утренний дайджест", text: "Каждое утро здесь самые сильные изменения за прошедшие сутки: у каких молекул сильнее всего сдвинулся приоритет, ключевые события по подпискам и новые акты о патентах." },
+    { sel: "#w-subs", title: "Мои молекулы", text: "Молекулы, на которые подписана команда. Список общий, поэтому все видят одно и то же. Звезда слева снимает подписку." },
+    { sel: "#al-f", title: "Журнал оповещений", text: "Каждое оповещение говорит, что случилось и как это изменило приоритет. Фильтр оставляет важные события или финансовые сигналы, например остановку исследования по деловой причине." },
+    { sel: "#w-law", title: "Патентное право", text: "Новые нормативные акты и новости ведомств о порядке патентования в России. Ссылка ведёт на первоисточник." },
   ],
   reference: [
     { sel: ".onco", title: "Статистика по России", text: "Данные государственного отчёта об онкологической помощи за 2025 год и изменение к 2024. Наведите на часть полосы, чтобы увидеть точное число. Таблицу можно скачать кнопкой справа." },
@@ -2390,6 +2566,7 @@ async function route() {
   view.innerHTML = skeleton();
   try {
     if (!state.snapshots.length) await loadSnapshots();
+    await loadWatch();
     const urlSnap = new URLSearchParams(query || "").get("snap");
     if (urlSnap && !useSnap(urlSnap)) {
       view.innerHTML = `<div class="err">Этот срез недоступен. Выберите другой в списке сверху.</div>`;
@@ -2407,6 +2584,7 @@ async function route() {
     else if (name === "scale") await viewScale(p);
     else if (name === "reference") await viewReference(p);
     else if (name === "run") await viewRun();
+    else if (name === "watch") await viewWatch();
     else view.innerHTML = `<p><a href="#/release">На главную</a></p>`;
     view.focus({ preventScroll: true });
     mountHowto(name || "release");
@@ -2429,3 +2607,4 @@ async function route() {
 }
 window.addEventListener("hashchange", route);
 route();
+refreshAlertBadge();

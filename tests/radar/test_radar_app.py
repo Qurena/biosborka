@@ -604,7 +604,7 @@ def test_index_links_all_tabs():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     js = (WEB / "static" / "app.js").read_text(encoding="utf-8")
     tabs = re.findall(r'data-tab="([a-z]+)"', html)
-    assert len(tabs) == 7
+    assert len(tabs) == 8
     for t in tabs:
         assert f'name === "{t}"' in js, f"нет обработчика вкладки {t}"
 
