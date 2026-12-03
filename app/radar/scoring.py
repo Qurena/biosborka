@@ -204,6 +204,22 @@ def competition_axis(c: Candidate, area_modality_counts: Counter, enr: dict | No
 def rf_need_axis(ctx: dict) -> dict:
     if ctx.get("unmet_need") is not None:
         return _axis(ctx["unmet_need"], "manual", ctx.get("unmet_need_why", "внесено вручную"))
+    # проверка по России: регистрация в ГРЛС и лечение по клиническим рекомендациям
+    checked = {x.get("field") for x in ctx.get("rf_evidence") or []}
+    if ctx.get("grls_registered"):
+        return _axis(
+            0.25,
+            "fact",
+            "Проверка по России: препарат уже зарегистрирован в ГРЛС. "
+            "Новую потребность он почти не закрывает.",
+        )
+    if ctx.get("comparator_rf") and "alternative" in checked:
+        return _axis(
+            0.5,
+            "fact",
+            "Проверка по России: стандарт лечения этой группы есть в клинических "
+            "рекомендациях Минздрава. Новой молекуле нужно его превзойти.",
+        )
     # Российские открытые источники: реестр предельных цен ЖНВЛП и клинические рекомендации
     ru = (ctx.get("enrichment") or {}).get("ru") or {}
     price = ru.get("price") or {}
@@ -259,6 +275,26 @@ def rights_axis(c: Candidate, evs: list[Event], ctx: dict) -> dict:
     # Остановка исследования доступность прав не подтверждает (R02): права оцениваются
     # только по патентам, спонсору и ручному вводу.
     enr = ctx.get("enrichment") or {}
+    # проверка по России: действующие патенты РФ и ЕАПВ с источником
+    docs = [x.get("id") for x in ctx.get("patent_documents") or [] if x.get("id")]
+    blocks = [
+        b for b in ctx.get("route_blocks") or [] if b.get("status", "confirmed") == "confirmed"
+    ]
+    if docs and blocks:
+        return _axis(
+            0.3,
+            "fact",
+            f"Проверка по России: действует патент на вещество ({blocks[0].get('source')}). "
+            "Своя разработка до его окончания закрыта, для работы в России нужна лицензия.",
+        )
+    if docs:
+        return _axis(
+            0.5,
+            "fact",
+            f"Проверка по России: действуют патенты {', '.join(docs[:3])} на форму или "
+            "показание. Их нужно сверить с планируемым продуктом, права уточнить "
+            "у правообладателя.",
+        )
     rp = enr.get("rospatent")
     if rp is not None:
         if rp["n_granted"]:

@@ -472,6 +472,15 @@ function decisionLabel(c) {
   return c.status || "Автоматическая гипотеза";
 }
 
+// Рейтинг в строке выпуска: приоритет разбора, диапазон возможной оценки и точность.
+function releaseScore(c) {
+  const q = c.queue;
+  if (!q || q.s_min === null || q.s_min === undefined) return `<div class="rc-score"><span class="small muted">Оценки пока нет</span></div>`;
+  const tip = "Точность показывает, насколько данные сузили диапазон возможной оценки. Чем больше проверенных данных, тем она выше.";
+  return `<div class="rc-score">${scoreBadge(q, c.priority, "m-score rc-num")}
+    <div class="rc-score-side"><span class="small muted">приоритет из 100</span>${intervalBar(q)}
+      <span class="small muted">возможно ${nf(q.s_min, 0)}–${nf(q.s_max, 0)}, <span data-tip="${esc(tip)}">точность ${nf(q.informative_pct, 0)}%</span></span></div></div>`;
+}
 function candidateCard(c, snap) {
   const ev = c.event;
   const limit = c.route_limits?.[0];
@@ -481,6 +490,7 @@ function candidateCard(c, snap) {
     <div class="rc-name"><h3>${starBtn(c.id, c.name)}${esc(c.name)}<span class="flags-inline">${(c.countries || []).map(flag).join("")}</span></h3>
       <p class="small muted">${esc(c.conditions?.[0] || "")}${c.max_phase ? ", " + esc(phaseShort(c.max_phase)) : ""}</p>
       <a class="rc-open" href="${esc(href)}">Открыть досье<span class="sr-only"> ${esc(c.name)}</span> →</a></div>
+    ${releaseScore(c)}
     <div><b>${ev ? esc(eventLabel(ev)) : "Решающее событие не выделено"}</b>
       ${ev ? `<p class="small muted">${esc(eventDateLabel(ev))}</p>${sourceDisclosure(ev)}` : ""}</div>
     <div>${actionBadge(c.action)}<p class="small muted">${esc(decisionLabel(c))}</p></div>
@@ -2428,6 +2438,18 @@ async function modelSettings(box) {
 }
 
 const TOURS = {
+  // Обзор сайта: что значит каждый раздел целиком. Запускается при первом заходе и кнопкой в шапке.
+  sections: [
+    { sel: '#tabs a[data-tab="release"]', title: "Выпуск", text: "Главная страница. Здесь от трёх до пяти новых молекул периода с самым высоким приоритетом разбора: что произошло, что мы советуем и что сделать дальше. С этой страницы начинается работа." },
+    { sel: '#tabs a[data-tab="candidates"]', title: "Кандидаты", text: "Все новые молекулы за период из реестров США, Японии и Китая. Есть поиск, фильтры по совету и стране, у каждой молекулы приоритет и диапазон оценки." },
+    { sel: '#tabs a[data-tab="events"]', title: "События", text: "Лента событий из реестров: новые протоколы, начало набора, результаты, остановки, одобрения. У каждого события ссылка на запись в реестре." },
+    { sel: '#tabs a[data-tab="watch"]', title: "Подписки", text: "Молекулы, за которыми вы следите. Здесь утренний дайджест, журнал оповещений о ключевых событиях и изменения патентного права России." },
+    { sel: '#tabs a[data-tab="calc"]', title: "Расчёт РФ", text: "Потребность и выручка в России для выбранной молекулы: пациенты, упаковки, цена и сценарии. Можно менять цену, долю назначений и год запуска и смотреть, как меняется вывод." },
+    { sel: '#tabs a[data-tab="scale"]', title: "Шкала", text: "Как считается оценка: шесть направлений, их веса и пороги очереди. Выберите молекулу, и станет видно, из чего сложился её приоритет." },
+    { sel: '#tabs a[data-tab="reference"]', title: "Справочник", text: "Онкостатистика России, путь пациента, препараты сравнения и их регистрация. Помогает сверить когорту и лечение, с которым сравниваем." },
+    { sel: '#tabs a[data-tab="run"]', title: "Новый срез", text: "Сборка среза за любой период: радар заново читает реестры и пересчитывает оценки. Ниже журнал прошлых запусков." },
+    { sel: "#sections-tour", title: "Обзор всегда под рукой", text: "Эта кнопка снова покажет обзор разделов. Внутри каждого раздела есть своя кнопка «Как пользоваться» с подробной инструкцией." },
+  ],
   release: [
     { sel: "#snapshot", title: "Версия среза", text: "Здесь выбирается срез, то есть период и версия сборки. Версия записывается в адрес страницы, поэтому коллега по ссылке увидит ту же картину." },
     { sel: ".release-head", title: "Шапка выпуска", text: "В шапке период и версия среза. Справа кнопки сравнения двух версий и выгрузки выпуска в Markdown." },
@@ -2547,7 +2569,7 @@ function tourStart(name, i = 0) {
   tourShow(i, 1);
 }
 function tourEnd() {
-  tour.i = -1; tour.name = null;
+  tour.i = -1; tour.name = null; tour.after = null;
   document.body.classList.remove("touring");
   if (tour.spot) { tour.spot.remove(); tour.pop.remove(); tour.spot = tour.pop = null; }
 }
@@ -2563,7 +2585,7 @@ async function waitFor(sel, ms = 1200) {
 async function tourShow(i, dir = 1) {
   const steps = tour.steps;
   if (i < 0) i = 0;
-  if (i >= steps.length) { tourEnd(); return; }
+  if (i >= steps.length) { const next = tour.after; tourEnd(); if (next) setTimeout(next, 300); return; }
   tour.i = i;
   const st = steps[i];
   tour.pop.innerHTML = `<div class="tour-wait">…</div>`;
@@ -2611,7 +2633,8 @@ function tourPlace() {
   tour.pop.style.transform = `translate(${px}px, ${py}px)`;
 }
 window.addEventListener("resize", tourPlace);
-window.addEventListener("scroll", () => { if (tour.i >= 0) tourPlace(); }, { passive: true });
+// capture ловит и прокрутку вложенных блоков, например ленты разделов на телефоне
+document.addEventListener("scroll", () => { if (tour.i >= 0) tourPlace(); }, { passive: true, capture: true });
 document.addEventListener("keydown", (e) => {
   if (tour.i < 0) return;
   if (e.key === "Escape") tourEnd();
@@ -2633,6 +2656,18 @@ function mountHowto(name) {
     b.addEventListener("click", () => tourStart(name));
     h1.insertAdjacentElement("afterend", b);
   }
+  // Первый заход на сайт: сначала обзор разделов, после него инструкция текущего раздела.
+  if (!localStorage.getItem(SECTIONS_SEEN) && tour.i < 0 && !tour.pending) {
+    tour.pending = setTimeout(() => {
+      tour.pending = null;
+      if (tour.i >= 0) return;
+      localStorage.setItem(SECTIONS_SEEN, "1");
+      localStorage.setItem(howtoKey(name), "1");
+      tourStart("sections");
+      tour.after = () => { if (currentSection() === name) tourStart(name); };
+    }, 700);
+    return;
+  }
   // Отметка ставится в момент показа: ушёл раньше, инструкция покажется при следующем заходе.
   if (localStorage.getItem(howtoKey(name)) || tour.i >= 0 || tour.pending) return;
   tour.pending = setTimeout(() => {
@@ -2642,6 +2677,8 @@ function mountHowto(name) {
     tourStart(name);
   }, 700);
 }
+const SECTIONS_SEEN = "tour:sections";
+document.getElementById("sections-tour")?.addEventListener("click", () => { tourEnd(); tourStart("sections"); });
 const currentSection = () => ((location.hash || "#/release").slice(2).split("?")[0].split("/")[0]) || "release";
 
 // ---------- роутер ----------

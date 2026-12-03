@@ -763,7 +763,7 @@ details.mini-fold > summary { cursor: pointer; font-size: 13px; color: var(--tea
 .src-lead { font-size: 13px; line-height: 1.55; margin: 6px 0 12px; }
 
 /* ---------- Выпуск: строка кандидата и схема пути данных ---------- */
-.candidate-release-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; cursor: pointer;
+.candidate-release-row { grid-template-columns: minmax(0, 1fr) 190px minmax(0, 1fr) minmax(0, .75fr) minmax(0, 1.1fr); align-items: center; cursor: pointer;
   transition: border-color .15s var(--ease), background-color .15s var(--ease); }
 @media (hover: hover) { .candidate-release-row:hover { border-color: color-mix(in srgb, var(--teal) 45%, var(--line)); background: var(--tint); } }
 .rc-name h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 16px; }
@@ -1135,3 +1135,11 @@ h1 .star svg { width: 22px; height: 22px; }
   .stg-n { display: block; }
 }
 @media (max-width: 640px) { .mv-name b { white-space: normal; overflow-wrap: anywhere; } }
+
+.rc-score { display: flex; align-items: center; gap: 10px; }
+.rc-score .rc-num { font-size: 20px; min-width: 56px; padding: 6px 8px; }
+.rc-score-side { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.rc-score-side .bar { margin: 2px 0; }
+
+.sections-btn { white-space: nowrap; }
+@media (max-width: 640px) { .sections-btn { order: 2; } }
