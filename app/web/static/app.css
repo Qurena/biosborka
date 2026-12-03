@@ -1063,6 +1063,7 @@ h1 .star svg { width: 22px; height: 22px; }
 .al-kind { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 3px; background: var(--line-2); color: var(--ink-2); }
 .al-kind.k-finance, .al-kind.k-stopped { background: color-mix(in srgb, var(--bad) 12%, #fff); color: color-mix(in srgb, var(--bad) 80%, #000); }
 .al-kind.k-results, .al-kind.k-regulatory { background: var(--teal-soft); color: color-mix(in srgb, var(--teal) 75%, #000); }
+.al-kind.k-patent { background: color-mix(in srgb, var(--mfg) 12%, #fff); color: color-mix(in srgb, var(--mfg) 80%, #000); }
 .al-kind.k-route { background: color-mix(in srgb, var(--lic) 12%, #fff); color: color-mix(in srgb, var(--lic) 80%, #000); }
 .watch-table td:first-child { width: 34px; }
 .boost-row { display: flex; flex-wrap: wrap; gap: 12px 26px; margin: 6px 0 14px; }
@@ -1075,3 +1076,24 @@ h1 .star svg { width: 22px; height: 22px; }
   .alerts li { grid-template-columns: 1fr; gap: 2px; }
   .mv { grid-template-columns: minmax(90px, 1fr) 1.4fr 36px; }
 }
+
+/* ---------- готовность к сделке ---------- */
+.ready-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; }
+.ready-head b { font-size: 18px; color: var(--navy); font-variant-numeric: tabular-nums; }
+.ready-bar { display: flex; gap: 3px; flex: 1 1 220px; max-width: 360px; margin-left: auto; }
+.ready-bar i { flex: 1; height: 8px; border-radius: 2px; background: var(--line); }
+.ready-bar i.r-ok, .ready-list .r-ok .ready-st { background: var(--teal); }
+.ready-bar i.r-risk, .ready-list .r-risk .ready-st { background: var(--watch); }
+.ready-bar i.r-stop, .ready-list .r-stop .ready-st { background: var(--bad); }
+.ready-list .r-unk .ready-st { background: var(--grey); }
+.ready-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ready-list li { display: grid; grid-template-columns: 86px 210px 1fr; gap: 4px 12px; align-items: baseline; padding: 7px 0;
+  border-bottom: 1px solid var(--line-2); }
+.ready-list li:last-child { border-bottom: 0; }
+.ready-list p { margin: 0; }
+.ready-st { justify-self: start; padding: 0 7px; border-radius: 3px; color: #fff; font-size: 11px; font-weight: 600; line-height: 18px; }
+@media (max-width: 640px) { .ready-list li { grid-template-columns: 86px 1fr; } .ready-list p { grid-column: 1 / -1; } }
+
+.m-li { display: flex; align-items: center; }
+.m-li .star { flex: none; width: 40px; height: 44px; margin: 0; border-radius: 0; }
+.m-li .m-row { flex: 1; min-width: 0; }

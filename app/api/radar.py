@@ -57,6 +57,10 @@ def _load(path: str, mtime: float) -> dict:
 def prewarm(n: int = 2) -> None:
     """Разобрать самые свежие срезы заранее, чтобы первый посетитель не ждал разбор JSON."""
     files = sorted(snap_dir().glob("radar_*.json"), key=lambda f: f.stat().st_mtime, reverse=True)
+    try:
+        list_snapshots()  # сводка всех срезов для списка вверху страницы
+    except Exception:
+        pass
     for f in files[:n]:
         try:
             _load(str(f), f.stat().st_mtime)
@@ -254,14 +258,22 @@ def _eligible(c: dict) -> bool:
 # ---------- Срезы и выпуск ----------
 
 
+# Сводка среза по (имени, времени изменения): список срезов не разбирает все файлы заново.
+_META: dict[tuple[str, float], dict] = {}
+
+
 @router.get("/snapshots")
 def list_snapshots():
     out = []
     for path in sorted(snap_dir().glob("radar_*.json")):
         if not SNAP_RE.match(path.name):
             continue
+        key = (str(path), path.stat().st_mtime)
+        if key in _META:
+            out.append(_META[key])
+            continue
         s = _snapshot(path.name)
-        out.append(
+        _META[key] = item = (
             {
                 "id": path.name,
                 "label": s["label"],
@@ -277,6 +289,7 @@ def list_snapshots():
                 "sha256": s.get("_file_sha256"),
             }
         )
+        out.append(item)
     return out
 
 

@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Подписки на молекулы, оповещения о ключевых событиях и утренний дайджест.
 
 Список подписок общий для всей команды: все, кто принимает решение, видят одно и то же.
@@ -5,7 +6,8 @@
 вчерашним. Оповещение создаётся только на ключевое событие, чтобы не было информационного
 шума: опубликованы результаты, исследование остановлено (остановка по деловой причине
 отмечается как финансовый сигнал), решение регулятора, новое исследование II или III фазы,
-изменился совет, приоритет сдвинулся на 3 балла и больше. Каждое оповещение объясняет,
+изменился совет, приоритет сдвинулся на 3 балла и больше, вышла публикация, появились
+патентные документы в России и ЕАЭС или аналог с той же мишенью. Каждое оповещение объясняет,
 как событие изменило приоритет.
 """
 
@@ -141,6 +143,82 @@ def _event_alert(e: dict, c: dict) -> dict | None:
     return None
 
 
+def _knowledge_alerts(prev: dict, cur: dict, cid: str, base: dict, day: str) -> list[dict]:
+    """Новые публикации, патентные документы и аналоги по данным обогащения двух срезов."""
+    pe = (prev.get("enrichment") or {}).get(cid) or {}
+    ce = (cur.get("enrichment") or {}).get(cid) or {}
+    out = []
+    # публикации: сравниваем, только когда оба среза их собирали
+    if pe.get("publications") and ce.get("publications"):
+        seen = {x.get("url") for x in pe["publications"].get("items") or []}
+        new = [x for x in ce["publications"].get("items") or [] if x.get("url") not in seen]
+        if new:
+            more = f" И ещё {len(new) - 1}." if len(new) > 1 else ""
+            out.append(
+                {
+                    **base,
+                    "id": f"{day}:{cid}:pub",
+                    "kind": "publication",
+                    "severity": "medium",
+                    "title": f"Новая публикация{'' if len(new) == 1 else ' (' + str(len(new)) + ')'}",
+                    "text": f"{new[0].get('title', '')} {new[0].get('journal') or ''}.{more}".strip(),
+                    "url": new[0].get("url"),
+                }
+            )
+    pr, cr = pe.get("rospatent"), ce.get("rospatent")
+    if pr and cr and (cr.get("n_ru_ea") or 0) > (pr.get("n_ru_ea") or 0):
+        out.append(
+            {
+                **base,
+                "id": f"{day}:{cid}:patent",
+                "kind": "patent",
+                "severity": "high",
+                "title": "Новые патентные документы в России и ЕАЭС",
+                "text": f"Документов было {pr.get('n_ru_ea') or 0}, стало {cr['n_ru_ea']}. Юристу проверить притязания.",
+                "url": cr.get("url"),
+            }
+        )
+    pc, cc = pe.get("competitors"), ce.get("competitors")
+    if pc and cc and pc.get("target") == cc.get("target"):
+        old = {x["id"] for x in pc.get("top") or []}
+        new = [x["name"] for x in cc.get("top") or [] if x["id"] not in old]
+        if new or (cc.get("n_late") or 0) > (pc.get("n_late") or 0):
+            out.append(
+                {
+                    **base,
+                    "id": f"{day}:{cid}:analog",
+                    "kind": "analog",
+                    "severity": "medium",
+                    "title": "Аналог с той же мишенью",
+                    "text": (f"{', '.join(new)}. " if new else "")
+                    + f"Аналогов на поздней стадии: {cc.get('n_late') or 0}.",
+                    "url": cc.get("url"),
+                }
+            )
+    # в радаре появилась другая молекула с той же мишенью
+    targets = {m.get("target") for m in ce.get("mechanisms") or [] if m.get("target")}
+    if targets:
+        names = []
+        for oid, oe in (cur.get("enrichment") or {}).items():
+            if oid == cid or oid in prev["candidates"]:
+                continue
+            if targets & {m.get("target") for m in oe.get("mechanisms") or []}:
+                names.append(cur["candidates"].get(oid, {}).get("name", oid))
+        if names:
+            out.append(
+                {
+                    **base,
+                    "id": f"{day}:{cid}:radar-analog",
+                    "kind": "analog",
+                    "severity": "medium",
+                    "title": "В радаре новая молекула с той же мишенью",
+                    "text": ", ".join(sorted(names)[:5]) + ".",
+                    "url": None,
+                }
+            )
+    return out
+
+
 def compute_alerts(prev: dict, cur: dict, ids: list[str], day: str) -> list[dict]:
     """Оповещения по подпискам: новые ключевые события, смена совета, сдвиг приоритета."""
     out = []
@@ -180,6 +258,8 @@ def compute_alerts(prev: dict, cur: dict, ids: list[str], day: str) -> list[dict
                         "url": (e.get("source") or {}).get("url"),
                     }
                 )
+        if a:
+            out.extend(_knowledge_alerts(prev, cur, cid, base, day))
         if a and sa.get("action") != sb.get("action"):
             out.append(
                 {

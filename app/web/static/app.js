@@ -522,7 +522,7 @@ function statStrip(r, shown) {
 }
 function mobileList(items, back) {
   if (!items.length) return "";
-  return `<ul class="m-list m-only">${items.map((c) => `<li><a class="m-row" href="${esc(dossierHref(c.id) + "&" + new URLSearchParams({ back }))}" data-sheet="${esc(c.id)}" data-back="${esc(back)}">
+  return `<ul class="m-list m-only">${items.map((c) => `<li class="m-li">${starBtn(c.id, c.name)}<a class="m-row" href="${esc(dossierHref(c.id) + "&" + new URLSearchParams({ back }))}" data-sheet="${esc(c.id)}" data-back="${esc(back)}">
     <span class="m-name">${esc(c.name)}</span>${scoreBadge(c.queue, c.priority)}</a></li>`).join("")}</ul>`;
 }
 const sheet = { el: null, closing: false };
@@ -903,6 +903,16 @@ function rightsBlock(s, ctx, profile, calcHref, rightsLimit, tech) {
     ${docs ? `<ul class="small ev">${docs}</ul>` : ""}
     <p class="small"><b>Что может изменить действие</b> ${esc(ctx.team_action || "Подтверждённая территория и условия лицензии, подходящая технология и срок запуска.")}</p>`);
 }
+// Готовность к сделке: семь пунктов, по каждому статус и источник.
+const READY = { ok: ["готово", "r-ok"], risk: ["проверить", "r-risk"], stop: ["закрыто", "r-stop"], unknown: ["нет данных", "r-unk"] };
+function dealReadiness(r) {
+  if (!r) return "";
+  const head = r.verdict === "stop" ? "Есть закрывающий фактор" : r.verdict === "ok" ? "Препятствий не видно" : "Нужны проверки";
+  return fold("Готовность к сделке", `<div class="ready-head"><b>${r.ready} из ${r.total}</b><span class="muted">${esc(head)}</span>
+      <div class="ready-bar" role="img" aria-label="${esc(`Готово ${r.ready} из ${r.total}`)}">${r.items.map((i) => `<i class="${READY[i.status][1]}" data-tip="${esc(i.label + ": " + READY[i.status][0])}"></i>`).join("")}</div></div>
+    <ul class="ready-list">${r.items.map((i) => `<li class="${READY[i.status][1]}"><span class="ready-st">${READY[i.status][0]}</span><b>${esc(i.label)}</b>
+      <p class="small">${esc(i.text)}${i.url ? ` ${dossierSource(i.url, "Источник")}` : ""}</p></li>`).join("")}</ul>`, true, count(`${r.ready}/${r.total}`));
+}
 const viewDossier = (cid, params = {}) => renderDossier(view, cid, params, false);
 async function renderDossier(root, cid, params = {}, inSheet = false) {
   const d = await api(`/snapshots/${state.snap}/candidates/${encodeURIComponent(cid)}/dossier`);
@@ -947,7 +957,7 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
         ${limits.map((x) => `<div class="story-row stop"><span>Ограничение маршрута «${esc(x.route)}»</span><p>${esc(x.reason)}${x.source ? ` <span class="muted">(${esc(x.source)}${x.date ? ", " + esc(shortDate(x.date)) : ""})</span>` : ""}</p></div>`).join("")}
         ${dec.team_route_blocked ? `<div class="story-row stop"><span>Решение аналитика не применено</span><p>Маршрут «${esc(dec.team_route_blocked.route)}» закрыт: ${esc(dec.team_route_blocked.reason)}.</p></div>` : ""}
     </div>
-    <nav class="onpage small" aria-label="Разделы досье"><a data-dossier-jump href="#d-card">Карточка</a><a data-dossier-jump href="#d-evidence">Доказательства</a><a data-dossier-jump href="#d-comp">С кем сравниваем</a><a data-dossier-jump href="#d-rights">Права и путь реализации</a><a data-dossier-jump href="#d-calc">Расчёт РФ</a><a data-dossier-jump href="#d-gaps">Что уточнить</a></nav>
+    <nav class="onpage small" aria-label="Разделы досье"><a data-dossier-jump href="#d-card">Карточка</a><a data-dossier-jump href="#d-evidence">Доказательства</a><a data-dossier-jump href="#d-comp">С кем сравниваем</a><a data-dossier-jump href="#d-deal">Готовность к сделке</a><a data-dossier-jump href="#d-rights">Права и путь реализации</a><a data-dossier-jump href="#d-calc">Расчёт РФ</a><a data-dossier-jump href="#d-gaps">Что уточнить</a></nav>
     <div class="dossier-stages">${stageSummary(d.molecule, s.drug_and_regimen.program_stage)}</div>
     ${drugCard(d.card, c.id)}
     <div class="folds">
@@ -959,6 +969,7 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
     <p class="small"><a href="#/reference?guide=1">Как читать выживаемость, ответ опухоли и ПСА →</a></p>
     ${readoutCard(s.clinical_readout)}${evidence ? `<ul class="ev">${evidence}</ul>` : `<p class="small">В срезе нет подтверждённых записей. Где опубликованы результаты для целевой когорты?</p>`}`, !!cf, count(s.clinical_evidence.length))}</div>
       <div id="d-comp">${comparatorBlock(s, c, ctx)}</div>
+      <div id="d-deal">${dealReadiness(d.deal_readiness)}</div>
       <div id="d-rights">${rightsBlock(s, ctx, d.deal_profile, calcHref, limits.find((x) => x.route === "лицензирование"), d.technology)}</div>
       <div id="d-calc">${fold("Потребность и расчёт РФ", demandHtml)}</div>
       <div id="d-gaps">${fold("Что нужно уточнить", gapRows ? `<div class="table-wrap"><table class="stack"><thead><tr><th>Вид пропуска</th><th>Что и какой вопрос</th><th>Кому</th><th>От ответа зависит</th></tr></thead><tbody>${gapRows}</tbody></table></div>` : `<p class="small">В срезе не отмечены открытые вопросы.</p>`, false, count((d.gap_items || []).length))}</div>
@@ -2217,6 +2228,7 @@ document.addEventListener("click", async (e) => {
 const ALERT_KIND = {
   results: "Результаты", stopped: "Остановка", finance: "Финансовый сигнал", regulatory: "Регулятор",
   new_trial: "Новое исследование", enrollment: "Набор", route: "Смена совета", priority: "Приоритет",
+  publication: "Публикация", patent: "Патенты", analog: "Аналог",
 };
 const SEEN_KEY = "alerts:seen";
 async function refreshAlertBadge() {
@@ -2274,7 +2286,7 @@ async function viewWatch() {
       <td class="small muted">${esc(shortDate(x.added_at))}</td></tr>`;
   }).join("");
   view.innerHTML = `
-    <div class="page-head"><h1>Подписки</h1>${hint("Радар обновляется сам каждое утро в 06:00 по Москве. Он сравнивает свежие данные реестров со вчерашними и пишет оповещение только о ключевом событии: результаты, остановка, решение регулятора, новое исследование II или III фазы, смена совета, сдвиг приоритета на 3 балла и больше.")}</div>
+    <div class="page-head"><h1>Подписки</h1>${hint("Радар обновляется сам каждое утро в 06:00 по Москве. Он сравнивает свежие данные реестров со вчерашними и пишет оповещение только о ключевом событии. Это результаты, остановка, решение регулятора, новое исследование II или III фазы, смена совета и сдвиг приоритета на 3 балла и больше. Ещё радар сообщает о новых публикациях, патентах в России и ЕАЭС и аналогах с той же мишенью.")}</div>
     <section class="card digest" id="w-digest">
       <div class="section-title"><h2>Утренний дайджест${digest ? `, ${esc(ruDate(digest.date))}` : ""}</h2>${digest?.snapshot ? `<a class="small" href="${esc(withSnap("#/release", digest.snapshot))}">Открыть срез →</a>` : ""}</div>
       ${digest ? `<div class="grid g2 digest-grid">
@@ -2289,10 +2301,10 @@ async function viewWatch() {
     : `<p class="small muted">Подписок пока нет. Нажмите звезду у молекулы в выпуске, в списке кандидатов или в досье.</p>`}
     </section>
     <section class="card" id="w-alerts"><div class="section-title"><h2>Журнал оповещений ${count(al.total)}</h2>
-      <div class="seg" id="al-f"><a data-f="all" class="on" aria-pressed="true">Все</a><a data-f="high" aria-pressed="false">Важные</a><a data-f="finance" aria-pressed="false">Финансовые сигналы</a></div></div>
+      <div class="seg" id="al-f"><a data-f="all" class="on" aria-pressed="true">Все</a><a data-f="high" aria-pressed="false">Важные</a><a data-f="finance" aria-pressed="false">Финансовые сигналы</a><a data-f="knowledge" aria-pressed="false">Публикации и патенты</a></div></div>
       ${al.items.length ? `<ul class="alerts" id="al-list">${al.items.map(alertItem).join("")}</ul>` : `<p class="small muted">Оповещений пока нет. Они появятся после ночного обновления, если по подпискам случится ключевое событие.</p>`}
     </section>
-    <section class="card" id="w-law"><div class="section-title"><h2>Патентное право в России ${count(law.items.length)}</h2>${hint("Нормативные акты об изобретениях, патентных пошлинах и принудительных лицензиях мы берём с официального портала правовой информации. Новости о правилах и порядке патентования берём с сайтов ФИПС и Евразийского патентного ведомства.")}</div>
+    <section class="card" id="w-law"><div class="section-title"><h2>Патентное право в России ${count(law.items.length)}</h2>${hint("Нормативные акты об изобретениях, патентных пошлинах и принудительных лицензиях мы берём с официального портала правовой информации. Новости о правилах и порядке патентования берём с сайта Евразийского патентного ведомства.")}</div>
       ${law.items.length ? `<ul class="alerts law">${law.items.map((x) => lawItem(x, digest && x.first_seen === digest.date)).join("")}</ul>` : `<p class="small muted">Лента заполнится после ночного обновления.</p>`}
     </section>`;
   clickRows(view);
@@ -2302,7 +2314,8 @@ async function viewWatch() {
     seg.querySelectorAll("a").forEach((x) => { x.setAttribute("aria-pressed", x === b); x.classList.toggle("on", x === b); });
     const f = b.dataset.f;
     view.querySelectorAll("#al-list .alert").forEach((li) => {
-      li.hidden = f === "high" ? !li.classList.contains("sev-high") : f === "finance" ? li.dataset.kind !== "finance" : false;
+      li.hidden = f === "high" ? !li.classList.contains("sev-high") : f === "finance" ? li.dataset.kind !== "finance"
+        : f === "knowledge" ? !["publication", "patent", "analog"].includes(li.dataset.kind) : false;
     });
   }));
   if (canAnimate()) view.querySelectorAll(".mv-bar").forEach((el, i) =>

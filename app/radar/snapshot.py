@@ -414,7 +414,11 @@ def build_snapshot(
     enrichment: dict = {}
     if enricher is not None:
         # Обогащаем открытыми данными то, что важно для решения, и пересчитываем оценку.
-        enrichment, enr_stats = enricher(candidates, scores, set(watch.values()), events_by_id)
+        from app.radar.watch import subscriptions
+
+        # подписки команды дообогащаются всегда, чтобы оповещения о публикациях и патентах работали
+        always = set(watch.values()) | {x["id"] for x in subscriptions()}
+        enrichment, enr_stats = enricher(candidates, scores, always, events_by_id)
         stats = {**stats, "enrichment": enr_stats}
         for c in candidates:
             ch = (enrichment.get(c.id) or {}).get("chembl") or {}

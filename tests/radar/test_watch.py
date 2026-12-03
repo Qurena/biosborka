@@ -197,3 +197,79 @@ def test_watch_api_roundtrip():
     assert [x["id"] for x in items] == ["abc-1"] and items[0]["name"] == "ABC"
     c.delete("/api/v1/radar/watch/abc-1")
     assert c.get("/api/v1/radar/watch").json()["items"] == []
+
+
+def test_publication_patent_analog_alerts():
+    pub = lambda *urls: {"items": [{"url": u, "title": "T " + u, "journal": "J"} for u in urls]}  # noqa: E731
+    prev = snap([cand("a", 50)])
+    prev["enrichment"] = {
+        "a": {
+            "publications": pub("u1"),
+            "rospatent": {"n_ru_ea": 1},
+            "competitors": {"target": "T1", "n_late": 1, "top": [{"id": "x", "name": "X"}]},
+            "mechanisms": [{"target": "T1"}],
+        }
+    }
+    cur = snap([cand("a", 50), cand("b", 20)])
+    cur["enrichment"] = {
+        "a": {
+            "publications": pub("u1", "u2"),
+            "rospatent": {"n_ru_ea": 3},
+            "competitors": {
+                "target": "T1",
+                "n_late": 2,
+                "top": [{"id": "x", "name": "X"}, {"id": "y", "name": "Y"}],
+            },
+            "mechanisms": [{"target": "T1"}],
+        },
+        "b": {"mechanisms": [{"target": "T1"}]},
+    }
+    out = watch.compute_alerts(prev, cur, ["a"], "d")
+    by = {a["id"].split(":")[-1]: a for a in out}
+    assert by["pub"]["url"] == "u2" and by["pub"]["kind"] == "publication"
+    assert by["patent"]["severity"] == "high" and "было 1, стало 3" in by["patent"]["text"]
+    assert by["analog"]["text"].startswith("Y.")
+    assert by["radar-analog"]["text"] == "B."
+
+
+def test_no_knowledge_alerts_when_source_missing():
+    prev = snap([cand("a", 50)])
+    prev["enrichment"] = {"a": {"publications": None, "rospatent": None}}
+    cur = snap([cand("a", 50)])
+    cur["enrichment"] = {
+        "a": {"publications": {"items": [{"url": "u"}]}, "rospatent": {"n_ru_ea": 2}}
+    }
+    assert watch.compute_alerts(prev, cur, ["a"], "d") == []
+
+
+def test_deal_readiness_statuses():
+    from app.radar.dossier import deal_readiness
+
+    c = {"sponsors": ["Acme"]}
+    score = {"constraints": [], "axes": {}}
+    evs = [
+        {
+            "type": "trial_stopped",
+            "details": {"why_stopped": "Business decision"},
+            "source": {"url": "s"},
+        },
+        {"type": "results_posted", "event_date": "2026-11-01", "source": {"url": "r"}},
+    ]
+    mol = {"rospatent": {"n_ru_ea": 0}, "ru": {"price": {"registered": True, "url": "p"}}}
+    r = deal_readiness(c, score, evs, mol, {"entry": "быстрый вход", "route": "синтез"})
+    st = {i["key"]: i["status"] for i in r["items"]}
+    assert st == {
+        "holder": "ok",
+        "rights": "unknown",
+        "patents": "ok",
+        "cmc": "ok",
+        "data": "ok",
+        "finance": "risk",
+        "ru_reg": "risk",
+    }
+    assert r["ready"] == 4 and r["total"] == 7 and r["verdict"] == "risk"
+    stop = {
+        "constraints": [{"kind": "stop", "route": "лицензирование", "reason": "нет прав"}],
+        "axes": {},
+    }
+    assert deal_readiness({}, stop, [], None, {})["verdict"] == "stop"

@@ -138,6 +138,163 @@ def _technology(modality: str | None) -> dict:
     return {"entry": row["entry"], "route": row["route"], "modality": modality}
 
 
+ENTRY_STATUS = {
+    "быстрый вход": "ok",
+    "нужны доп. инвестиции": "risk",
+    "партнёр": "risk",
+    "нужна оценка": "unknown",
+}
+
+
+def deal_readiness(c: dict, score: dict, evs: list[dict], mol: dict | None, tech: dict) -> dict:
+    """Готовность к сделке: права, патенты, технология, данные, устойчивость разработчика.
+
+    Статус пункта: ok (препятствий не видно), risk (нужна проверка или вложения),
+    stop (закрывает маршрут), unknown (данных нет). Каждый пункт опирается на источник
+    или прямо говорит, что данных нет.
+    """
+    from app.radar.events import interpret_stop
+
+    mol = mol or {}
+    items = []
+
+    def add(key, label, status, text, url=None):
+        items.append({"key": key, "label": label, "status": status, "text": text, "url": url})
+
+    sponsors = c.get("sponsors") or []
+    if sponsors:
+        add(
+            "holder",
+            "Кто ведёт разработку",
+            "ok",
+            "Спонсор исследований в реестре: " + ", ".join(sponsors[:3]) + ".",
+        )
+    else:
+        add("holder", "Кто ведёт разработку", "unknown", "Спонсор в реестрах не указан.")
+
+    stops = [
+        x
+        for x in score.get("constraints") or []
+        if x["kind"] == "stop" and x.get("route") == "лицензирование"
+    ]
+    rights = (score.get("axes") or {}).get("rights") or {}
+    if stops:
+        add("rights", "Права на Россию", "stop", stops[0]["reason"], stops[0].get("url"))
+    elif (
+        rights.get("value") is not None
+        and rights.get("basis") == "fact"
+        and rights["value"] >= 0.75
+    ):
+        add("rights", "Права на Россию", "ok", rights.get("why") or "Права подтверждены.")
+    else:
+        add(
+            "rights",
+            "Права на Россию",
+            "unknown",
+            "Свободна ли Россия в лицензии, знает только правообладатель. Нужен запрос.",
+        )
+
+    rp = mol.get("rospatent")
+    if rp is None:
+        add(
+            "patents",
+            "Патенты в России и ЕАЭС",
+            "unknown",
+            "Поиск в базе Роспатента не проводился.",
+        )
+    elif rp.get("n_ru_ea"):
+        add(
+            "patents",
+            "Патенты в России и ЕАЭС",
+            "risk",
+            f"Найдено документов: {rp['n_ru_ea']}. Юристу проверить сроки и притязания.",
+        )
+    else:
+        add(
+            "patents", "Патенты в России и ЕАЭС", "ok", "Поиск в базе Роспатента совпадений не дал."
+        )
+
+    add(
+        "cmc",
+        "Технология и производство",
+        ENTRY_STATUS.get(tech.get("entry"), "unknown"),
+        tech.get("route") or "Нужна оценка площадки.",
+    )
+
+    results = [e for e in evs if e["type"] == "results_posted"]
+    if results:
+        e = results[-1]
+        add(
+            "data",
+            "Клинические данные",
+            "ok",
+            f"Результаты опубликованы в реестре, {e.get('event_date') or 'дата не указана'}.",
+            e["source"]["url"],
+        )
+    else:
+        add(
+            "data",
+            "Клинические данные",
+            "risk",
+            "Результатов в реестре пока нет. Решение зависит от следующей публикации.",
+        )
+
+    money = []
+    for e in evs:
+        if e["type"] != "trial_stopped":
+            continue
+        st = interpret_stop((e.get("details") or {}).get("why_stopped"))
+        if st["primary"] in ("business", "sponsor_decision") or "business" in st["labels"]:
+            money.append(e)
+    if money:
+        e = money[-1]
+        quote = (e.get("details") or {}).get("why_stopped") or ""
+        add(
+            "finance",
+            "Устойчивость разработчика",
+            "risk",
+            f"Исследование остановлено по деловой причине: «{quote}».",
+            e["source"]["url"],
+        )
+    else:
+        add(
+            "finance",
+            "Устойчивость разработчика",
+            "ok",
+            "Остановок по деловой причине в реестрах нет.",
+        )
+
+    price = (mol.get("ru") or {}).get("price")
+    if price is None:
+        add("ru_reg", "Регистрация в России", "unknown", "Реестр предельных цен не проверялся.")
+    elif price.get("registered"):
+        add(
+            "ru_reg",
+            "Регистрация в России",
+            "risk",
+            "Вещество уже зарегистрировано в России. Держатель регистрации есть в реестре цен.",
+            price.get("url"),
+        )
+    else:
+        add(
+            "ru_reg",
+            "Регистрация в России",
+            "ok",
+            "В реестре предельных цен вещества нет.",
+            price.get("url"),
+        )
+
+    ready = sum(i["status"] == "ok" for i in items)
+    verdict = (
+        "stop"
+        if any(i["status"] == "stop" for i in items)
+        else "ok"
+        if ready == len(items)
+        else "risk"
+    )
+    return {"items": items, "ready": ready, "total": len(items), "verdict": verdict}
+
+
 def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> dict:
     c = snapshot["candidates"][candidate_id]
     pinned = snapshot.get("rf_context")
@@ -512,6 +669,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         "conflict": conflict,
         "deal_profile": {k: v for k, v in deal.items() if k != "params"} if deal else None,
         "technology": _technology(c.get("modality")),
+        "deal_readiness": deal_readiness(c, s, evs, mol, _technology(c.get("modality"))),
         "sections": {
             "cohort": cohort,
             "drug_and_regimen": {

@@ -9,6 +9,7 @@ User=biosborka
 Group=biosborka
 WorkingDirectory=/opt/biosborka/app
 Environment=PYTHONUTF8=1
+Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-/opt/biosborka/shared/secrets.env
 ExecStart=/opt/biosborka/venv/bin/python scripts/daily_update.py
 TimeoutStartSec=3h
