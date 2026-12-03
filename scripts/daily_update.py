@@ -1,8 +1,9 @@
 """Ежедневное обновление без ручных срезов: запускается таймером на сервере в 06:00 МСК.
 
 1. Собирает срез за последние 60 дней по реестрам (CT.gov, FDA) с обогащением.
-2. Переносит уже собранные данные по молекулам из вчерашнего среза (российские реестры,
-   Роспатент, дополнительные открытые базы), чтобы досье не теряли их, и пересчитывает оценку.
+2. Обновляет российские данные подписок и выпуска. Всё, что новый запуск не нашёл и ничем
+   не заменил, переносит из вчерашнего среза с датой находки, чтобы в досье не появлялись
+   прочерки на месте уже найденных данных. Затем пересчитывает оценку.
 3. Сравнивает со вчерашним срезом: оповещения по подпискам и утренний дайджест.
 4. Обновляет ленту изменений патентного права.
 5. Хранит 7 последних ежедневных срезов, остальные ежедневные удаляет.
@@ -30,7 +31,6 @@ from app.radar.sources import patent_law, ru_pharma  # noqa: E402
 
 DAILY_LABEL = "Ежедневный срез"
 KEEP_DAILY = 7
-CARRY = ("ru", "extra", "rospatent", "chembl")
 
 
 def _load(p: Path) -> dict:
@@ -87,20 +87,10 @@ def main() -> int:
         offline=a.offline,
     )
     cur = _load(raw)
-    # перенос собранных данных из вчерашнего среза и пересчёт
+    # свежие российские данные, затем перенос ненайденного из вчерашнего среза и пересчёт
     if prev_path:
         prev = _load(prev_path)
         enr = cur.setdefault("enrichment", {})
-        moved = 0
-        for cid, old in (prev.get("enrichment") or {}).items():
-            if cid not in cur["candidates"]:
-                continue
-            slot = enr.setdefault(cid, {"sources": [], "errors": []})
-            for k in CARRY:
-                if old.get(k) and not slot.get(k):
-                    slot[k] = old[k]
-                    moved += 1
-        print(f"перенесено полей обогащения: {moved}")
         # подписки и выпуск: российские данные заново, чтобы видеть новые клинические рекомендации
         try:
             recs = ru_pharma.clinrecs(None)
@@ -117,6 +107,8 @@ def main() -> int:
                 cache = None if cid in subs else snapshot.ENRICH_CACHE
                 slot["ru"] = ru_entry(cur["candidates"][cid], recs, cache, stats)
             print(f"российские данные обновлены: {stats}")
+        moved = snapshot.carry_forward(prev, cur)
+        print(f"перенесено из прошлого среза полей, которые сегодня не найдены: {moved}")
         final = rescore(raw, prev_path, source=cur)
         raw.unlink(missing_ok=True)
         cur = _load(final)

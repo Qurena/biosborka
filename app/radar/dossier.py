@@ -23,6 +23,27 @@ ROLE_RU = {
     "undetermined": "роль не определена",
 }
 # Виды пропуска (R09, W02): разные состояния, не одно «нет данных».
+# кому адресован открытый вопрос из проверки по России
+RF_GAP_ASK = {
+    "demand": "бизнес",
+    "price": "бизнес",
+    "access": "бизнес",
+    "registration": "регуляторный отдел",
+    "patent": "юрист",
+    "alternative": "клиницист",
+    "cohort": "клиницист",
+}
+
+RF_FIELD_RU = {
+    "cohort": "Когорта",
+    "alternative": "Лечение в России",
+    "registration": "Регистрация",
+    "price": "Цена",
+    "demand": "Число пациентов",
+    "access": "Доступ и финансирование",
+    "patent": "Патенты",
+}
+
 GAP_STATUS = {
     "not_checked": "не проверено",
     "not_found": "проверено, не найдено",
@@ -109,10 +130,12 @@ def _decision_reference(score: dict, readout: dict | None, team: dict | None) ->
 
 def _patent_documents(ctx: dict, mol: dict | None) -> list[dict]:
     search = (mol or {}).get("rospatent") or {}
-    papers = [
+    papers = [dict(x) for x in ctx.get("patent_documents") or [] if x.get("id")]
+    seen = {x["id"] for x in papers}
+    papers += [
         {**hit, "fetched_at": search.get("fetched_at"), "basis": "Совпадение по названию"}
         for hit in search.get("hits", [])
-        if hit.get("office") in ("RU", "EA")
+        if hit.get("office") in ("RU", "EA") and hit.get("id") not in seen
     ]
     for number in re.findall(r"выданный EA (\d{6})", ctx.get("patents") or ""):
         reference = f"EA{number}B1"
@@ -127,6 +150,27 @@ def _patent_documents(ctx: dict, mol: dict | None) -> list[dict]:
             }
         )
     return papers
+
+
+def _ru_check(ctx: dict) -> dict | None:
+    """Проверка по России: записи с источниками, ГРЛС и вывод. None, если проверки не было."""
+    evidence = ctx.get("rf_evidence") or []
+    if not evidence and not ctx.get("rf_review") and not ctx.get("grls_summary"):
+        return None
+    grls = None
+    if ctx.get("grls_checked"):
+        grls = {
+            "checked": ctx["grls_checked"],
+            "registered": ctx.get("grls_registered"),
+            "summary": ctx.get("grls_summary"),
+            "url": ctx.get("grls_url"),
+        }
+    return {
+        "verified_on": ctx.get("verified_on"),
+        "review": ctx.get("rf_review"),
+        "grls": grls,
+        "evidence": evidence,
+    }
 
 
 def _technology(modality: str | None) -> dict:
@@ -146,7 +190,9 @@ ENTRY_STATUS = {
 }
 
 
-def deal_readiness(c: dict, score: dict, evs: list[dict], mol: dict | None, tech: dict) -> dict:
+def deal_readiness(
+    c: dict, score: dict, evs: list[dict], mol: dict | None, tech: dict, ctx: dict | None = None
+) -> dict:
     """Готовность к сделке: права, патенты, технология, данные, устойчивость разработчика.
 
     Статус пункта: ok (препятствий не видно), risk (нужна проверка или вложения),
@@ -156,6 +202,7 @@ def deal_readiness(c: dict, score: dict, evs: list[dict], mol: dict | None, tech
     from app.radar.events import interpret_stop
 
     mol = mol or {}
+    ctx = ctx or {}
     items = []
 
     def add(key, label, status, text, url=None):
@@ -195,7 +242,16 @@ def deal_readiness(c: dict, score: dict, evs: list[dict], mol: dict | None, tech
         )
 
     rp = mol.get("rospatent")
-    if rp is None:
+    docs = ctx.get("patent_documents") or []
+    if docs and ctx.get("patents"):
+        add(
+            "patents",
+            "Патенты в России и ЕАЭС",
+            "risk",
+            ctx["patents"],
+            docs[0].get("url"),
+        )
+    elif rp is None:
         add(
             "patents",
             "Патенты в России и ЕАЭС",
@@ -265,7 +321,15 @@ def deal_readiness(c: dict, score: dict, evs: list[dict], mol: dict | None, tech
         )
 
     price = (mol.get("ru") or {}).get("price")
-    if price is None:
+    if ctx.get("grls_checked") and ctx.get("grls_summary"):
+        add(
+            "ru_reg",
+            "Регистрация в России",
+            "risk" if ctx.get("grls_registered") else "ok",
+            ctx["grls_summary"],
+            ctx.get("grls_url"),
+        )
+    elif price is None:
         add("ru_reg", "Регистрация в России", "unknown", "Реестр предельных цен не проверялся.")
     elif price.get("registered"):
         add(
@@ -331,6 +395,17 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
             **extra,
         }
 
+    rf_gap_fields = {g.get("field") for g in ctx.get("rf_gaps") or []}
+    for g in ctx.get("rf_gaps") or []:
+        gaps.append(
+            _gap(
+                f"rf_{g.get('field')}",
+                "not_checked",
+                g.get("text") or "",
+                RF_GAP_ASK.get(g.get("field")),
+                g.get("decision"),
+            )
+        )
     # 1. Когорта
     cohort = ctx.get("cohort")
     if not cohort:
@@ -535,7 +610,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
     if ctx.get("market"):
         params = market.from_dict(ctx["market"])
         market_block = {"params": params.to_dict(), "scenarios": market.scenarios(params)}
-    elif not demand_block:
+    elif not demand_block and not rf_gap_fields & {"demand", "price", "access"}:
         gaps.append(
             _gap(
                 "rf_demand",
@@ -569,7 +644,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
                 "Какая форма выпуска, фасовка и цена упаковки?",
             )
         )
-    if ctx.get("grls_checked") is None:
+    if ctx.get("grls_checked") is None and "registration" not in rf_gap_fields:
         gaps.append(
             _gap(
                 "grls",
@@ -640,6 +715,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         "lifted": [x for x in cons if x["kind"] == "lifted"],
         "team_route_blocked": s.get("team_route_blocked"),
         "method_version": s.get("method_version"),
+        "rf_review": ctx.get("rf_review"),
     }
     return {
         "candidate": {
@@ -663,14 +739,17 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         "molecule": mol,
         "team_dossier": team,
         "watchlist": any(e["details"].get("watchlist") for e in evs),
-        "rf_context": {k: v for k, v in ctx.items() if k not in ("market", "demand")},
+        "rf_context": {
+            k: v for k, v in ctx.items() if k not in ("market", "demand", "rf_evidence", "rf_gaps")
+        },
         "rf_context_version": ctx_version,
         "decision": decision,
         "conflict": conflict,
         "deal_profile": {k: v for k, v in deal.items() if k != "params"} if deal else None,
         "technology": _technology(c.get("modality")),
         "competitors": competitors.activity(snapshot, candidate_id),
-        "deal_readiness": deal_readiness(c, s, evs, mol, _technology(c.get("modality"))),
+        "deal_readiness": deal_readiness(c, s, evs, mol, _technology(c.get("modality")), ctx),
+        "ru_check": _ru_check(ctx),
         "sections": {
             "cohort": cohort,
             "drug_and_regimen": {
@@ -959,6 +1038,20 @@ def to_markdown(d: dict) -> str:
     ]
     if ctx.get("patents_source"):
         lines.append(f"- Основание: {ctx['patents_source']}")
+    ru = d.get("ru_check")
+    if ru and ru.get("evidence"):
+        lines += ["", "## Проверка по России", ""]
+        if ru.get("review"):
+            lines.append(f"- Вывод: {ru['review'].get('text')} ({ru['review'].get('url')})")
+        if ru.get("grls"):
+            lines.append(f"- ГРЛС: {ru['grls'].get('summary')} ({ru['grls'].get('url')})")
+        for x in ru["evidence"]:
+            lines.append(
+                f"- {RF_FIELD_RU.get(x.get('field'), x.get('field'))}: {x.get('text')} "
+                f"[{x.get('id') or 'источник'}]({x.get('url')}), {x.get('locator') or ''}, "
+                f"документ {x.get('date') or 'без даты'}, "
+                f"проверено {x.get('checked_at') or 'без даты'}"
+            )
     for p in sec.get("patent_documents", []):
         lines.append(f"- [{p.get('title') or p['id']}]({p['url']}): {p['basis']}")
     if dp and dp.get("rights_note"):

@@ -838,11 +838,12 @@ function readoutCard(ro) {
     <p class="small">${esc(ro.result)}</p>
     <p class="small muted">Источник: <a href="${esc(ro.url)}" target="_blank" rel="noopener">${esc(ro.source)}</a>, <a href="${esc(ro.registry_url)}" target="_blank" rel="noopener">таблица результатов CT.gov</a></p></div>`;
 }
-function russianAlternatives(comp, controls) {
+function russianAlternatives(comp, controls, ctx = {}) {
   const scope = controls.concat((comp?.trials || []).map((t) => `${t.experimental} ${t.control}`)).join(" ").toLowerCase();
   const rows = (comp?.registration_rf || []).filter((r) => scope.includes(r.inn.toLowerCase()));
-  if (!rows.length) return `<p class="small">Какие препараты этой линии зарегистрированы и реально доступны пациентам в России? Проверьте ГРЛС, рекомендации и закупки.</p>`;
-  return fold("Российская практика", `<p class="small">${esc(comp.rf_standard)}</p>${rows.map((r) => `
+  const rf = ctx.comparator_rf ? `<div class="protocol-ctrl"><b>Лечение в России сейчас</b><br><span class="small">${esc(ctx.comparator_rf)}</span>${ctx.comparator_source ? `<br><span class="small muted">${esc(ctx.comparator_source)}</span>` : ""}</div>` : "";
+  if (!rows.length) return rf || `<p class="small">Какие препараты этой линии зарегистрированы и реально доступны пациентам в России? Проверьте ГРЛС, рекомендации и закупки.</p>`;
+  return rf + fold("Российская практика", `<p class="small">${esc(comp.rf_standard)}</p>${rows.map((r) => `
     <details class="trial"><summary><b>${esc(r.inn)}</b> <span class="muted small">ГРЛС ${esc(r.grls_status || "не сверен")}</span></summary>
       <dl class="dossier-data small"><dt>Препарат и форма в источнике</dt><dd>${esc(r.product || "не извлечены")}</dd>
       <dt>Показание</dt><dd>${esc(r.indication || "не проверено")}</dd><dt>Проверка регистрации</dt><dd>${esc(r.check_level || "не проверена")}</dd>
@@ -876,7 +877,7 @@ function comparatorBlock(s, c, ctx) {
   const matches = comp ? group("Сходная когорта в других исследованиях", comp.comparable) + group("Косвенное сравнение", comp.indirect) : "";
   return fold("С кем сравниваем", head + (comp?.ask ? `<p class="note">${esc(comp.ask)} <a href="#/reference">Открыть справочник</a></p>` : "")
     + (matches || `<p class="small muted">Нет подобранных внешних компараторов. Какие исследования охватывают ту же линию и популяцию?</p>`)
-    + russianAlternatives(comp, controlNames));
+    + russianAlternatives(comp, controlNames, ctx));
 }
 function stageSummary(mol, program) {
   const registry = program ? `<p class="small"><b>Стадия в протоколе</b> ${esc(phaseShort(program.phase))}, ${dossierSource(program.url, "ClinicalTrials.gov ↗")}, запись ${esc(shortDate(program.published_at) || "без даты")}</p>` : "";
@@ -927,6 +928,23 @@ function competitorBlock(k) {
     ${ev ? `<h3>Важные события конкурентов</h3><ul class="alerts">${ev}</ul>` : `<p class="small muted">Важных событий у конкурентов в этом срезе нет.</p>`}
     <p class="small muted">Подпишитесь на молекулу, и новые события конкурентов будут приходить оповещениями.</p>`, !!k.items.length, count(k.total));
 }
+// Проверка по России: записи с источниками по каждому вопросу, ГРЛС и вывод проверки.
+const RU_FIELD = [["cohort", "Когорта"], ["alternative", "Лечение в России"], ["registration", "Регистрация"], ["price", "Цена"], ["demand", "Число пациентов"], ["access", "Доступ и финансирование"], ["patent", "Патенты"]];
+const RU_KIND = { estimate: "оценка", assumption: "допущение" };
+function ruCheckBlock(r) {
+  if (!r) return "";
+  const item = (x) => `<li><p class="small">${x.kind && RU_KIND[x.kind] ? `<span class="ru-kind">${RU_KIND[x.kind]}</span> ` : ""}${esc(x.text)}</p>
+    <p class="small muted">${dossierSource(x.url, x.id || "Источник")}${x.locator ? `, ${esc(x.locator)}` : ""}${x.date ? `, документ от ${esc(shortDate(x.date))}` : ""}${x.checked_at ? `, проверено ${esc(shortDate(x.checked_at))}` : ""}</p></li>`;
+  const known = new Set(RU_FIELD.map(([k]) => k));
+  const groups = RU_FIELD.concat([...new Set(r.evidence.map((x) => x.field).filter((f) => !known.has(f)))].map((f) => [f, f]))
+    .map(([k, label]) => [label, r.evidence.filter((x) => x.field === k)]).filter(([, xs]) => xs.length);
+  const review = r.review ? `<p class="protocol-ctrl"><b>Вывод проверки</b><br>${esc(r.review.text)} <span class="small muted">${dossierSource(r.review.url, r.review.id || "Источник")}${r.review.date ? `, ${esc(shortDate(r.review.date))}` : ""}</span></p>` : "";
+  const g = r.grls;
+  const grls = g ? `<div class="story-row"><span>ГРЛС</span><p class="small">${esc(g.summary || (g.registered ? "Зарегистрирован" : "Записей не найдено"))} ${dossierSource(g.url, "Открыть поиск в ГРЛС")}, проверено ${esc(shortDate(g.checked))}</p></div>` : "";
+  return fold("Проверка по России", `${review}${grls}
+    ${groups.map(([label, xs]) => `<h3>${esc(label)}</h3><ul class="ev ru-ev">${xs.map(item).join("")}</ul>`).join("")}
+    <p class="small muted">Проверено ${esc(shortDate(r.verified_on) || "без даты")}. Эти сведения закреплены за молекулой и сохраняются при ежедневном обновлении.</p>`, true, count(r.evidence.length));
+}
 const viewDossier = (cid, params = {}) => renderDossier(view, cid, params, false);
 async function renderDossier(root, cid, params = {}, inSheet = false) {
   const d = await api(`/snapshots/${state.snap}/candidates/${encodeURIComponent(cid)}/dossier`);
@@ -969,12 +987,14 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
         <div class="story-row"><span>Следующее действие</span><p>${esc(h.next_action || "Следующее действие требует уточнения.")}</p></div>
         <div class="story-row"><span>Что изменит решение</span><p>${esc(h.revision_trigger)}</p></div>
         ${limits.map((x) => `<div class="story-row stop"><span>Ограничение маршрута «${esc(x.route)}»</span><p>${esc(x.reason)}${x.source ? ` <span class="muted">(${esc(x.source)}${x.date ? ", " + esc(shortDate(x.date)) : ""})</span>` : ""}</p></div>`).join("")}
+        ${dec.rf_review ? `<div class="story-row"><span>Проверка по России</span><p>${esc(dec.rf_review.text)} ${dossierSource(dec.rf_review.url, dec.rf_review.id || "Источник")}</p></div>` : ""}
         ${dec.team_route_blocked ? `<div class="story-row stop"><span>Решение аналитика не применено</span><p>Маршрут «${esc(dec.team_route_blocked.route)}» закрыт: ${esc(dec.team_route_blocked.reason)}.</p></div>` : ""}
     </div>
-    <nav class="onpage small" aria-label="Разделы досье"><a data-dossier-jump href="#d-card">Карточка</a><a data-dossier-jump href="#d-evidence">Доказательства</a><a data-dossier-jump href="#d-comp">С кем сравниваем</a><a data-dossier-jump href="#d-deal">Готовность к сделке</a><a data-dossier-jump href="#d-rivals">Конкуренты</a><a data-dossier-jump href="#d-rights">Права и путь реализации</a><a data-dossier-jump href="#d-calc">Расчёт РФ</a><a data-dossier-jump href="#d-gaps">Что уточнить</a></nav>
+    <nav class="onpage small" aria-label="Разделы досье"><a data-dossier-jump href="#d-card">Карточка</a>${d.ru_check ? `<a data-dossier-jump href="#d-ru">Россия</a>` : ""}<a data-dossier-jump href="#d-evidence">Доказательства</a><a data-dossier-jump href="#d-comp">С кем сравниваем</a><a data-dossier-jump href="#d-deal">Готовность к сделке</a><a data-dossier-jump href="#d-rivals">Конкуренты</a><a data-dossier-jump href="#d-rights">Права и путь реализации</a><a data-dossier-jump href="#d-calc">Расчёт РФ</a><a data-dossier-jump href="#d-gaps">Что уточнить</a></nav>
     <div class="dossier-stages">${stageSummary(d.molecule, s.drug_and_regimen.program_stage)}</div>
     ${drugCard(d.card, c.id)}
     <div class="folds">
+      <div id="d-ru">${ruCheckBlock(d.ru_check)}</div>
       <div id="d-evidence">${fold("Доказательства", `
     ${cf ? `<div class="card conflict"><div class="story-head">Источники расходятся <span class="badge st st-check">Требует проверки</span></div>
       <div class="grid g2">${cf.registry.map((r) => `<div><b>Реестр ${esc(r.nct)}</b><p class="small">«${esc(r.quote || "причина не указана")}»</p><a class="small" href="${esc(r.url)}" target="_blank" rel="noopener">Открыть запись ↗</a></div>`).join("")}
@@ -1095,6 +1115,8 @@ function drugCard(card, cid) {
     <p class="small muted">Пунктов без данных: ${missing}. Наведите на метку основания, чтобы увидеть источник.</p>
   </section>`;
 }
+const CARRIED_RU = { ru: "российские реестры", "ru.price": "реестр цен", "ru.guidelines": "клинические рекомендации", "ru.icd": "коды МКБ",
+  rospatent: "Роспатент", publications: "публикации", competitors: "конкуренты по мишени", mechanisms: "механизм", chembl: "ChEMBL", extra: "открытые базы", orange_book: "патенты США", indications: "показания" };
 function moleculeCard(m) {
   if (!m) return "";
   const comp = m.competitors, pubs = m.publications, ob = m.orange_book;
@@ -1154,6 +1176,11 @@ function moleculeCard(m) {
       : `По коду МКБ ${esc(ru.icd.join(", "))} действующих рекомендаций Минздрава мы не нашли. Стандарта лечения в России, вероятно, нет.`]);
   }
   if (x.russia) rows.push(["Проверить в России", `<a href="${esc(x.russia.grls)}" target="_blank" rel="noopener">ГРЛС по названию «${esc(x.russia.query)}» ↗</a>, <a href="${esc(x.russia.trials)}" target="_blank" rel="noopener">реестр разрешённых КИ ↗</a>, <a href="${esc(x.russia.prices)}" target="_blank" rel="noopener">предельные цены ↗</a>, <a href="${esc(x.russia.guidelines)}" target="_blank" rel="noopener">клинические рекомендации ↗</a>. <span class="muted small">${esc(x.russia.note)}</span>`]);
+  const carried = Object.entries(m.carried || {});
+  if (carried.length) {
+    const names = [...new Map(carried.map(([k, d]) => [CARRIED_RU[k] || CARRIED_RU[k.split(".")[0]] || k, d])).entries()];
+    rows.push(["Из прошлых обновлений", `<span class="small">При последнем обновлении источник не ответил или ничего не нашёл. Показываем найденное раньше: ${names.map(([n, d]) => `${esc(n)} на ${esc(shortDate(d))}`).join(", ")}.</span>`]);
+  }
   if (!rows.length) rows.push(["Итог", "В открытых базах мы пока ничего не нашли об этой молекуле."]);
   return fold("Молекула и мировой контекст", rows.map(([k, v]) => `<div class="story-row"><span>${k}</span><div>${v}</div></div>`).join(""));
 }

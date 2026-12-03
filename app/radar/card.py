@@ -75,6 +75,16 @@ def _scenario_runs(doc: dict, scenario_data: dict | None) -> dict:
     return runs
 
 
+def _ru_evidence(doc: dict, *fields: str) -> tuple[str | None, str]:
+    """Проверенные записи по России для пунктов карточки: текст и номера источников."""
+    found = (doc.get("ru_check") or {}).get("evidence") or []
+    xs = [x for x in found if x.get("field") in fields]
+    if not xs:
+        return None, ""
+    xs = xs[:3]
+    return " ".join(x["text"] for x in xs), ", ".join(x.get("id") or "источник" for x in xs)
+
+
 def build(doc: dict, scenario_data: dict | None = None) -> dict:
     c, sec, mol = doc["candidate"], doc["sections"], doc.get("molecule") or {}
     hyp, tech = sec["product_hypothesis"], doc.get("technology") or {}
@@ -182,20 +192,29 @@ def build(doc: dict, scenario_data: dict | None = None) -> dict:
         if gl
         else (hyp.get("axes", {}).get("competition") or {}).get("why")
     )
-    block3 = [
+    rf_alt = (sec.get("drug_and_regimen") or {}).get("comparator_rf")
+    demand_txt, demand_src = _ru_evidence(doc, "demand")
+    pool_row = (
         _row(
             "7",
             "Пул пациентов нозологии в год",
-            f"{pool:,.0f} чел.".replace(",", " ") if pool else None,
+            f"{pool:,.0f} чел.".replace(",", " "),
             ASSUMPTION if base and not scenario_data else FACT,
             src_model or "онкостатистика",
-        ),
+        )
+        if pool
+        else _row("7", "Пул пациентов нозологии в год", demand_txt, FACT, demand_src)
+    )
+    block3 = [
+        pool_row,
         _row(
             "8",
             "Конкурентное окружение",
-            rival_env,
+            f"Лечение в России сейчас: {rf_alt}" if rf_alt else rival_env,
             FACT,
-            "клинические рекомендации Минздрава, ChEMBL",
+            "проверка по России, клинические рекомендации Минздрава"
+            if rf_alt
+            else "клинические рекомендации Минздрава, ChEMBL",
         ),
         _row(
             "9",
@@ -251,13 +270,17 @@ def build(doc: dict, scenario_data: dict | None = None) -> dict:
         names = {"low": "пессим.", "base": "базовый", "high": "оптим."}
         sales = " – ".join(vals) + f" ({'/'.join(names[k] for k in order)})"
     horizon = base["inputs"].get("horizon_years") if base else None
+    price_txt, price_src = _ru_evidence(doc, "price")
+    access_txt, access_src = _ru_evidence(doc, "access")
     block4 = [
         _row(
             "13",
             "Цена, руб.",
-            f"{_rub(price)} {price_label}" if price else None,
-            ASSUMPTION,
-            src_model,
+            f"{_rub(price)} {price_label}"
+            if price
+            else (f"Цены лечения, с которым сравниваем: {price_txt}" if price_txt else None),
+            ASSUMPTION if price else FACT,
+            src_model if price else price_src,
         ),
         _row(
             "14а",
@@ -267,7 +290,13 @@ def build(doc: dict, scenario_data: dict | None = None) -> dict:
             "нужна сверка с перечнем редких заболеваний Минздрава",
         ),
         _row("14б", "ЖНВЛП", jnvlp, FACT, "реестр предельных цен ЖНВЛП (pots.minzdrav.gov.ru)"),
-        _row("14в", "Каналы закупок", None, MISSING, "нужны данные госзакупок (zakupki.gov.ru)"),
+        _row(
+            "14в",
+            "Каналы закупок",
+            access_txt,
+            FACT,
+            access_src or "нужны данные госзакупок (zakupki.gov.ru)",
+        ),
         _row("15", "Диапазон пиковых продаж, млн руб.", sales, ASSUMPTION, src_model),
         _row(
             "16",

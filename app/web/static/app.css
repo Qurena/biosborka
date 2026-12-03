@@ -1103,3 +1103,9 @@ h1 .star svg { width: 22px; height: 22px; }
 .al-kind.k-competitor, .al-kind.k-analog { background: color-mix(in srgb, var(--lic) 10%, #fff); color: color-mix(in srgb, var(--lic) 80%, #000); }
 .mode-sel { font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--card); }
 #d-rivals h3 { font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+
+#d-ru h3 { font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+.ru-ev li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ru-ev li:last-child { border-bottom: 0; }
+.ru-ev p { margin: 0 0 2px; }
+.ru-kind { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--lic) 12%, #fff); color: color-mix(in srgb, var(--lic) 80%, #000); }

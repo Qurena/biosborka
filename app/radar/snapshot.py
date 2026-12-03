@@ -131,6 +131,58 @@ def load_rf_context() -> dict:
     return json.loads(RF_CONTEXT.read_text(encoding="utf-8"))
 
 
+# служебные поля: по ним не судим, нашёл ли источник что-то
+_META_KEYS = {"checked_at", "fetched_at", "query", "url", "error", "source", "sources", "errors"}
+
+
+def has_data(v) -> bool:
+    """Есть ли в ответе источника данные: не пусто, не ноль, не только служебные поля."""
+    if v is None or v is False or v == 0 or v == "":
+        return False
+    if isinstance(v, dict):
+        return any(has_data(x) for k, x in v.items() if k not in _META_KEYS and k != "carried")
+    if isinstance(v, list):
+        return any(has_data(x) for x in v)
+    return True
+
+
+def carry_forward(prev: dict, cur: dict) -> int:
+    """Перенести данные по молекулам, которые новый запуск не нашёл и ничем не заменил.
+
+    Источник мог не ответить, поиск мог ничего не дать, молекула могла выпасть из списка
+    обогащения. Тогда в досье остаётся прошлое значение, а в `carried` записывается дата,
+    на которую оно было найдено. Новые непустые данные всегда важнее старых.
+    """
+    enr = cur.setdefault("enrichment", {})
+    found_on = (prev.get("period") or {}).get("to") or (prev.get("run_at") or "")[:10]
+    moved = 0
+    for cid, old in (prev.get("enrichment") or {}).items():
+        if cid not in cur.get("candidates", {}) or not isinstance(old, dict):
+            continue
+        slot = enr.setdefault(cid, {"sources": [], "errors": []})
+        old_carried = old.get("carried") or {}
+        carried = dict(slot.get("carried") or {})
+        for k, v in old.items():
+            if k in ("sources", "errors", "carried") or not has_data(v):
+                continue
+            new = slot.get(k)
+            if not has_data(new):
+                slot[k] = v
+                carried[k] = old_carried.get(k) or found_on
+                moved += 1
+            elif isinstance(new, dict) and isinstance(v, dict):
+                for sk, sv in v.items():
+                    if sk in _META_KEYS or not has_data(sv) or has_data(new.get(sk)):
+                        continue
+                    new[sk] = sv
+                    key = f"{k}.{sk}"
+                    carried[key] = old_carried.get(key) or old_carried.get(k) or found_on
+                    moved += 1
+        if carried:
+            slot["carried"] = carried
+    return moved
+
+
 def _sha(obj) -> str:
     raw = json.dumps(obj, ensure_ascii=False, sort_keys=True).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()[:12]
@@ -283,6 +335,7 @@ def run(
     if version is not None and os.path.lexists(snapshot_path(out_dir, start, end, version)):
         raise FileExistsError(f"Версия {version} для периода {start}…{end} уже существует.")
     started = utc_now_iso()
+    prev = json.loads(previous.read_text(encoding="utf-8")) if previous else None
     enricher = None
     if enrich_top:
 
@@ -313,9 +366,9 @@ def run(
             results_top=results_top,
             log=log,
             as_known=as_known,
+            previous_snap=prev,
         )
     if previous:
-        prev = json.loads(previous.read_text(encoding="utf-8"))
         snap["previous"] = previous.name
         snap["changes"] = diff(prev, snap)
     path = publish_snapshot(snap, out_dir, version)
@@ -369,6 +422,7 @@ def build_snapshot(
     results_top: int = RESULTS_TOP,
     log=print,
     as_known: bool = False,
+    previous_snap: dict | None = None,
 ) -> dict:
     """Чистая сборка среза из событий (без сети) — используется в run() и в тестах.
 
@@ -429,6 +483,14 @@ def build_snapshot(
         for cid, enr in enrichment.items():
             rf_ctx[cid] = {**rf_ctx.get(cid, {}), "enrichment": enr}
         scores = scoring.score_all(candidates, events_by_id, profile, rf_ctx, as_of)
+    if previous_snap is not None and not as_known:
+        # что прошлый срез уже нашёл, а этот запуск не нашёл, остаётся в досье с датой находки
+        moved = carry_forward(previous_snap, {"candidates": cand_dicts, "enrichment": enrichment})
+        if moved:
+            for cid, enr in enrichment.items():
+                rf_ctx[cid] = {**rf_ctx.get(cid, {}), "enrichment": enr}
+            scores = scoring.score_all(candidates, events_by_id, profile, rf_ctx, as_of)
+            stats = {**stats, "carried_fields": moved}
     if results is not None:
         read, failed = _attach_results(
             candidates, scores, events_by_id, results, results_top, set(watch.values()), log
