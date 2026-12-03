@@ -125,8 +125,110 @@ def clinrecs(cache: Path | None) -> list[dict]:
     return body if isinstance(body, list) else []
 
 
+# Ключевые слова заболевания → коды МКБ-10 (от частного к общему). Таблица проверяется
+# первой: Open Targets для многих болезней не даёт прямой ссылки на МКБ, а подъём к
+# родительской болезни давал неверные коды (лёгочная гипертензия превращалась в I10).
+# Общие формулировки («solid tumors», «healthy volunteers») кода не получают.
+ICD_KEYWORDS: list[tuple[str, list[str]]] = [
+    (r"prostat", ["C61"]),
+    (r"triple[- ]negative breast|her2.{0,12}breast|breast (cancer|carcinoma|neoplasm)", ["C50"]),
+    (
+        r"non[- ]small[- ]cell lung|\bnsclc\b|small[- ]cell lung|"
+        r"lung (cancer|carcinoma|adenocarcinoma)",
+        ["C34"],
+    ),
+    (r"colorectal|colon (cancer|carcinoma)|rectal (cancer|carcinoma)", ["C18", "C19", "C20"]),
+    (r"pancrea\w* (cancer|carcinoma|adenocarcinoma|ductal)", ["C25"]),
+    (r"biliary tract|cholangiocarcinoma|gallbladder (cancer|carcinoma)", ["C22", "C23", "C24"]),
+    (r"hepatocellular|\bhcc\b|liver (cancer|carcinoma)", ["C22"]),
+    (
+        r"gastroesophageal|gastric (cancer|carcinoma|adenocarcinoma)|stomach (cancer|neoplasm)",
+        ["C16"],
+    ),
+    (r"esophag\w* (cancer|carcinoma|squamous)|metastatic esophageal", ["C15"]),
+    (r"head and neck", ["C76"]),
+    (r"ovarian|fallopian tube", ["C56", "C57"]),
+    (r"endometri\w* (cancer|carcinoma|neoplasm)", ["C54"]),
+    (r"cervical (cancer|carcinoma)", ["C53"]),
+    (r"renal cell|kidney (cancer|carcinoma)", ["C64"]),
+    (r"bladder|urothelial", ["C67"]),
+    (r"melanoma", ["C43"]),
+    (r"cutaneous squamous|basal cell carcinoma", ["C44"]),
+    (r"glioblastoma|glioma", ["C71"]),
+    (r"soft tissue sarcoma|ewing sarcoma|osteosarcoma", ["C49", "C40", "C41"]),
+    (r"multiple myeloma", ["C90"]),
+    (r"acute myeloid leuk", ["C92"]),
+    (r"acute lymphoblastic leuk", ["C91"]),
+    (r"chronic lymphocytic leuk", ["C91"]),
+    (r"chronic myeloid leuk", ["C92"]),
+    (r"diffuse large b|\bdlbcl\b", ["C83"]),
+    (r"follicular lymphoma", ["C82"]),
+    (r"hodgkin", ["C81"]),
+    (r"myelodysplastic", ["D46"]),
+    (r"polycythemia vera", ["D45"]),
+    (r"myelofibrosis", ["D47", "D75"]),
+    (r"essential thrombocyth", ["D47"]),
+    (r"obesity|overweight|weight management", ["E66"]),
+    (r"type 2 diabetes|diabetes mellitus, type 2", ["E11"]),
+    (r"type 1 diabetes", ["E10"]),
+    (r"diabetic macular edema|\bdme\b", ["H36", "E11"]),
+    (r"geographic atrophy|macular degeneration", ["H35"]),
+    (r"retinitis pigmentosa", ["H35"]),
+    (r"atopic dermatitis", ["L20"]),
+    (r"psoriasis", ["L40"]),
+    (r"cutaneous lupus", ["L93"]),
+    (r"lupus nephritis|systemic lupus|systematic lupus", ["M32"]),
+    (r"rheumatoid arthritis", ["M05", "M06"]),
+    (r"ankylosing spondylitis", ["M45"]),
+    (r"polymyalgia rheumatica", ["M35"]),
+    (r"gout|hyperuricemia", ["M10", "E79"]),
+    (r"ulcerative colitis", ["K51"]),
+    (r"crohn", ["K50"]),
+    (r"asthma", ["J45"]),
+    (r"chronic obstructive pulmonary|pulmonary disease, chronic obstructive|\bcopd\b", ["J44"]),
+    (r"idiopathic pulmonary fibrosis|\bipf\b", ["J84"]),
+    (r"pulmonary (arterial )?hypertension", ["I27"]),
+    (r"heart failure", ["I50"]),
+    (r"atrial fibrillation", ["I48"]),
+    (r"hypertension", ["I10"]),
+    (r"alzheimer", ["G30"]),
+    (r"parkinson", ["G20"]),
+    (r"amyotrophic lateral sclerosis|\bals\b", ["G12"]),
+    (r"multiple sclerosis", ["G35"]),
+    (r"friedreich", ["G11"]),
+    (r"muscular dystrophy", ["G71"]),
+    (r"major depressive|depressive disorder|depression", ["F32", "F33"]),
+    (r"schizophren", ["F20"]),
+    (r"\bhiv\b|hiv-1", ["B20", "B21", "B22", "B23", "B24"]),
+    (r"chronic hepatitis b|hepatitis b", ["B18"]),
+    (r"hepatitis c", ["B18"]),
+    (r"\brsv\b|respiratory syncytial", ["J21", "J12"]),
+    (r"influenza", ["J10", "J11"]),
+    (r"pneumococcal|pneumonia", ["J13", "J18"]),
+    (r"malaria", ["B50", "B54"]),
+    (r"herpes simplex", ["B00"]),
+    (r"iga nephropathy", ["N02"]),
+    (r"autoimmune hemolytic anemia", ["D59"]),
+    (r"amyloid", ["E85"]),
+    (r"androgenetic alopecia", ["L64"]),
+    (r"cirrho", ["K74"]),
+]
+
+
+def keyword_icd(condition: str) -> list[str]:
+    text = condition.lower()
+    for pattern, codes in ICD_KEYWORDS:
+        if re.search(pattern, text):
+            return codes
+    return []
+
+
 def disease_icd(condition: str, cache: Path | None) -> list[str]:
-    """Коды МКБ-10 заболевания через Open Targets (поиск болезни и её перекрёстные ссылки)."""
+    """Коды МКБ-10 заболевания: сначала таблица ключевых слов, затем прямые ссылки Open Targets."""
+    codes = keyword_icd(condition)
+    if codes:
+        return codes
+    condition = re.sub(r"\(.*?\)", "", condition).strip()
     hit = _post_cached(
         OT,
         {
