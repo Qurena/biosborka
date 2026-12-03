@@ -1094,6 +1094,20 @@ function moleculeCard(m) {
   if (pc) rows.push(["Вещество", `Формула ${esc(pc.formula)}, масса ${esc(pc.weight)}${pc.cas ? `, CAS ${esc(pc.cas)}` : ""}. <a href="${esc(pc.url)}" target="_blank" rel="noopener">PubChem ↗</a>`]);
   if (x.ema) rows.push(["Европейский союз", x.ema.records.map((r) => `${esc(r.name)}, ${esc(r.status_ru)}`).join("; ") + `. <a href="${esc(x.ema.url)}" target="_blank" rel="noopener">EMA ↗</a>`]);
   if (x.fda_label) rows.push(["Инструкция FDA", `${esc(x.fda_label.indication.slice(0, 280))}${x.fda_label.indication.length > 280 ? "…" : ""}${x.fda_label.boxed_warning ? ` <span class="stop-line">Есть предупреждение в рамке.</span>` : ""} <a href="${esc(x.fda_label.url)}" target="_blank" rel="noopener">DailyMed ↗</a>`]);
+  // Российские открытые источники: реестр предельных цен ЖНВЛП и клинические рекомендации
+  const ru = m.ru || {};
+  if (ru.price) {
+    const pr = ru.price;
+    const link = `<a href="${esc(pr.url)}" target="_blank" rel="noopener">Реестр цен ↗</a>`;
+    rows.push(["Регистрация в России", pr.registered
+      ? `Зарегистрирован: ${nf(pr.n_records)} ${plural(pr.n_records, ["запись", "записи", "записей"])} в реестре предельных цен ЖНВЛП, удостоверение ${esc(pr.reg_numbers.slice(0, 2).join(", "))}. Цена упаковки ${pr.price_min_rub === pr.price_max_rub ? rub(pr.price_min_rub) : `от ${rub(pr.price_min_rub)} до ${rub(pr.price_max_rub)}`} без НДС. ${link}`
+      : `В реестре предельных цен ЖНВЛП записей по «${esc(pr.query)}» нет: препарат не зарегистрирован в России или не входит в перечень ЖНВЛП. ${link}`]);
+  }
+  if (ru.icd) {
+    rows.push(["Клинические рекомендации России", ru.guidelines?.length
+      ? `<ul class="pubs">${ru.guidelines.map((g) => `<li><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a> <span class="dates">${esc(shortDate(g.published))}</span></li>`).join("")}</ul><span class="muted small">Найдены по коду МКБ ${esc(ru.icd.join(", "))}.</span>`
+      : `По коду МКБ ${esc(ru.icd.join(", "))} действующих рекомендаций Минздрава мы не нашли. Стандарта лечения в России, вероятно, нет.`]);
+  }
   if (x.russia) rows.push(["Проверить в России", `<a href="${esc(x.russia.grls)}" target="_blank" rel="noopener">ГРЛС по названию «${esc(x.russia.query)}» ↗</a>, <a href="${esc(x.russia.trials)}" target="_blank" rel="noopener">реестр разрешённых КИ ↗</a>, <a href="${esc(x.russia.prices)}" target="_blank" rel="noopener">предельные цены ↗</a>, <a href="${esc(x.russia.guidelines)}" target="_blank" rel="noopener">клинические рекомендации ↗</a>. <span class="muted small">${esc(x.russia.note)}</span>`]);
   if (!rows.length) rows.push(["Итог", "В открытых базах мы пока ничего не нашли об этой молекуле."]);
   return fold("Молекула и мировой контекст", rows.map(([k, v]) => `<div class="story-row"><span>${k}</span><div>${v}</div></div>`).join(""));

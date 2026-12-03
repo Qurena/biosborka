@@ -178,6 +178,33 @@ def competition_axis(c: Candidate, area_modality_counts: Counter, enr: dict | No
 def rf_need_axis(ctx: dict) -> dict:
     if ctx.get("unmet_need") is not None:
         return _axis(ctx["unmet_need"], "manual", ctx.get("unmet_need_why", "внесено вручную"))
+    # Российские открытые источники: реестр предельных цен ЖНВЛП и клинические рекомендации
+    ru = (ctx.get("enrichment") or {}).get("ru") or {}
+    price = ru.get("price") or {}
+    if price.get("registered"):
+        reg = ", ".join(price.get("reg_numbers", [])[:2])
+        return _axis(
+            0.25,
+            "fact",
+            f"Препарат уже зарегистрирован в России: в реестре предельных цен ЖНВЛП "
+            f"{price['n_records']} записей, удостоверение {reg}. Новую потребность он почти "
+            "не закрывает.",
+        )
+    if ru.get("icd") and ru.get("guidelines") is not None:
+        gl = ru["guidelines"]
+        if gl:
+            return _axis(
+                0.5,
+                "proxy",
+                f"По этому заболеванию в России действуют клинические рекомендации "
+                f"«{gl[0]['name']}». Стандарт лечения есть, новой молекуле нужно его превзойти.",
+            )
+        return _axis(
+            0.75,
+            "proxy",
+            f"Российских клинических рекомендаций с кодом МКБ {', '.join(ru['icd'][:2])} мы "
+            "не нашли. Стандарта лечения, вероятно, нет, потребность может быть высокой.",
+        )
     comp = (ctx.get("enrichment") or {}).get("competitors")
     if comp:
         approved = [x for x in comp["top"] if x["phase"] >= 4]
@@ -187,7 +214,7 @@ def rf_need_axis(ctx: dict) -> dict:
                 "proxy",
                 "Одобренных препаратов с тем же механизмом в мире нет, "
                 "поэтому в России такой терапии, скорее всего, тоже нет. "
-                "Реестр ГРЛС из нашей сети недоступен, это оценка.",
+                "Это оценка по мировым данным.",
             )
         return _axis(
             0.45,
