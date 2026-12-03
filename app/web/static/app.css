@@ -985,3 +985,33 @@ td.flash::after { content: ""; position: absolute; inset: 0; pointer-events: non
 @media (prefers-reduced-motion: reduce) { td.flash::after { animation: none; opacity: 0; } .ico-check { animation: none; stroke-dashoffset: 0; } }
 .reg-ok { display: inline-block; padding: 1px 7px; border-radius: 3px; background: var(--teal-soft); color: #1f5d4f; font-weight: 600; font-size: 12px; }
 .reg-no { display: inline-block; padding: 1px 7px; border-radius: 3px; background: var(--line-2); color: var(--muted); font-size: 12px; }
+
+/* ---------- Карточка препарата ---------- */
+.drug-card { margin: 14px 0; }
+.drug-card h3 { font-size: 13px; margin: 14px 0 6px; color: var(--navy); }
+.dc-title { font-size: 17px; font-weight: 600; color: var(--navy); margin: 6px 0 4px; }
+.dc-table { border: 1px solid var(--line); }
+.dc-table th { width: 34%; font-size: 13px; color: var(--ink); font-weight: 600; background: var(--tint); }
+.dc-table td { font-size: 13px; }
+.dc-table td:last-child { width: 110px; white-space: nowrap; }
+.dc-table th + td, .dc-table td + td { border-left: 1px solid var(--line); }
+.cn { display: inline-block; min-width: 26px; color: var(--muted); font-weight: 500; }
+.basis { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 11px; font-weight: 600; cursor: help; }
+.b-fact { background: var(--teal-soft); color: #1f5d4f; }
+.b-assume { background: #fbf1dc; color: #7a5a00; }
+.b-missing { background: var(--line-2); color: var(--muted); }
+.dc-conclusion { font-size: 14px; margin: 4px 0 8px; }
+@media (max-width: 640px) { .dc-table td:last-child { width: auto; } }
+
+/* ---------- Справочник: путь пациента ---------- */
+.pw-row { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: stretch; margin: 8px 0; }
+.pw-state { display: grid; align-content: start; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--ink); text-decoration: none; transition: border-color .15s var(--ease), background-color .15s var(--ease), transform .18s var(--ease); }
+.pw-state:hover { text-decoration: none; border-color: color-mix(in srgb, var(--teal) 45%, var(--line)); background: var(--tint); }
+.pw-state b { color: var(--navy); font-size: 14px; }
+.pw-state ul { margin: 6px 0 4px; padding-left: 16px; font-size: 12.5px; color: var(--ink-2); display: grid; gap: 3px; }
+.pw-n { font-size: 12px; color: var(--teal); font-weight: 600; }
+.pw-arrow { align-self: center; width: 18px; height: 2px; background: var(--grey); position: relative; }
+.pw-arrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--grey); border-right: 0; }
+@media (max-width: 900px) { .pw-row { grid-template-columns: 1fr; } .pw-arrow { justify-self: center; width: 2px; height: 14px; }
+  .pw-arrow::after { right: -4px; top: auto; bottom: -2px; border: 5px solid transparent; border-top: 7px solid var(--grey); border-bottom: 0; } }

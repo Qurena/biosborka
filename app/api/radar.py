@@ -18,9 +18,20 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app.radar import case_reference, dossier, market, pharmacoecon, recalc, rf_scenarios, snapshot
+from app.radar import (
+    card,
+    case_reference,
+    dossier,
+    market,
+    pharmacoecon,
+    recalc,
+    rf_scenarios,
+    snapshot,
+    xlsx,
+)
 from app.radar import scale as scale_mod
 from app.radar.models import EVENT_TYPES
 
@@ -452,8 +463,18 @@ def get_dossier(name: str, candidate_id: str, format: str = "json"):
             "markdown": dossier.to_markdown(doc),
             "filename": f"dossier_{candidate_id}_{stem}.md",
         }
-    if model := rf_scenarios.attached_model(s, candidate_id):
+    model = rf_scenarios.attached_model(s, candidate_id)
+    if model:
         doc["rf_scenario"] = model["model"]
+    doc["card"] = card.build(doc, model)
+    if format == "card":
+        body = xlsx.card_workbook(doc["card"])
+        fname = f"card_{candidate_id}.xlsx"
+        return Response(
+            body,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        )
     return doc
 
 

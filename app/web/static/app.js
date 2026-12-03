@@ -947,8 +947,9 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
         ${limits.map((x) => `<div class="story-row stop"><span>Ограничение маршрута «${esc(x.route)}»</span><p>${esc(x.reason)}${x.source ? ` <span class="muted">(${esc(x.source)}${x.date ? ", " + esc(shortDate(x.date)) : ""})</span>` : ""}</p></div>`).join("")}
         ${dec.team_route_blocked ? `<div class="story-row stop"><span>Решение аналитика не применено</span><p>Маршрут «${esc(dec.team_route_blocked.route)}» закрыт: ${esc(dec.team_route_blocked.reason)}.</p></div>` : ""}
     </div>
-    <nav class="onpage small" aria-label="Разделы досье"><a data-dossier-jump href="#d-evidence">Доказательства</a><a data-dossier-jump href="#d-comp">С кем сравниваем</a><a data-dossier-jump href="#d-rights">Права и путь реализации</a><a data-dossier-jump href="#d-calc">Расчёт РФ</a><a data-dossier-jump href="#d-gaps">Что уточнить</a></nav>
+    <nav class="onpage small" aria-label="Разделы досье"><a data-dossier-jump href="#d-card">Карточка</a><a data-dossier-jump href="#d-evidence">Доказательства</a><a data-dossier-jump href="#d-comp">С кем сравниваем</a><a data-dossier-jump href="#d-rights">Права и путь реализации</a><a data-dossier-jump href="#d-calc">Расчёт РФ</a><a data-dossier-jump href="#d-gaps">Что уточнить</a></nav>
     <div class="dossier-stages">${stageSummary(d.molecule, s.drug_and_regimen.program_stage)}</div>
+    ${drugCard(d.card, c.id)}
     <div class="folds">
       <div id="d-evidence">${fold("Доказательства", `
     ${cf ? `<div class="card conflict"><div class="story-head">Источники расходятся <span class="badge st st-check">Требует проверки</span></div>
@@ -1050,6 +1051,24 @@ function feedbackDialog(ctx) {
 
 // Что мы узнали о молекуле из открытых баз: ChEMBL, Europe PMC, FDA Orange Book.
 const ROMAN = { 1: "I", 2: "II", 3: "III", 4: "IV" };
+// Карточка препарата в формате заказчика: 17 пунктов, у каждого основание и источник.
+const BASIS_CLS = { "факт": "b-fact", "допущение": "b-assume", "нет данных": "b-missing" };
+function drugCard(card, cid) {
+  if (!card) return "";
+  const row = (r, numbered) => `<tr><th scope="row">${numbered && r.n ? `<span class="cn">${esc(r.n)}</span>` : ""}${esc(r.label)}</th>
+    <td class="${r.basis === "нет данных" ? "muted" : ""}">${esc(r.value)}</td>
+    <td><span class="basis ${BASIS_CLS[r.basis] || ""}" data-tip="${esc(r.source || "")}">${esc(r.basis)}</span></td></tr>`;
+  const missing = card.blocks.flatMap((b) => b.rows).filter((r) => r.basis === "нет данных").length;
+  return `<section class="card drug-card" id="d-card" aria-label="Карточка препарата">
+    <div class="section-title"><h2>Карточка препарата</h2>
+      <a class="btn-link" href="${API}/snapshots/${encodeURIComponent(state.snap)}/candidates/${encodeURIComponent(cid)}/dossier?format=card" download>Скачать карточку (Excel)</a></div>
+    <p class="dc-title">${esc(card.title)}</p>
+    <table class="dc-table"><tbody>${card.header.map((r) => row(r, false)).join("")}</tbody></table>
+    ${card.blocks.map((b) => `<h3>${esc(b.title)}</h3><table class="dc-table"><tbody>${b.rows.map((r) => row(r, true)).join("")}</tbody></table>`).join("")}
+    <h3>17. Итоговое заключение</h3><p class="dc-conclusion">${esc(card.conclusion)}</p>
+    <p class="small muted">Пунктов без данных: ${missing}. Наведите на метку основания, чтобы увидеть источник.</p>
+  </section>`;
+}
 function moleculeCard(m) {
   if (!m) return "";
   const comp = m.competitors, pubs = m.publications, ob = m.orange_book;
@@ -1968,6 +1987,28 @@ function oncoStats(ref) {
     <p class="small onco-src">Источник: Каприн, Старинский, Шахзадова. Состояние онкологической помощи населению России. ${src(y25, 2025, "табл. 20 и 21, с. 32 и 34")}${y25.length ? ", " : ""}${src(y24, 2024, "табл. 51, с. 142 и 144")}</p>
   </section>`;
 }
+// Путь пациента при РПЖ по схеме заказчика (ESMO 2026, RUSSCO 2025): состояния и основные варианты лечения.
+// Схема для навигации по исследованиям, это не алгоритм индивидуального назначения.
+const PATHWAY = [
+  { state: "рецидив", title: "Без метастазов (M0)", sub: "Локализованный или регионарный процесс, включая N1M0",
+    steps: ["Активное наблюдение при низком риске", "Операция или лучевая терапия, АДТ по риску", "Биохимический рецидив: повторное стадирование, спасительное лечение", "Высокий риск рецидива: АДТ и энзалутамид"] },
+  { state: "mHSPC", title: "Метастатический гормоночувствительный", sub: "M1, впервые выявленный или после рецидива",
+    steps: ["АДТ и ингибитор андрогенного сигнала: абиратерон, апалутамид, энзалутамид, даролутамид", "АДТ, доцетаксел и даролутамид или абиратерон, если подходит химиотерапия", "Малый объём de novo: лучевая терапия простаты"] },
+  { state: "mCRPC", title: "Кастрационно-резистентный", sub: "Прогрессия при подтверждённом кастрационном уровне тестостерона",
+    steps: ["Без метастазов, время удвоения ПСА 10 мес. и меньше: апалутамид, даролутамид или энзалутамид", "С метастазами: доцетаксел или кабазитаксел, ингибитор андрогенного сигнала", "PARP-ингибитор при BRCA или HRR", "177Lu-PSMA при PSMA+, радий-223 при костных метастазах"] },
+];
+function pathwayBlock(ref) {
+  const n = (st) => ref.trials.filter((t) => t.disease_state.toLowerCase().includes(st.toLowerCase())).length;
+  return `<section class="card mt pathway" aria-label="Путь пациента">
+    <div class="section-title"><h2>Путь пациента</h2>${hint("Упрощённая схема по рекомендациям ESMO 2026 и RUSSCO 2025. Она помогает найти исследования для нужного состояния и не заменяет рекомендации при назначении лечения.")}</div>
+    <div class="pw-row">${PATHWAY.map((p, i) => `${i ? '<span class="pw-arrow" aria-hidden="true"></span>' : ""}
+      <a class="pw-state" href="#/reference?state=${encodeURIComponent(p.state)}">
+        <b>${esc(p.title)}</b><span class="small muted">${esc(p.sub)}</span>
+        <ul>${p.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        <span class="pw-n">${nf(n(p.state))} ${plural(n(p.state), ["исследование", "исследования", "исследований"])} в справочнике</span></a>`).join("")}</div>
+    <p class="small muted">При любом состоянии: контроль боли и осложнений, здоровье костей, клинические исследования. Регистрацию и показания в России проверяйте по инструкции.</p>
+  </section>`;
+}
 const STATE_TIP = { mHSPC: "гормоночувствительный, с метастазами", mCRPC: "кастрационно-резистентный, с метастазами", "нмКРРПЖ": "резистентный, без метастазов", "рецидив": "биохимический рецидив" };
 async function viewReference(params) {
   const ref = await api("/case/reference");
@@ -1979,6 +2020,7 @@ async function viewReference(params) {
   view.innerHTML = `
     <div class="page-head"><h1>Справочник: рак предстательной железы</h1>${hint("Ключевые исследования, статистика и препараты сравнения по раку простаты. С ними радар сравнивает кандидатов в этой области.")}</div>
     ${oncoStats(ref)}
+    ${pathwayBlock(ref)}
     <section class="card mt ref-block"><div class="section-title"><h2>Ключевые исследования</h2>${hint("Нажмите на строку, чтобы раскрыть общую выживаемость, безопасность, ограничения и источники. Переключатель над таблицей оставляет одно состояние болезни.")}</div>
       <div class="seg">${Object.entries(STATE_TIP).map(([x, tip]) => `<a href="#/reference${x === st ? "" : "?state=" + encodeURIComponent(x)}" class="${x === st ? "on" : ""}" data-tip="${esc(tip)}">${x} <span class="count">${ref.trials.filter((t) => t.disease_state.toLowerCase().includes(x.toLowerCase())).length}</span></a>`).join("")}</div>
       <div class="table-wrap mt"><table class="ref-table"><thead><tr><th>Исследование</th><th>Состояние</th><th class="num">Пациентов</th><th>Схема и контроль</th><th>Прогрессирование</th></tr></thead><tbody>
