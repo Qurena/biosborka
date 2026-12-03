@@ -126,3 +126,21 @@ def test_card_rows_use_ru_evidence():
     assert rows["8"]["value"] == "Лечение в России сейчас: гидроксихлорохин"
     assert rows["13"]["value"].endswith("379,46 ₽") and rows["13"]["basis"] == "факт"
     assert rows["14в"]["value"] == "нет данных"
+
+
+def test_verified_rf_data_becomes_fact_in_score():
+    from app.radar.scoring import rf_need_axis, rights_axis
+
+    patent = {"id": "EA 037530 B1", "url": "u"}
+    block = {"source": "EA 037530 B1", "status": "confirmed"}
+    ax = rights_axis(None, [], {"patent_documents": [patent], "route_blocks": [block]})
+    assert ax["basis"] == "fact" and ax["value"] == 0.3
+    ax = rights_axis(None, [], {"patent_documents": [patent]})
+    assert ax["basis"] == "fact" and ax["value"] == 0.5
+
+    evidence = [{"field": "alternative", "url": "u"}]
+    ax = rf_need_axis({"comparator_rf": "стандарт", "rf_evidence": evidence})
+    assert ax["basis"] == "fact" and ax["value"] == 0.5
+    assert rf_need_axis({"grls_registered": True})["value"] == 0.25
+    # ручная оценка важнее проверки
+    assert rf_need_axis({"unmet_need": 0.9, "grls_registered": True})["basis"] == "manual"
