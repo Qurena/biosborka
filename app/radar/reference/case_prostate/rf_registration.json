@@ -4,36 +4,103 @@
   "product": "Люкрин Депо 3,75 мг: П N015554/01; 11,25 мг: ЛП-002532",
   "indication": "Российская таблица AbbVie указывает рак предстательной железы",
   "check_level": "Первичный индекс производителя прочитан в поисковой выдаче; полная инструкция/текущий статус ГРЛС не сверены [R1] Ссылка производителя больше не открывается (проверка 01.12.2026), сверка по ГРЛС.",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%9B%D0%B5%D0%B9%D0%BF%D1%80%D0%BE%D1%80%D0%B5%D0%BB%D0%B8%D0%BD&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 33,
+   "reg_numbers": [
+    "ЛП-002532",
+    "ЛП-№(003894)-(РГ-RU)",
+    "ЛСР-006156/09",
+    "П"
+   ],
+   "price_min_rub": 4512.49,
+   "price_max_rub": 22262.05,
+   "trade_names": [
+    "Элигард"
+   ]
+  }
  },
  {
   "inn": "Гозерелин",
   "product": "Золадекс 10,8 мг; ЛП-№(005334)-(РГ-RU), документ 27.04.2024",
   "indication": "Рак предстательной железы у взрослых мужчин",
   "check_level": "Прочитана ОХЛП на сайте AstraZeneca, раздел 4.1 [R2]",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "https://astrazeneca.ru/api/media/%D0%97%D0%BE%D0%BB%D0%B0%D0%B4%D0%B5%D0%BA%D1%81_108_%D0%BC%D0%B3_%D0%9E%D0%A5%D0%9B%D0%9F_27.04.2024.pdf",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%93%D0%BE%D0%B7%D0%B5%D1%80%D0%B5%D0%BB%D0%B8%D0%BD&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 10,
+   "reg_numbers": [
+    "ЛП-005011",
+    "ЛП-005605",
+    "ЛП-№(005334)-(РГ-RU)",
+    "ЛП-№(005630)-(РГ-RU)"
+   ],
+   "price_min_rub": 2536.6,
+   "price_max_rub": 11420.35,
+   "trade_names": [
+    "Гозерелин-лонг",
+    "Золадекс®",
+    "Лизегора"
+   ]
+  }
  },
  {
   "inn": "Трипторелин",
   "product": "Диферелин; первичный ЛВ 3,75 мг на сайте Ipsen; номер в имени файла 008701 не принимается как проверенный реквизит",
   "indication": "Первичный индекс ЛВ содержит раздел РПЖ и длительную терапию 3,75 мг каждые 4 недели",
   "check_level": "Полный PDF при открытии недоступен; регистрационные реквизиты требуют сверки [R3] Ссылка производителя больше не открывается (проверка 01.12.2026), сверка по ГРЛС.",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%A2%D1%80%D0%B8%D0%BF%D1%82%D0%BE%D1%80%D0%B5%D0%BB%D0%B8%D0%BD&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 12,
+   "reg_numbers": [
+    "ЛП-003647",
+    "ЛП-№(003269)-(РГ-RU)",
+    "ЛП-№(003373)-(РГ-RU)",
+    "ЛП-№(007094)-(РГ-RU)"
+   ],
+   "price_min_rub": 2810.4,
+   "price_max_rub": 18936.76,
+   "trade_names": [
+    "Декапептил",
+    "Декапептил депо",
+    "Диферелин",
+    "Диферелин®"
+   ]
+  }
  },
  {
   "inn": "Дегареликс",
   "product": "Фирмагон; ЛП-№(000278)-(РГ-RU); 16.06.2021",
   "indication": "Распространенный гормонозависимый РПЖ у взрослых мужчин",
   "check_level": "Полная ОХЛП прочитана на Ferring Россия; разделы 4.1, 8, 9 [R4]",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "https://www.ferring.ru/ru/products/oncology/",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%94%D0%B5%D0%B3%D0%B0%D1%80%D0%B5%D0%BB%D0%B8%D0%BA%D1%81&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 4,
+   "reg_numbers": [
+    "ЛП-№(000278)-(РГ-RU)",
+    "ЛСР-007449/10"
+   ],
+   "price_min_rub": 7710.37,
+   "price_max_rub": 15950.0,
+   "trade_names": [
+    "Фирмагон"
+   ]
+  }
  },
  {
   "inn": "Релуголикс моно",
@@ -42,70 +109,198 @@
   "check_level": "Требуется ГРЛС; не подменять женской комбинацией Риэко",
   "grls_status": "не сверен",
   "sources": "Подтверждающий первичный документ не получен",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%A0%D0%B5%D0%BB%D1%83%D0%B3%D0%BE%D0%BB%D0%B8%D0%BA%D1%81&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 0,
+   "reg_numbers": [],
+   "price_min_rub": null,
+   "price_max_rub": null,
+   "trade_names": []
+  }
  },
  {
   "inn": "Абиратерон",
   "product": "Найдена первичная ОХЛП Зитига 250 мг 24.06.2025 на J&J",
   "indication": "Полный текст не получен",
   "check_level": "Индекс первичного документа найден, при открытии ошибка 530; номер РУ/точное показание не считать подтвержденными [R5] Сайт производителя в России не отвечает (проверка 02.12.2026), сверка по ГРЛС.",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%90%D0%B1%D0%B8%D1%80%D0%B0%D1%82%D0%B5%D1%80%D0%BE%D0%BD&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 53,
+   "reg_numbers": [
+    "ЛП-001632",
+    "ЛП-003630",
+    "ЛП-004531",
+    "ЛП-004919"
+   ],
+   "price_min_rub": 6131.98,
+   "price_max_rub": 157262.11,
+   "trade_names": [
+    "АБИРАТЕРОН-ПРОМОМЕД",
+    "АБИРАТЕРОН-ТЛ",
+    "Абиратерон АФ",
+    "Абиратерон-Промомед"
+   ]
+  }
  },
  {
   "inn": "Энзалутамид",
   "product": "Кстанди; ЛП-003605 в архивной инструкции",
   "indication": "Архивная российская инструкция на сайте РООУ; актуальное расширение на БХР не подтверждено первичным актуальным документом",
   "check_level": "Требуется актуальная ОХЛП/ГРЛС [R6]",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "https://roou.ru/wp-content/uploads/2020/10/instrukcziya-po-mediczinskomu-primeneniyu-kstandi.pdf",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%AD%D0%BD%D0%B7%D0%B0%D0%BB%D1%83%D1%82%D0%B0%D0%BC%D0%B8%D0%B4&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 16,
+   "reg_numbers": [
+    "ЛП-№(002449)-(РГ-RU)",
+    "ЛП-№(013680)-(РГ-RU)",
+    "ЛП-№(013955)-(РГ-RU)"
+   ],
+   "price_min_rub": 19467.5,
+   "price_max_rub": 155740.0,
+   "trade_names": [
+    "Энзалутамид-АМЕДАРТ",
+    "Энзалутамид-Промомед"
+   ]
+  }
  },
  {
   "inn": "Апалутамид",
   "product": "Эрлеада, 60 мг; ЛП-№(003123)-(РГ-RU); ЛВ 29.08.2024",
   "indication": "нмКРРПЖ высокого риска; мГЧРПЖ с АДТ",
   "check_level": "Содержание первичной ОХЛП J&J прочитано в поисковом извлечении; open возвращает 530. Дата и РУ подтверждены индексом первичного ЛВ [R7] Сайт производителя в России не отвечает (проверка 02.12.2026), сверка по ГРЛС.",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%90%D0%BF%D0%B0%D0%BB%D1%83%D1%82%D0%B0%D0%BC%D0%B8%D0%B4&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 29,
+   "reg_numbers": [
+    "ЛП-005797",
+    "ЛП-№(003123)-(РГ-RU)",
+    "ЛП-№(009453)-(РГ-RU)",
+    "ЛП-№(011023)-(РГ-RU)"
+   ],
+   "price_min_rub": 4394.07,
+   "price_max_rub": 131822.0,
+   "trade_names": [
+    "Апалутамид",
+    "Апалутамид-29Ф",
+    "Апалутамид-Промомед",
+    "Прадетро®"
+   ]
+  }
  },
  {
   "inn": "Даролутамид",
   "product": "Нубека; ЛП-№(007078)-(РГ-RU); версия действует с 12.01.2026",
   "indication": "нмКРРПЖ высокого риска; мГЧРПЖ+АДТ; мГЧРПЖ+доцетаксел+АДТ",
   "check_level": "Полный актуальный PDF на Bayer прочитан, стр. 1 и 24 [R8]",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "https://pharma.bayer.ru/assets/files/Nubeqa.pdf\nhttps://pharma.bayer.ru/products/nubeqa-doc/\nhttps://pots.minzdrav.gov.ru/public_price_limits?page=468&per_page=30",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%94%D0%B0%D1%80%D0%BE%D0%BB%D1%83%D1%82%D0%B0%D0%BC%D0%B8%D0%B4&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 2,
+   "reg_numbers": [
+    "ЛП-006760",
+    "ЛП-№(007078)-(РГ-RU)"
+   ],
+   "price_min_rub": 107651.0,
+   "price_max_rub": 108652.15,
+   "trade_names": [
+    "НУБЕКА®"
+   ]
+  }
  },
  {
   "inn": "Доцетаксел",
   "product": "Найден первичный ЛВ Фармасинтез, но файл при открытии 404",
   "indication": "Полный раздел показаний не прочитан",
   "check_level": "Требуется конкретное РУ и актуальная инструкция [R9] Ссылка производителя больше не открывается (проверка 01.12.2026), сверка по ГРЛС.",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%94%D0%BE%D1%86%D0%B5%D1%82%D0%B0%D0%BA%D1%81%D0%B5%D0%BB&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 100,
+   "reg_numbers": [
+    "ЛП-008233",
+    "ЛП-№(008838)-(РГ-RU)",
+    "ЛП-№(010332)-(РГ-RU)",
+    "ЛП-№(010363)-(РГ-RU)"
+   ],
+   "price_min_rub": 2069.6,
+   "price_max_rub": 993177.5,
+   "trade_names": [
+    "ДОЦЕТАКСЕЛ-ПРОМОМЕД",
+    "Доцетаксел-Промомед"
+   ]
+  }
  },
  {
   "inn": "Кабазитаксел",
   "product": "Кабазитаксел ЭВЕР Фарма 10 мг/мл; поля РУ и даты в опубликованном PDF пустые",
   "indication": "мКРРПЖ после доцетаксела, с преднизолоном",
   "check_level": "Полный первичный PDF прочитан, стр.1 и 35; показание подтверждено, реквизиты не заполнены [R10]",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "https://www.everpharma.ru/about/products\nhttps://www.everpharma.ru/file/%D0%9E%D0%A5%D0%9B%D0%9F_%D0%9A%D0%B0%D0%B1%D0%B0%D0%B7%D0%B8%D1%82%D0%B0%D0%BA%D1%81%D0%B5%D0%BB%20%D0%AD%D0%92%D0%95%D0%A0%20%D0%A4%D0%B0%D1%80%D0%BC%D0%B0.pdf",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%9A%D0%B0%D0%B1%D0%B0%D0%B7%D0%B8%D1%82%D0%B0%D0%BA%D1%81%D0%B5%D0%BB&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 30,
+   "reg_numbers": [
+    "ЛП-001500",
+    "ЛП-007082",
+    "ЛП-007613",
+    "ЛП-008712"
+   ],
+   "price_min_rub": 61000.0,
+   "price_max_rub": 1135925.0,
+   "trade_names": [
+    "Джевтана®",
+    "КАБАЗИТАКСЕЛ",
+    "КАБАЗИТАКСЕЛ ЭЛЬФА®",
+    "КАБАЗИТАКСЕЛ-ПРОМОМЕД"
+   ]
+  }
  },
  {
   "inn": "Олапариб моно и +абиратерон+преднизолон",
   "product": "Линпарза; ЛП-№(003926)-(РГ-RU), 07.12.2023",
   "indication": "Моно: HRR-mut мКРРПЖ после новых гормональных препаратов. Комбинация: взрослые с мКРРПЖ",
   "check_level": "Прочитан первичный ЛВ AstraZeneca, стр.2–3 [R11]",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "https://astrazeneca.ru/api/media/%D0%9B%D0%98%D0%9D%D0%9F%D0%90%D0%A0%D0%97%D0%90_%D1%82%D0%B0%D0%B1%D0%BB%D0%B5%D1%82%D0%BA%D0%B8_%D0%9B%D0%92_07.12.2023.pdf",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%9E%D0%BB%D0%B0%D0%BF%D0%B0%D1%80%D0%B8%D0%B1&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 7,
+   "reg_numbers": [
+    "ЛП-№(003926)-(РГ-RU)",
+    "ЛП-№(013547)-(РГ-RU)"
+   ],
+   "price_min_rub": 42660.0,
+   "price_max_rub": 142200.0,
+   "trade_names": [
+    "Линпарза®",
+    "Олапариб-АМЕДАРТ"
+   ]
+  }
  },
  {
   "inn": "Нирапариб+абиратерон",
@@ -114,25 +309,65 @@
   "check_level": "Требуется ГРЛС; регистрация зарубежного Akeega и разрешение КИ не являются доказательством регистрации РФ",
   "grls_status": "не сверен",
   "sources": "Подтверждающий первичный документ не получен",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%9D%D0%B8%D1%80%D0%B0%D0%BF%D0%B0%D1%80%D0%B8%D0%B1&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 0,
+   "reg_numbers": [],
+   "price_min_rub": null,
+   "price_max_rub": null,
+   "trade_names": []
+  }
  },
  {
   "inn": "Талазопариб+энзалутамид",
   "product": "Талценна; ЛП-№(000625)-(РГ-RU); первая регистрация 14.03.2022; файл ОХЛП 15.05.2025",
   "indication": "мКРРПЖ, когда химиотерапия клинически не показана; отбор не требует анализа опухолевых мутаций",
   "check_level": "Полный первичный PDF Pfizer прочитан, стр.2 и 33 [R12]",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "https://webfiles.pfizer.com/file/4e13ad30-6056-4dd7-9c0a-dcaa9d703f94",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%A2%D0%B0%D0%BB%D0%B0%D0%B7%D0%BE%D0%BF%D0%B0%D1%80%D0%B8%D0%B1&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 4,
+   "reg_numbers": [
+    "ЛП-№(000625)-(РГ-RU)"
+   ],
+   "price_min_rub": 32689.5,
+   "price_max_rub": 246917.98,
+   "trade_names": [
+    "Талценна®"
+   ]
+  }
  },
  {
   "inn": "Радий-223",
   "product": "Ксофиго; ЛП-№(008183)-(РГ-RU); 18.12.2024",
   "indication": "КРРПЖ с костными и без висцеральных метастазов у взрослых мужчин",
   "check_level": "Полный первичный PDF Bayer прочитан, стр.1 и 14 [R13]",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "https://pharma.bayer.ru/assets/files/Xofigo.pdf\nhttps://pharma.bayer.ru/products/ksofigo-doc/",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%A0%D0%B0%D0%B4%D0%B8%D1%8F+%D1%85%D0%BB%D0%BE%D1%80%D0%B8%D0%B4&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 6,
+   "reg_numbers": [
+    "ЛП-004060",
+    "ЛП-№(004981)-(РГ-RU)",
+    "ЛП-№(005656)-(РГ-RU)",
+    "ЛП-№(008170)-(РГ-RU)"
+   ],
+   "price_min_rub": 155333.53,
+   "price_max_rub": 310667.05,
+   "trade_names": [
+    "Ксофиго®",
+    "Радия хлорид, 223Ra",
+    "Ракурс, 223 Ra"
+   ]
+  }
  },
  {
   "inn": "177Lu-PSMA-617",
@@ -141,15 +376,43 @@
   "check_level": "Отдельно проверить конкретное торговое наименование/радиофармпрепарат и допустимый механизм применения",
   "grls_status": "не сверен",
   "sources": "Подтверждающий первичный документ не получен",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%9B%D1%8E%D1%82%D0%B5%D1%86%D0%B8%D0%B9&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 0,
+   "reg_numbers": [],
+   "price_min_rub": null,
+   "price_max_rub": null,
+   "trade_names": []
+  }
  },
  {
   "inn": "Пембролизумаб",
   "product": "Пемброриа: первичная российская страница BIOCAD; Китруда: исторический пресс-релиз MSD",
   "indication": "Для Пемброриа опубликованный список MSI-H/dMMR-локализаций не включает РПЖ; для актуальной Китруда статус РПЖ не подтвержден",
   "check_level": "Требуется актуальная инструкция конкретного бренда и показания, а не только МНН [R14–R15]",
-  "grls_status": "не сверен",
+  "grls_status": "зарегистрирован, подтверждено реестром цен ЖНВЛП",
   "sources": "Подтверждающий первичный документ не получен",
-  "checked_at": ""
+  "checked_at": "",
+  "price_register": {
+   "url": "https://pots.minzdrav.gov.ru/public_price_limits?q%5Bmnn_or_inn_ru_name_cont%5D=%D0%9F%D0%B5%D0%BC%D0%B1%D1%80%D0%BE%D0%BB%D0%B8%D0%B7%D1%83%D0%BC%D0%B0%D0%B1&per_page=100",
+   "checked_at": "2026-12-03",
+   "n_records": 11,
+   "reg_numbers": [
+    "ЛП-003972",
+    "ЛП-008684",
+    "ЛП-008840",
+    "ЛП-008888"
+   ],
+   "price_min_rub": 88000.0,
+   "price_max_rub": 154977.5,
+   "trade_names": [
+    "Арфлейда",
+    "Арфлейда®",
+    "Китруда",
+    "Китруда®"
+   ]
+  }
  }
 ]

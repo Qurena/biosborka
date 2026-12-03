@@ -983,3 +983,5 @@ td.flash::after { content: ""; position: absolute; inset: 0; pointer-events: non
   stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; animation: check-draw .3s var(--ease) forwards; }
 @keyframes check-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { td.flash::after { animation: none; opacity: 0; } .ico-check { animation: none; stroke-dashoffset: 0; } }
+.reg-ok { display: inline-block; padding: 1px 7px; border-radius: 3px; background: var(--teal-soft); color: #1f5d4f; font-weight: 600; font-size: 12px; }
+.reg-no { display: inline-block; padding: 1px 7px; border-radius: 3px; background: var(--line-2); color: var(--muted); font-size: 12px; }

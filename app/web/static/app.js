@@ -1991,12 +1991,15 @@ async function viewReference(params) {
           <dt>Источники</dt><dd>${srcLinks(t.sources)}</dd></dl></td></tr>`).join("")}
       </tbody></table></div></section>
     <div class="folds mt">
-      ${fold("Препараты сравнения, зарегистрированные в России", `<p class="small muted">Сведения взяты с сайтов производителей. Поиск ГРЛС закрыт капчей, поэтому регистрацию сверяет человек: название вещества открывает поиск в ГРЛС.</p>
-        <div class="table-wrap"><table class="ref-table stack"><thead><tr><th>Вещество</th><th>Препарат</th><th>Показание</th><th>Источник</th></tr></thead><tbody>${ref.rf_registration.map((x) => `<tr>
+      ${fold("Препараты сравнения, зарегистрированные в России", `<p class="small muted">Регистрацию подтверждаем по государственному реестру предельных цен ЖНВЛП: запись о цене есть только у препарата, зарегистрированного в России. Если записи нет, название вещества открывает поиск в ГРЛС.</p>
+        <div class="table-wrap"><table class="ref-table stack"><thead><tr><th>Вещество</th><th>Регистрация в России</th><th>Препарат</th><th>Показание</th><th>Источник</th></tr></thead><tbody>${ref.rf_registration.map((x) => `<tr>
           <td><a href="${esc(grlsHref(x.inn))}" target="_blank" rel="noopener"><b>${esc(x.inn)}</b> ↗</a></td>
+          <td class="small" data-label="Регистрация в России">${x.price_register?.n_records
+            ? `<span class="reg-ok">Зарегистрирован</span><br>${esc(x.price_register.reg_numbers.slice(0, 2).join(", "))}<br><span class="muted">упаковка ${x.price_register.price_min_rub === x.price_register.price_max_rub ? rub(x.price_register.price_min_rub) : `${rub(x.price_register.price_min_rub)} до ${rub(x.price_register.price_max_rub)}`} без НДС</span>`
+            : x.price_register ? `<span class="reg-no">Нет в реестре цен ЖНВЛП</span>` : `<span class="muted">не проверено</span>`}</td>
           <td class="small" data-label="Препарат">${esc((x.product || "").split(/[;:]/)[0])}</td>
           <td class="small" data-label="Показание">${esc((x.indication || "").split(/[;.]/)[0])}</td>
-          <td class="small" data-label="Источник">${regSources(x).length ? regSources(x).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">производитель${regSources(x).length > 1 ? " " + (i + 1) : ""} ↗</a>`).join(" ") : `<a href="${esc(grlsHref(x.inn))}" target="_blank" rel="noopener">ГРЛС ↗</a>`}</td></tr>`).join("")}</tbody></table></div>`, false, count(ref.rf_registration.length))}
+          <td class="small" data-label="Источник">${x.price_register ? `<a href="${esc(x.price_register.url)}" target="_blank" rel="noopener">реестр цен ↗</a> ` : ""}${regSources(x).length ? regSources(x).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">производитель${regSources(x).length > 1 ? " " + (i + 1) : ""} ↗</a>`).join(" ") : `<a href="${esc(grlsHref(x.inn))}" target="_blank" rel="noopener">ГРЛС ↗</a>`}</td></tr>`).join("")}</tbody></table></div>`, false, count(ref.rf_registration.length))}
     </div>
     ${readingGuide(ref)}`;
   view.querySelectorAll(".ref-row").forEach((row) => {
