@@ -50,8 +50,21 @@ def daily_snapshots(out: Path) -> list[Path]:
 
 
 def latest_any(out: Path) -> Path | None:
-    files = sorted(out.glob("radar_*.json"), key=lambda p: p.stat().st_mtime)
-    return files[-1] if files else None
+    """Самый свежий срез: позже конец периода, старше версия, позже запуск."""
+    best, key = None, None
+    for p in out.glob("radar_*.json"):
+        try:
+            s = _load(p)
+        except (OSError, ValueError):
+            continue
+        k = (
+            s["period"]["to"],
+            int((s.get("version") or "r1").lstrip("r") or 1),
+            s.get("run_at", ""),
+        )
+        if key is None or k > key:
+            best, key = p, k
+    return best
 
 
 def main() -> int:
@@ -61,7 +74,7 @@ def main() -> int:
     a = ap.parse_args()
     out = snapshot.DEFAULT_OUT
     today = date.today()
-    prev_path = (daily_snapshots(out) or [None])[-1] or latest_any(out)
+    prev_path = latest_any(out)
     print(f"предыдущий срез: {prev_path.name if prev_path else 'нет'}")
 
     raw = snapshot.run(

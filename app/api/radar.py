@@ -935,8 +935,12 @@ def post_feedback(req: FeedbackRequest):
 
 
 def _latest_snapshot_name() -> str | None:
-    files = sorted(snap_dir().glob("radar_*.json"), key=lambda f: f.stat().st_mtime)
-    return files[-1].name if files else None
+    """Самый свежий срез по тому же правилу, что и выбор по умолчанию на сайте."""
+    items = list_snapshots()
+    if not items:
+        return None
+    rev = lambda x: int((x.get("version") or "r1").lstrip("r") or 1)  # noqa: E731
+    return max(items, key=lambda x: (x["period"]["to"], rev(x), x["run_at"]))["id"]
 
 
 @router.get("/watch")
