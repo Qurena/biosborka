@@ -817,7 +817,14 @@ details.mini-fold > summary { cursor: pointer; font-size: 13px; color: var(--tea
 .events-table th:first-child, .events-table td.dates { width: 150px; white-space: nowrap; }
 .flags-cell { white-space: nowrap; }
 .flags-cell .flag + .flag { margin-left: 4px; }
-@media (max-width: 640px) { .toolbar.one-row { flex-wrap: wrap; } .toolbar.one-row .search input { width: 100%; } }
+@media (max-width: 640px) {
+  .toolbar.one-row { flex-wrap: wrap; overflow: visible; }
+  .toolbar.one-row .search, .toolbar.one-row .seg { flex: 1 1 100%; }
+  .toolbar.one-row .search input { width: 100%; }
+  .toolbar.one-row .seg.flags { flex: none; }
+  .events-table td.dates { width: auto; }
+  .events-table .flags-cell[data-label]::before { display: inline; margin-right: 6px; }
+}
 
 /* ---------- Шкала: ползунки и полоса вклада ---------- */
 .mol-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
@@ -1001,7 +1008,18 @@ td.flash::after { content: ""; position: absolute; inset: 0; pointer-events: non
 .b-assume { background: #fbf1dc; color: #7a5a00; }
 .b-missing { background: var(--line-2); color: var(--muted); }
 .dc-conclusion { font-size: 14px; margin: 4px 0 8px; }
-@media (max-width: 640px) { .dc-table td:last-child { width: auto; } }
+@media (max-width: 640px) {
+  /* на телефоне пункт карточки: название и метка сверху, текст во всю ширину ниже */
+  .dc-table, .dc-table tbody { display: block; width: 100%; }
+  .dc-table tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label basis" "value value";
+    gap: 4px 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .dc-table tr:last-child { border-bottom: 0; }
+  .dc-table th, .dc-table td { display: block; width: auto; padding: 0; border: 0; background: none; overflow-wrap: break-word; }
+  .dc-table th { grid-area: label; }
+  .dc-table td:nth-child(2) { grid-area: value; }
+  .dc-table td:last-child { grid-area: basis; width: auto; white-space: nowrap; }
+  .dc-table th + td, .dc-table td + td { border-left: 0; }
+}
 
 /* ---------- Справочник: путь пациента ---------- */
 .pw-row { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: stretch; margin: 8px 0; }
@@ -1109,3 +1127,11 @@ h1 .star svg { width: 22px; height: 22px; }
 .ru-ev li:last-child { border-bottom: 0; }
 .ru-ev p { margin: 0 0 2px; }
 .ru-kind { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--lic) 12%, #fff); color: color-mix(in srgb, var(--lic) 80%, #000); }
+
+.stg-n { font-weight: inherit; }
+@media (max-width: 640px) {
+  .stg-bar { height: 36px; }
+  .stg span { font-size: 10.5px; line-height: 1.15; text-align: center; }
+  .stg-n { display: block; }
+}
+@media (max-width: 640px) { .mv-name b { white-space: normal; overflow-wrap: anywhere; } }

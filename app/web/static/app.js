@@ -784,14 +784,14 @@ async function viewEvents(params) {
       <div class="seg flags">${["US", "JP", "CN"].map((c) => `<a href="${link("country", c)}" class="${q.get("country") === c ? "on" : ""}" data-tip="${esc(COVERAGE_COUNTRY[c])}">${flag(c)}</a>`).join("")}</div>
       ${q.get("country") ? `<a class="btn-link reset" href="${link("country", "")}">Сбросить страну</a>` : ""}
     </div>
-    <div class="table-wrap"><table class="events-table"><thead><tr><th>Дата</th><th>Событие и вещества</th><th>Тип</th><th>Страна</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="events-table stack"><thead><tr><th>Дата</th><th>Событие и вещества</th><th>Тип</th><th>Страна</th></tr></thead><tbody>
     ${data.items.map((e) => `<tr>
       <td class="dates small" data-tip="${esc(`Сообщение в реестре ${shortDate(e.source.published_at) || "без даты"}, загрузка ${shortDate(e.source.fetched_at) || "без даты"}`)}">${shortDate(e.event_date) || "без даты"}</td>
       <td><a href="${esc(e.source.url)}" target="_blank" rel="noopener" title="${esc(e.source.record_id)}">${esc(e.title)}</a>
         <div class="pill-row mt-s">${(e.candidate_ids || []).map((id) => `<a class="chip" href="${dossierHref(id)}">${esc(id)}</a>`).join("")}</div>
         ${e.details && e.details.why_stopped ? `<p class="small muted">Причина дословно: «${esc(e.details.why_stopped)}»</p>` : ""}</td>
-      <td><span class="chip">${esc(TYPE_SHORT[e.type] || e.type)}</span>${e.stop_reason ? `<br><span class="small">${esc(STOP_RU[e.stop_reason] || e.stop_reason)}</span>` : ""}</td>
-      <td class="flags-cell">${e.countries.map(flag).join("")}</td></tr>`).join("") || '<tr><td colspan="4">По этим фильтрам событий нет.</td></tr>'}
+      <td data-label="Тип"><span class="chip">${esc(TYPE_SHORT[e.type] || e.type)}</span>${e.stop_reason ? `<br><span class="small">${esc(STOP_RU[e.stop_reason] || e.stop_reason)}</span>` : ""}</td>
+      <td class="flags-cell" data-label="Страна">${e.countries.map(flag).join("")}</td></tr>`).join("") || '<tr><td colspan="4">По этим фильтрам событий нет.</td></tr>'}
     </tbody></table></div>${pager(data.total, data.items.length, "emore")}`;
   document.getElementById("ef").addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -2017,7 +2017,7 @@ function oncoStats(ref) {
   const kpi = (name, label, pp, digits = 0, unit = "") => `<div class="kpi"><b${digits === 0 && !unit ? ` data-count="${get(cur, name)}"` : ""}>${nf(get(cur, name), digits)}${unit}</b><span>${label}</span>${delta(name, pp)}</div>`;
   const STAGES = [["Стадия I", "I"], ["Стадия II", "II"], ["Стадия III", "III"], ["Стадия IV", "IV"], ["Стадия не установлена", "?"]];
   const stageRow = (rows, y) => `<div class="stg-row"><span class="stg-y">${y}</span><div class="stg-bar">${STAGES.map(([k, l], i) => {
-    const v = get(rows, k) || 0; return v ? `<div class="stg s${i}" style="flex:${v}" data-tip="${esc(`${k}: ${nf(v, 1)}% выявленных опухолей, ${y}`)}">${v >= 6 ? `<span>${l} ${nf(v, 1)}%</span>` : ""}</div>` : "";
+    const v = get(rows, k) || 0; return v ? `<div class="stg s${i}" style="flex:${v}" data-tip="${esc(`${k}: ${nf(v, 1)}% выявленных опухолей, ${y}`)}">${v >= 6 ? `<span>${l}<b class="stg-n"> ${nf(v, 1)}%</b></span>` : ""}</div>` : "";
   }).join("")}</div></div>`;
   const total = get(cur, "На учете на конец"), long = get(cur, "На учете 5 лет");
   const src = (rows, y, pages) => rows[0] ? `<a href="${esc(rows[0].source)}" target="_blank" rel="noopener">Отчёт за ${y} год ↗</a> <span class="muted">${pages}</span>` : "";
@@ -2432,10 +2432,13 @@ const TOURS = {
     { sel: "#snapshot", title: "Версия среза", text: "Здесь выбирается срез, то есть период и версия сборки. Версия записывается в адрес страницы, поэтому коллега по ссылке увидит ту же картину." },
     { sel: ".release-head", title: "Шапка выпуска", text: "В шапке период и версия среза. Справа кнопки сравнения двух версий и выгрузки выпуска в Markdown." },
     { pick: openFirst("#release-coverage"), title: "Как собраны данные", text: "Схема показывает путь данных: сколько записей реестров прочитано, сколько событий и молекул из них получилось и сколько дошло до выпуска. Ниже реестры, которые проверяют вручную." },
-    { sel: ".release-list .candidate-release-row", title: "Кандидаты выпуска", text: "Строка отвечает на три вопроса: что произошло, что мы советуем и что сделать дальше. Флаги показывают страны, где идут исследования. Строки стоят по убыванию приоритета разбора." },
-    { pick: openFirst(".release-list .source-disclosure"), title: "Источник события", text: "Ссылка ведёт прямо на запись в реестре. Под ней можно раскрыть отрывок записи и три даты. Ожидаемые даты подписаны отдельно." },
-    { sel: ".release-list .candidate-release-row .badge", title: "Статус вывода", text: "Цветной ярлык показывает маршрут, текст под ним показывает, чьё это решение. Решение аналитика отличается от автоматической гипотезы." },
-    { sel: ".release-list .rc-open", title: "Открыть досье", text: "Ссылка под названием ведёт в досье кандидата. Можно нажать и на любое место строки. Кнопка назад в досье вернёт к этой строке." },
+    { sel: ".release-list .candidate-release-row", title: "Кандидаты выпуска", text: "Строка отвечает на три вопроса: что произошло, что мы советуем и что сделать дальше. Флаги показывают страны, где идут исследования. Строки стоят по убыванию приоритета разбора.", only: "desktop" },
+    { pick: openFirst(".release-list .source-disclosure"), title: "Источник события", text: "Ссылка ведёт прямо на запись в реестре. Под ней можно раскрыть отрывок записи и три даты. Ожидаемые даты подписаны отдельно.", only: "desktop" },
+    { sel: ".release-list .candidate-release-row .badge", title: "Статус вывода", text: "Цветной ярлык показывает маршрут, текст под ним показывает, чьё это решение. Решение аналитика отличается от автоматической гипотезы.", only: "desktop" },
+    { sel: ".release-list .rc-open", title: "Открыть досье", text: "Ссылка под названием ведёт в досье кандидата. Можно нажать и на любое место строки. Кнопка назад в досье вернёт к этой строке.", only: "desktop" },
+    { sel: ".m-list", only: "mobile", title: "Кандидаты выпуска", text: "Молекулы стоят по убыванию приоритета разбора. Число справа показывает приоритет из 100, цвет показывает его уровень." },
+    { sel: ".m-li .star", only: "mobile", title: "Подписка", text: "Звезда подписывает на молекулу. Новые события по ней придут в раздел «Подписки»." },
+    { sel: ".m-row", only: "mobile", title: "Открыть досье", text: "Нажмите на строку, и снизу откроется досье: совет, события с источниками и проверка по России. Смахните его вниз, чтобы закрыть." },
     { pick: openFold("На контроле у аналитиков"), title: "На контроле у аналитиков", text: "Эти молекулы аналитики разбирают вручную, поэтому они стоят отдельно." },
   ],
   compare: [
@@ -2449,10 +2452,12 @@ const TOURS = {
     { sel: "#cf", title: "Поиск", text: "Ищите по коду разработки, международному названию, спонсору или показанию. Нажмите Enter, и фильтр сохранится в адресе страницы." },
     { sel: ".toolbar .seg", title: "Фильтры", text: "Переключатели сужают список по нашему совету и по стране исследования. Наведите на совет, чтобы прочитать, что он значит. Кнопка «Сбросить страну» снимает выбор флага." },
     { sel: ".potential", title: "Высокий потенциал, мало данных", text: "Здесь молекулы с потолком 80 и выше, которые пока не попали в выпуск. Их стоит дособрать первыми. Иначе они теряются внизу списка." },
-    { sel: "table thead", title: "Колонки таблицы", text: "Приоритет разбора стоит сразу после названия. Это та часть оценки, которую уже подтверждают данные. Под ним серым написан потолок, до которого оценка может вырасти." },
-    { sel: "table .bar", title: "Диапазон оценки", text: "Полоса показывает, где может оказаться итог по шкале от 0 до 100. Чем меньше данных, тем шире полоса. Две отметки обозначают пороги 40 и 65. Точная оценка рисуется точкой." },
-    { sel: "table .badge.st", title: "Статус вывода", text: "Автоматическая гипотеза ещё не проверена экспертом. Требует проверки значит, что у кандидата есть ограничение или спорный источник." },
-    { sel: "tr.click", title: "Строка ведёт в досье", text: "Нажмите на строку или на название, чтобы открыть досье. Кнопка назад в браузере вернёт к тому же фильтру." },
+    { sel: "table thead", title: "Колонки таблицы", text: "Приоритет разбора стоит сразу после названия. Это та часть оценки, которую уже подтверждают данные. Под ним серым написан потолок, до которого оценка может вырасти.", only: "desktop" },
+    { sel: "table .bar", title: "Диапазон оценки", text: "Полоса показывает, где может оказаться итог по шкале от 0 до 100. Чем меньше данных, тем шире полоса. Две отметки обозначают пороги 40 и 65. Точная оценка рисуется точкой.", only: "desktop" },
+    { sel: "table .badge.st", title: "Статус вывода", text: "Автоматическая гипотеза ещё не проверена экспертом. Требует проверки значит, что у кандидата есть ограничение или спорный источник.", only: "desktop" },
+    { sel: "tr.click", title: "Строка ведёт в досье", text: "Нажмите на строку или на название, чтобы открыть досье. Кнопка назад в браузере вернёт к тому же фильтру.", only: "desktop" },
+    { sel: ".m-list", only: "mobile", title: "Список кандидатов", text: "Молекулы стоят по убыванию приоритета разбора. Число справа показывает приоритет из 100. Звезда слева подписывает на молекулу." },
+    { sel: ".m-row", only: "mobile", title: "Строка ведёт в досье", text: "Нажмите на строку, и снизу откроется досье. Кнопка назад закроет его и вернёт к тому же фильтру." },
     { sel: ".pager", title: "Сколько показано", text: "Мы показываем по 100 строк. Кнопка «Показать ещё» добавляет следующую сотню, число страниц сохраняется в адресе." },
   ],
   events: [
@@ -2527,7 +2532,8 @@ const TOURS = {
 };
 const tour = { i: -1, spot: null, pop: null, steps: [], name: null, pending: null };
 function tourStart(name, i = 0) {
-  const steps = TOURS[name];
+  // шаги с пометкой only показываются только на телефоне или только на компьютере
+  const steps = TOURS[name]?.filter((st) => !st.only || (st.only === "mobile") === MOBILE.matches);
   if (!steps) return;
   tour.steps = steps; tour.name = name;
   if (!tour.spot) {
@@ -2593,7 +2599,10 @@ function tourPlace() {
   tour.spot.style.transform = `translate(${r.left - pad}px, ${top}px)`;
   tour.spot.style.width = r.width + pad * 2 + "px";
   tour.spot.style.height = h + "px";
-  const pw = Math.min(360, vw - 24), ph = tour.pop.offsetHeight || 220;
+  // ширину задаём до замера высоты: от ширины зависит перенос строк и высота окна
+  const pw = Math.min(360, vw - 24);
+  tour.pop.style.width = pw + "px";
+  const ph = tour.pop.offsetHeight || 220;
   let px = Math.min(vw - pw - 12, Math.max(12, r.left));
   let py = top + h + 12;
   if (py + ph > vh - 8) py = top - ph - 12;
