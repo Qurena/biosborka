@@ -273,22 +273,20 @@ def list_snapshots():
             out.append(_META[key])
             continue
         s = _snapshot(path.name)
-        _META[key] = item = (
-            {
-                "id": path.name,
-                "label": s["label"],
-                "period": s["period"],
-                "run_at": s["run_at"],
-                "counts": s["counts"],
-                "version": s.get("version", "r1"),
-                "mode": (s.get("mode") or {}).get("kind", "retrospective"),
-                "previous": s.get("previous"),
-                "derived_from": s.get("derived_from"),
-                "has_changes": bool(s.get("changes")),
-                "method": (s.get("method") or {}).get("version"),
-                "sha256": s.get("_file_sha256"),
-            }
-        )
+        _META[key] = item = {
+            "id": path.name,
+            "label": s["label"],
+            "period": s["period"],
+            "run_at": s["run_at"],
+            "counts": s["counts"],
+            "version": s.get("version", "r1"),
+            "mode": (s.get("mode") or {}).get("kind", "retrospective"),
+            "previous": s.get("previous"),
+            "derived_from": s.get("derived_from"),
+            "has_changes": bool(s.get("changes")),
+            "method": (s.get("method") or {}).get("version"),
+            "sha256": s.get("_file_sha256"),
+        }
         out.append(item)
     return out
 
@@ -975,10 +973,14 @@ def get_watch():
 
 
 @router.post("/watch/{candidate_id}")
-def add_watch(candidate_id: str, name: str = Query("", max_length=200)):
+def add_watch(
+    candidate_id: str,
+    name: str = Query("", max_length=200),
+    mode: str | None = Query(None, pattern="^(all|key)$"),
+):
     if not re.fullmatch(r"[\w.\-%+]{1,120}", candidate_id):
         raise HTTPException(422, "Неверный идентификатор кандидата")
-    return {"items": watch.subscribe(candidate_id, name or candidate_id)}
+    return {"items": watch.subscribe(candidate_id, name, mode)}
 
 
 @router.delete("/watch/{candidate_id}")

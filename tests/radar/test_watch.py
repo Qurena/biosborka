@@ -75,7 +75,7 @@ def test_key_events_only_no_noise():
         [cand("a", 50, events=["e1", "e2", "e3"])],
         {"e1": EV_RESULTS, "e2": EV_P1, "e3": EV_P3},
     )
-    out = watch.compute_alerts(prev, cur, ["a"], "2026-12-03")
+    out = watch.compute_alerts(prev, cur, ["a"], "2026-12-03", {"a": "key"})
     kinds = sorted(a["kind"] for a in out)
     assert kinds == ["new_trial", "results"]  # I фаза шумом не считается
     res = next(a for a in out if a["kind"] == "results")
@@ -100,7 +100,11 @@ def test_route_and_priority_alerts_explain_change():
 def test_small_moves_and_unsubscribed_are_silent():
     prev = snap([cand("a", 40), cand("b", 40)])
     cur = snap([cand("a", 41), cand("b", 60)])
-    assert watch.compute_alerts(prev, cur, ["a"], "d") == []
+    assert watch.compute_alerts(prev, cur, ["a"], "d", {"a": "key"}) == []
+    # в режиме «все изменения» малый сдвиг виден сводкой низкой важности
+    out = watch.compute_alerts(prev, cur, ["a"], "d")
+    assert [(x["kind"], x["severity"]) for x in out] == [("change", "low")]
+    assert "приоритет 40 → 41" in out[0]["text"].lower()
 
 
 def test_alerts_dedupe():
@@ -273,3 +277,89 @@ def test_deal_readiness_statuses():
         "axes": {},
     }
     assert deal_readiness({}, stop, [], None, {})["verdict"] == "stop"
+
+
+def test_subscribe_keeps_date_and_switches_mode():
+    watch.subscribe("a", "A")
+    first = watch.subscriptions()[0]
+    assert first["mode"] == "all"
+    watch.subscribe("a", "", "key")
+    again = watch.subscriptions()[0]
+    assert (
+        again["mode"] == "key" and again["added_at"] == first["added_at"] and again["name"] == "A"
+    )
+    assert watch.modes() == {"a": "key"}
+
+
+def test_revisit_new_indication_and_guideline():
+    a = cand("a", 50)
+    a["conditions"] = ["Prostate Cancer"]
+    b = cand("a", 50)
+    b["conditions"] = ["Prostate Cancer", "Breast Cancer"]
+    prev, cur = snap([a]), snap([b])
+    g = {"id": 1, "name": "Рак предстательной железы", "published": "2025-01-01", "url": "g1"}
+    prev["enrichment"] = {"a": {"ru": {"guidelines": [g]}}}
+    cur["enrichment"] = {
+        "a": {
+            "ru": {
+                "guidelines": [
+                    {**g, "published": "2026-12-01"},
+                    {
+                        "id": 2,
+                        "name": "Рак молочной железы",
+                        "published": "2026-12-02",
+                        "url": "g2",
+                    },
+                ]
+            }
+        }
+    }
+    out = {x["kind"]: x for x in watch.compute_alerts(prev, cur, ["a"], "d", {"a": "key"})}
+    assert out["indication"]["text"] == "Breast Cancer." and out["indication"]["severity"] == "high"
+    assert out["guideline"]["title"].endswith("новые клинические рекомендации Минздрава")
+    assert out["guideline"]["url"] == "g2"
+
+
+def test_competitor_activity_and_alert():
+    a, b = cand("a", 50), cand("b", 30)
+    a["conditions"] = b["conditions"] = ["Prostate Cancer"]
+    b2 = {**b, "event_ids": ["eb"]}
+    ev = {
+        "type": "results_posted",
+        "phase": "Phase 2",
+        "conditions": ["Metastatic Prostate Cancer"],
+        "event_date": "2026-12-02",
+        "source": {"url": "u"},
+    }
+    prev, cur = snap([a, b]), snap([a, b2], {"eb": ev})
+    act = __import__("app.radar.competitors", fromlist=["x"]).activity(cur, "a")
+    assert act["peers"] == 1 and act["items"][0]["event"] == "опубликованы результаты"
+    out = watch.compute_alerts(prev, cur, ["a"], "d", {"a": "key"})
+    assert [x["kind"] for x in out] == ["competitor"] and out[0]["text"].startswith(
+        "B: опубликованы результаты"
+    )
+
+
+def test_intraday_registry_diff():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    import watch_check as W
+
+    o = {
+        "status": "RECRUITING",
+        "why_stopped": None,
+        "results": False,
+        "phases": ["PHASE2"],
+        "enrollment": 100,
+        "updated": "a",
+    }
+    assert W.diff("N", o, o) is None
+    assert W.diff("N", o, {**o, "results": True})[0] == "high"
+    sev, title, _ = W.diff(
+        "N", o, {**o, "status": "TERMINATED", "why_stopped": "Business decision"}
+    )
+    assert sev == "high" and title.startswith("Финансовый сигнал")
+    assert W.diff("N", o, {**o, "status": "ACTIVE_NOT_RECRUITING"})[0] == "medium"
+    assert W.diff("N", o, {**o, "enrollment": 150, "updated": "b"})[2] == "N: набор 100 → 150."

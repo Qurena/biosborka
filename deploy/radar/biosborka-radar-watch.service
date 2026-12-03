@@ -1,0 +1,22 @@
+[Unit]
+Description=BIOSBORKA radar: проверка подписок в реестре каждые 2 часа
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=biosborka
+Group=biosborka
+WorkingDirectory=/opt/biosborka/app
+Environment=PYTHONUTF8=1
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/opt/biosborka/shared/secrets.env
+ExecStart=/opt/biosborka/venv/bin/python scripts/watch_check.py
+TimeoutStartSec=20min
+MemoryMax=500M
+Nice=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/biosborka/shared

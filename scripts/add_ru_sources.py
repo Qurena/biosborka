@@ -37,6 +37,31 @@ def pick(snap: dict, top: int) -> list[str]:
     return list(dict.fromkeys(i for i in ids if i in cands))
 
 
+def ru_entry(c: dict, recs: list[dict], cache, stats: dict) -> dict:
+    """Российские данные одной молекулы: реестр цен и клинические рекомендации по МКБ."""
+    out: dict = {"checked_at": utc_now_iso()}
+    try:
+        ru_name = next(
+            (translit_inn(n) for n in [c["name"], *c["aliases"]] if translit_inn(n)), None
+        )
+        if ru_name:
+            out["price"] = ru_pharma.price_register(ru_name, cache)
+            stats["registered_ru"] = stats.get("registered_ru", 0) + out["price"]["registered"]
+        icd: list[str] = []
+        for cond in (c.get("conditions") or [])[:2]:
+            icd += [x for x in ru_pharma.disease_icd(cond, ENRICH_CACHE) if x not in icd]
+        if icd:
+            out["icd"] = icd
+            out["guidelines"] = ru_pharma.guidelines_for(icd, recs)
+            stats["with_icd"] = stats.get("with_icd", 0) + 1
+            stats["with_guidelines"] = stats.get("with_guidelines", 0) + bool(out["guidelines"])
+    except Exception as exc:  # источник недоступен: видно в отчёте, данные не выдумываем
+        out["error"] = type(exc).__name__
+        stats["errors"] = stats.get("errors", 0) + 1
+    stats["checked"] = stats.get("checked", 0) + 1
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("snapshot", type=Path)
@@ -47,28 +72,9 @@ def main() -> int:
     enr_all = snap.setdefault("enrichment", {})
     stats = {"checked": 0, "registered_ru": 0, "with_icd": 0, "with_guidelines": 0, "errors": 0}
     for cid in pick(snap, a.top):
-        c = snap["candidates"][cid]
-        out: dict = {"checked_at": utc_now_iso()}
-        try:
-            ru_name = next(
-                (translit_inn(n) for n in [c["name"], *c["aliases"]] if translit_inn(n)), None
-            )
-            if ru_name:
-                out["price"] = ru_pharma.price_register(ru_name, ENRICH_CACHE)
-                stats["registered_ru"] += out["price"]["registered"]
-            icd: list[str] = []
-            for cond in (c.get("conditions") or [])[:2]:
-                icd += [x for x in ru_pharma.disease_icd(cond, ENRICH_CACHE) if x not in icd]
-            if icd:
-                out["icd"] = icd
-                out["guidelines"] = ru_pharma.guidelines_for(icd, recs)
-                stats["with_icd"] += 1
-                stats["with_guidelines"] += bool(out["guidelines"])
-        except Exception as exc:  # источник недоступен: видно в отчёте, данные не выдумываем
-            out["error"] = type(exc).__name__
-            stats["errors"] += 1
-        enr_all.setdefault(cid, {"sources": [], "errors": []})["ru"] = out
-        stats["checked"] += 1
+        enr_all.setdefault(cid, {"sources": [], "errors": []})["ru"] = ru_entry(
+            snap["candidates"][cid], recs, ENRICH_CACHE, stats
+        )
     snap["sources"].setdefault("enrichment", {})["ru"] = stats
     out_path = rescore(a.snapshot, None, source=snap)
     print(f"Россия: {stats}, срез {out_path.name if out_path else a.snapshot.name}")

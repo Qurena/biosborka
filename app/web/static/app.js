@@ -913,6 +913,20 @@ function dealReadiness(r) {
     <ul class="ready-list">${r.items.map((i) => `<li class="${READY[i.status][1]}"><span class="ready-st">${READY[i.status][0]}</span><b>${esc(i.label)}</b>
       <p class="small">${esc(i.text)}${i.url ? ` ${dossierSource(i.url, "Источник")}` : ""}</p></li>`).join("")}</ul>`, true, count(`${r.ready}/${r.total}`));
 }
+// Активность конкурентов: те же мишень или заболевание, важные события в срезе, аналоги в мире.
+function competitorBlock(k) {
+  if (!k) return "";
+  const back = "&" + new URLSearchParams({ back: location.hash });
+  const ev = k.items.map((x) => `<li><span class="al-date">${esc(shortDate(x.date))}</span><div><a href="${esc(dossierHref(x.id) + back)}"><b>${esc(x.name)}</b></a>
+    <span class="small">${esc(x.event)}${x.phase ? ", " + esc(phaseShort(x.phase)) : ""}</span>
+    <p class="small muted">${esc(x.why)}. ${dossierSource(x.url, "Запись")}</p></div></li>`).join("");
+  const w = k.world;
+  const world = w ? `<p class="small"><b>В мире с той же мишенью</b> ${nf(w.n_total)}, из них на поздней стадии ${nf(w.n_late)}, одобрено ${nf(w.n_approved)}${(w.top || []).length ? `: ${esc(w.top.map((x) => x.name.toLowerCase()).join(", "))}` : ""}. ${dossierSource(w.url, "ChEMBL")}</p>` : "";
+  const names = k.names.length ? `<p class="small"><b>Конкуренты в радаре</b> ${k.names.map((x) => `<a href="${esc(dossierHref(x.id) + back)}" data-tip="${esc(x.why)}">${esc(x.name)}</a>`).join(", ")}${k.peers > k.names.length ? ` и ещё ${k.peers - k.names.length}` : ""}</p>` : `<p class="small muted">В срезе нет молекул с той же мишенью или тем же заболеванием.</p>`;
+  return fold("Активность конкурентов", `${names}${world}
+    ${ev ? `<h3>Важные события конкурентов</h3><ul class="alerts">${ev}</ul>` : `<p class="small muted">Важных событий у конкурентов в этом срезе нет.</p>`}
+    <p class="small muted">Подпишитесь на молекулу, и новые события конкурентов будут приходить оповещениями.</p>`, !!k.items.length, count(k.total));
+}
 const viewDossier = (cid, params = {}) => renderDossier(view, cid, params, false);
 async function renderDossier(root, cid, params = {}, inSheet = false) {
   const d = await api(`/snapshots/${state.snap}/candidates/${encodeURIComponent(cid)}/dossier`);
@@ -957,7 +971,7 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
         ${limits.map((x) => `<div class="story-row stop"><span>Ограничение маршрута «${esc(x.route)}»</span><p>${esc(x.reason)}${x.source ? ` <span class="muted">(${esc(x.source)}${x.date ? ", " + esc(shortDate(x.date)) : ""})</span>` : ""}</p></div>`).join("")}
         ${dec.team_route_blocked ? `<div class="story-row stop"><span>Решение аналитика не применено</span><p>Маршрут «${esc(dec.team_route_blocked.route)}» закрыт: ${esc(dec.team_route_blocked.reason)}.</p></div>` : ""}
     </div>
-    <nav class="onpage small" aria-label="Разделы досье"><a data-dossier-jump href="#d-card">Карточка</a><a data-dossier-jump href="#d-evidence">Доказательства</a><a data-dossier-jump href="#d-comp">С кем сравниваем</a><a data-dossier-jump href="#d-deal">Готовность к сделке</a><a data-dossier-jump href="#d-rights">Права и путь реализации</a><a data-dossier-jump href="#d-calc">Расчёт РФ</a><a data-dossier-jump href="#d-gaps">Что уточнить</a></nav>
+    <nav class="onpage small" aria-label="Разделы досье"><a data-dossier-jump href="#d-card">Карточка</a><a data-dossier-jump href="#d-evidence">Доказательства</a><a data-dossier-jump href="#d-comp">С кем сравниваем</a><a data-dossier-jump href="#d-deal">Готовность к сделке</a><a data-dossier-jump href="#d-rivals">Конкуренты</a><a data-dossier-jump href="#d-rights">Права и путь реализации</a><a data-dossier-jump href="#d-calc">Расчёт РФ</a><a data-dossier-jump href="#d-gaps">Что уточнить</a></nav>
     <div class="dossier-stages">${stageSummary(d.molecule, s.drug_and_regimen.program_stage)}</div>
     ${drugCard(d.card, c.id)}
     <div class="folds">
@@ -970,6 +984,7 @@ async function renderDossier(root, cid, params = {}, inSheet = false) {
     ${readoutCard(s.clinical_readout)}${evidence ? `<ul class="ev">${evidence}</ul>` : `<p class="small">В срезе нет подтверждённых записей. Где опубликованы результаты для целевой когорты?</p>`}`, !!cf, count(s.clinical_evidence.length))}</div>
       <div id="d-comp">${comparatorBlock(s, c, ctx)}</div>
       <div id="d-deal">${dealReadiness(d.deal_readiness)}</div>
+      <div id="d-rivals">${competitorBlock(d.competitors)}</div>
       <div id="d-rights">${rightsBlock(s, ctx, d.deal_profile, calcHref, limits.find((x) => x.route === "лицензирование"), d.technology)}</div>
       <div id="d-calc">${fold("Потребность и расчёт РФ", demandHtml)}</div>
       <div id="d-gaps">${fold("Что нужно уточнить", gapRows ? `<div class="table-wrap"><table class="stack"><thead><tr><th>Вид пропуска</th><th>Что и какой вопрос</th><th>Кому</th><th>От ответа зависит</th></tr></thead><tbody>${gapRows}</tbody></table></div>` : `<p class="small">В срезе не отмечены открытые вопросы.</p>`, false, count((d.gap_items || []).length))}</div>
@@ -2228,7 +2243,16 @@ document.addEventListener("click", async (e) => {
 const ALERT_KIND = {
   results: "Результаты", stopped: "Остановка", finance: "Финансовый сигнал", regulatory: "Регулятор",
   new_trial: "Новое исследование", enrollment: "Набор", route: "Смена совета", priority: "Приоритет",
-  publication: "Публикация", patent: "Патенты", analog: "Аналог",
+  publication: "Публикация", patent: "Патенты", analog: "Аналог", competitor: "Конкуренты",
+  guideline: "Повод вернуться", indication: "Повод вернуться", change: "Изменение", registry: "Реестр",
+};
+// Группы фильтра журнала оповещений
+const ALERT_GROUP = {
+  high: (li) => li.classList.contains("sev-high"),
+  revisit: (li) => ["guideline", "indication"].includes(li.dataset.kind),
+  competitors: (li) => ["competitor", "analog"].includes(li.dataset.kind),
+  finance: (li) => li.dataset.kind === "finance",
+  knowledge: (li) => ["publication", "patent"].includes(li.dataset.kind),
 };
 const SEEN_KEY = "alerts:seen";
 async function refreshAlertBadge() {
@@ -2283,10 +2307,14 @@ async function viewWatch() {
       <td class="prio-cell">${c ? scoreBadge(c.queue, c.priority, "prio") : '<span class="muted small">нет в срезе</span>'}</td>
       <td>${c ? actionBadge(c.action) : ""}</td>
       <td class="small">${x.last_alert ? `<b>${esc(x.last_alert.title)}</b><br><span class="muted">${esc(shortDate(x.last_alert.date))}</span>` : '<span class="muted">Ключевых событий пока не было</span>'}</td>
+      <td><select class="mode-sel" data-mode="${esc(x.id)}" aria-label="${esc("Какие оповещения присылать по " + x.name)}">
+        <option value="all"${x.mode !== "key" ? " selected" : ""}>обо всех изменениях</option>
+        <option value="key"${x.mode === "key" ? " selected" : ""}>только о ключевых</option></select></td>
       <td class="small muted">${esc(shortDate(x.added_at))}</td></tr>`;
   }).join("");
   view.innerHTML = `
-    <div class="page-head"><h1>Подписки</h1>${hint("Радар обновляется сам каждое утро в 06:00 по Москве. Он сравнивает свежие данные реестров со вчерашними и пишет оповещение только о ключевом событии. Это результаты, остановка, решение регулятора, новое исследование II или III фазы, смена совета и сдвиг приоритета на 3 балла и больше. Ещё радар сообщает о новых публикациях, патентах в России и ЕАЭС и аналогах с той же мишенью.")}</div>
+    <div class="page-head"><h1>Подписки</h1>${hint("Радар обновляется сам каждое утро в 06:00 по Москве. Он сравнивает свежие данные реестров со вчерашними и пишет оповещение только о ключевом событии. Это результаты, остановка, решение регулятора, новое исследование II или III фазы, смена совета и сдвиг приоритета на 3 балла и больше. Ещё радар сообщает о новых публикациях, патентах в России и ЕАЭС, активности конкурентов и поводах вернуться к молекуле: новых клинических рекомендациях и новом показании. Записи исследований подписанных молекул проверяются каждые 2 часа.")}
+      <div class="pill-row">${"Notification" in window ? (Notification.permission === "granted" ? '<span class="small muted">Уведомления в браузере включены</span>' : '<button class="ghost sm" id="notif-btn">Уведомлять в браузере</button>') : ""}</div></div>
     <section class="card digest" id="w-digest">
       <div class="section-title"><h2>Утренний дайджест${digest ? `, ${esc(ruDate(digest.date))}` : ""}</h2>${digest?.snapshot ? `<a class="small" href="${esc(withSnap("#/release", digest.snapshot))}">Открыть срез →</a>` : ""}</div>
       ${digest ? `<div class="grid g2 digest-grid">
@@ -2297,25 +2325,37 @@ async function viewWatch() {
     : `<p class="small muted">Первый дайджест появится утром после ночного обновления. Затем он обновляется каждый день в 06:00 по Москве.</p>`}
     </section>
     <section class="card" id="w-subs"><div class="section-title"><h2>Мои молекулы ${count(subs.length)}</h2></div>
-      ${subs.length ? `<div class="table-wrap"><table class="watch-table"><thead><tr><th></th><th>Молекула</th><th>Приоритет</th><th>Совет</th><th>Последнее событие</th><th>С какого дня</th></tr></thead><tbody>${subRows}</tbody></table></div>`
+      ${subs.length ? `<div class="table-wrap"><table class="watch-table"><thead><tr><th></th><th>Молекула</th><th>Приоритет</th><th>Совет</th><th>Последнее событие</th><th>Оповещать</th><th>С какого дня</th></tr></thead><tbody>${subRows}</tbody></table></div>`
     : `<p class="small muted">Подписок пока нет. Нажмите звезду у молекулы в выпуске, в списке кандидатов или в досье.</p>`}
     </section>
     <section class="card" id="w-alerts"><div class="section-title"><h2>Журнал оповещений ${count(al.total)}</h2>
-      <div class="seg" id="al-f"><a data-f="all" class="on" aria-pressed="true">Все</a><a data-f="high" aria-pressed="false">Важные</a><a data-f="finance" aria-pressed="false">Финансовые сигналы</a><a data-f="knowledge" aria-pressed="false">Публикации и патенты</a></div></div>
+      <div class="seg" id="al-f"><a data-f="all" class="on" aria-pressed="true">Все</a><a data-f="high" aria-pressed="false">Важные</a><a data-f="revisit" aria-pressed="false">Поводы вернуться</a><a data-f="competitors" aria-pressed="false">Конкуренты</a><a data-f="finance" aria-pressed="false">Финансовые сигналы</a><a data-f="knowledge" aria-pressed="false">Публикации и патенты</a></div></div>
       ${al.items.length ? `<ul class="alerts" id="al-list">${al.items.map(alertItem).join("")}</ul>` : `<p class="small muted">Оповещений пока нет. Они появятся после ночного обновления, если по подпискам случится ключевое событие.</p>`}
     </section>
     <section class="card" id="w-law"><div class="section-title"><h2>Патентное право в России ${count(law.items.length)}</h2>${hint("Нормативные акты об изобретениях, патентных пошлинах и принудительных лицензиях мы берём с официального портала правовой информации. Новости о правилах и порядке патентования берём с сайта Евразийского патентного ведомства.")}</div>
       ${law.items.length ? `<ul class="alerts law">${law.items.map((x) => lawItem(x, digest && x.first_seen === digest.date)).join("")}</ul>` : `<p class="small muted">Лента заполнится после ночного обновления.</p>`}
     </section>`;
   clickRows(view);
+  view.querySelectorAll(".mode-sel").forEach((sel) => {
+    sel.addEventListener("click", (e) => e.stopPropagation());
+    sel.addEventListener("change", async () => {
+      try { await api(`/watch/${encodeURIComponent(sel.dataset.mode)}?` + new URLSearchParams({ mode: sel.value }), { method: "POST" }); }
+      catch (err) { sel.value = sel.value === "all" ? "key" : "all"; }
+    });
+  });
+  const nb = view.querySelector("#notif-btn");
+  if (nb) nb.addEventListener("click", async () => {
+    const r = await Notification.requestPermission();
+    nb.outerHTML = r === "granted" ? '<span class="small muted">Уведомления в браузере включены</span>' : '<span class="small muted">Браузер запретил уведомления. Разрешение меняется в настройках сайта</span>';
+    if (r === "granted") pollAlerts(true);
+  });
   const seg = view.querySelector("#al-f");
   pillify(seg);
   seg.querySelectorAll("a").forEach((b) => b.addEventListener("click", () => {
     seg.querySelectorAll("a").forEach((x) => { x.setAttribute("aria-pressed", x === b); x.classList.toggle("on", x === b); });
     const f = b.dataset.f;
     view.querySelectorAll("#al-list .alert").forEach((li) => {
-      li.hidden = f === "high" ? !li.classList.contains("sev-high") : f === "finance" ? li.dataset.kind !== "finance"
-        : f === "knowledge" ? !["publication", "patent", "analog"].includes(li.dataset.kind) : false;
+      li.hidden = f !== "all" && !ALERT_GROUP[f](li);
     });
   }));
   if (canAnimate()) view.querySelectorAll(".mv-bar").forEach((el, i) =>
@@ -2438,6 +2478,7 @@ const TOURS = {
   watch: [
     { sel: "#w-digest", title: "Утренний дайджест", text: "Каждое утро здесь самые сильные изменения за прошедшие сутки: у каких молекул сильнее всего сдвинулся приоритет, ключевые события по подпискам и новые акты о патентах." },
     { sel: "#w-subs", title: "Мои молекулы", text: "Молекулы, на которые подписана команда. Список общий, поэтому все видят одно и то же. Звезда слева снимает подписку." },
+    { sel: ".mode-sel", title: "Что присылать", text: "Для каждой молекулы можно выбрать: обо всех изменениях досье или только о ключевых событиях. Записи исследований подписанных молекул проверяются каждые 2 часа." },
     { sel: "#al-f", title: "Журнал оповещений", text: "Каждое оповещение говорит, что случилось и как это изменило приоритет. Фильтр оставляет важные события или финансовые сигналы, например остановку исследования по деловой причине." },
     { sel: "#w-law", title: "Патентное право", text: "Новые нормативные акты и новости ведомств о порядке патентования в России. Ссылка ведёт на первоисточник." },
   ],
@@ -2621,3 +2662,22 @@ async function route() {
 window.addEventListener("hashchange", route);
 route();
 refreshAlertBadge();
+// Уведомления браузера: пока сайт открыт, раз в 5 минут проверяем новые оповещения по подпискам.
+const NOTIFIED_KEY = "alerts:notified";
+async function pollAlerts(silentFirst = false) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  let r;
+  try { r = await api("/alerts?limit=50"); } catch { return; }
+  const known = new Set(JSON.parse(localStorage.getItem(NOTIFIED_KEY) || "[]"));
+  const first = !localStorage.getItem(NOTIFIED_KEY);
+  const fresh = r.items.filter((a) => !known.has(a.id));
+  localStorage.setItem(NOTIFIED_KEY, JSON.stringify(r.items.map((a) => a.id)));
+  if (first || silentFirst === true && !known.size) return;
+  fresh.slice(0, 3).forEach((a) => {
+    const n = new Notification(`${a.name}: ${a.title}`, { body: a.text || "", tag: a.id });
+    n.onclick = () => { window.focus(); go("#/watch"); n.close(); };
+  });
+  if (fresh.length) refreshAlertBadge();
+}
+pollAlerts();
+setInterval(pollAlerts, 5 * 60 * 1000);

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from app.radar import case_reference, market, pharmacoecon, recalc
+from app.radar import case_reference, competitors, market, pharmacoecon, recalc
 from app.radar.entities import PHASE_ORDER
 from app.radar.events import STOP_LABELS_RU
 from app.radar.models import EVENT_TYPES
@@ -669,6 +669,7 @@ def build(snapshot: dict, candidate_id: str, rf_context: dict | None = None) -> 
         "conflict": conflict,
         "deal_profile": {k: v for k, v in deal.items() if k != "params"} if deal else None,
         "technology": _technology(c.get("modality")),
+        "competitors": competitors.activity(snapshot, candidate_id),
         "deal_readiness": deal_readiness(c, s, evs, mol, _technology(c.get("modality"))),
         "sections": {
             "cohort": cohort,

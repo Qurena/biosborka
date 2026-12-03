@@ -1,0 +1,10 @@
+[Unit]
+Description=BIOSBORKA radar: проверка подписок каждые 2 часа
+
+[Timer]
+OnCalendar=*-*-* 00/2:30:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

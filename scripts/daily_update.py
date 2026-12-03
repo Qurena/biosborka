@@ -22,10 +22,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from add_ru_sources import ru_entry  # noqa: E402
 from rebuild_snapshots import rescore  # noqa: E402
 
 from app.radar import snapshot, watch  # noqa: E402
-from app.radar.sources import patent_law  # noqa: E402
+from app.radar.sources import patent_law, ru_pharma  # noqa: E402
 
 DAILY_LABEL = "Ежедневный срез"
 KEEP_DAILY = 7
@@ -100,6 +101,22 @@ def main() -> int:
                     slot[k] = old[k]
                     moved += 1
         print(f"перенесено полей обогащения: {moved}")
+        # подписки и выпуск: российские данные заново, чтобы видеть новые клинические рекомендации
+        try:
+            recs = ru_pharma.clinrecs(None)
+        except Exception as exc:
+            recs = None
+            print(f"клинические рекомендации недоступны: {type(exc).__name__}")
+        if recs:
+            stats: dict = {}
+            subs = {s["id"] for s in watch.subscriptions()}
+            ids = [*subs, *(cur.get("release") or [])]
+            for cid in dict.fromkeys(i for i in ids if i in cur["candidates"]):
+                slot = enr.setdefault(cid, {"sources": [], "errors": []})
+                # подписки: реестр цен заново, без кэша; остальные читают сохранённый ответ
+                cache = None if cid in subs else snapshot.ENRICH_CACHE
+                slot["ru"] = ru_entry(cur["candidates"][cid], recs, cache, stats)
+            print(f"российские данные обновлены: {stats}")
         final = rescore(raw, prev_path, source=cur)
         raw.unlink(missing_ok=True)
         cur = _load(final)
@@ -123,8 +140,9 @@ def main() -> int:
     if prev:
         prev["id"] = prev_path.name
         ids = [s["id"] for s in watch.subscriptions()]
-        new_alerts = watch.compute_alerts(prev, cur, ids, day)
+        new_alerts = watch.compute_alerts(prev, cur, ids, day, watch.modes())
         watch.save_alerts(new_alerts)
+        watch.notify(new_alerts)
         watch.save_digest(watch.build_digest(prev, cur, day, new_alerts, fresh_law))
         print(f"оповещений по подпискам: {len(new_alerts)}")
 

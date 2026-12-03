@@ -1097,3 +1097,9 @@ h1 .star svg { width: 22px; height: 22px; }
 .m-li { display: flex; align-items: center; }
 .m-li .star { flex: none; width: 40px; height: 44px; margin: 0; border-radius: 0; }
 .m-li .m-row { flex: 1; min-width: 0; }
+
+.alerts .sev-low { border-left-color: var(--line); }
+.al-kind.k-guideline, .al-kind.k-indication { background: color-mix(in srgb, var(--dev) 14%, #fff); color: color-mix(in srgb, var(--dev) 70%, #000); }
+.al-kind.k-competitor, .al-kind.k-analog { background: color-mix(in srgb, var(--lic) 10%, #fff); color: color-mix(in srgb, var(--lic) 80%, #000); }
+.mode-sel { font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--card); }
+#d-rivals h3 { font-size: 13px; color: var(--muted); margin: 12px 0 4px; }

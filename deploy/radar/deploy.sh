@@ -45,13 +45,13 @@ fi
 sudo chown -R biosborka:biosborka /opt/biosborka/shared
 sudo ln -sfn /opt/biosborka/releases/$REV /opt/biosborka/app
 sudo cp /opt/biosborka/app/deploy/radar/biosborka-radar.service /etc/systemd/system/
-sudo cp /opt/biosborka/app/deploy/radar/biosborka-radar-daily.service /opt/biosborka/app/deploy/radar/biosborka-radar-daily.timer /etc/systemd/system/
+sudo cp /opt/biosborka/app/deploy/radar/biosborka-radar-daily.service /opt/biosborka/app/deploy/radar/biosborka-radar-daily.timer /opt/biosborka/app/deploy/radar/biosborka-radar-watch.service /opt/biosborka/app/deploy/radar/biosborka-radar-watch.timer /etc/systemd/system/
 sudo cp /opt/biosborka/app/deploy/radar/nginx-biosborka.conf /etc/nginx/sites-available/biosborka
 sudo ln -sfn /etc/nginx/sites-available/biosborka /etc/nginx/sites-enabled/biosborka
 sudo systemctl daemon-reload
 sudo systemctl enable --now biosborka-radar
 sudo systemctl restart biosborka-radar
-sudo systemctl enable --now biosborka-radar-daily.timer
+sudo systemctl enable --now biosborka-radar-daily.timer biosborka-radar-watch.timer
 if sudo nginx -t; then sudo systemctl reload nginx; else sudo rm -f /etc/nginx/sites-enabled/biosborka; echo "nginx -t не прошёл — сайт радара отключён, чужие сайты не затронуты"; exit 1; fi
 sudo ufw status | grep -q "50000:50099" || echo "ВНИМАНИЕ: порт 50043 закрыт в ufw"
 for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8790/health && break; sleep 1; done

@@ -16,9 +16,12 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import urllib.parse
+import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app.radar import competitors
 from app.radar.events import interpret_stop
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,11 +77,28 @@ def subscriptions() -> list[dict]:
     return _read("subscriptions.json", [])
 
 
-def subscribe(cid: str, name: str) -> list[dict]:
+MODES = ("all", "key")  # все изменения досье или только ключевые события
+
+
+def subscribe(cid: str, name: str, mode: str | None = None) -> list[dict]:
+    """Подписаться или сменить режим. Дата подписки сохраняется."""
+    old = next((s for s in subscriptions() if s["id"] == cid), None) or {}
     subs = [s for s in subscriptions() if s["id"] != cid]
-    subs.append({"id": cid, "name": name, "added_at": now_iso()})
+    mode = mode if mode in MODES else old.get("mode", "all")
+    subs.append(
+        {
+            "id": cid,
+            "name": name or old.get("name") or cid,
+            "added_at": old.get("added_at") or now_iso(),
+            "mode": mode,
+        }
+    )
     _write("subscriptions.json", subs)
     return subs
+
+
+def modes() -> dict[str, str]:
+    return {s["id"]: s.get("mode", "all") for s in subscriptions()}
 
 
 def unsubscribe(cid: str) -> list[dict]:
@@ -120,7 +140,13 @@ def _event_alert(e: dict, c: dict) -> dict | None:
                 "title": "Финансовый сигнал: исследование остановлено по деловой причине",
             }
         return {"kind": "stopped", "severity": "high", "title": "Исследование остановлено"}
-    if t in ("approval", "new_indication", "rejection", "submission"):
+    if t == "new_indication":
+        return {
+            "kind": "indication",
+            "severity": "high",
+            "title": "Повод вернуться: регулятор одобрил новое показание",
+        }
+    if t in ("approval", "rejection", "submission"):
         what = {
             "approval": "одобрение",
             "new_indication": "новое показание",
@@ -219,7 +245,124 @@ def _knowledge_alerts(prev: dict, cur: dict, cid: str, base: dict, day: str) -> 
     return out
 
 
-def compute_alerts(prev: dict, cur: dict, ids: list[str], day: str) -> list[dict]:
+def _revisit_alerts(prev: dict, cur: dict, cid: str, base: dict, day: str) -> list[dict]:
+    """Поводы вернуться к молекуле: новые клинические рекомендации, новое показание."""
+    out = []
+    a, b = prev["candidates"][cid], cur["candidates"][cid]
+
+    def norm(xs):
+        return {
+            competitors._cond(x): x
+            for x in xs or []
+            if x and not competitors.GENERIC.match(competitors._cond(x))
+        }
+
+    old, new = norm(a.get("conditions")), norm(b.get("conditions"))
+    added = [new[k] for k in new if k not in old and not competitors._same_disease({k}, set(old))]
+    if old and added:
+        out.append(
+            {
+                **base,
+                "id": f"{day}:{cid}:indication",
+                "kind": "indication",
+                "severity": "high",
+                "title": "Повод вернуться: новое показание в исследованиях",
+                "text": ", ".join(added[:4]) + ".",
+                "url": None,
+            }
+        )
+    pr = ((prev.get("enrichment") or {}).get(cid) or {}).get("ru") or {}
+    cr = ((cur.get("enrichment") or {}).get(cid) or {}).get("ru") or {}
+    if "guidelines" in pr and "guidelines" in cr:
+        was = {g["id"]: g.get("published") for g in pr["guidelines"] or []}
+        fresh = [g for g in cr["guidelines"] or [] if g["id"] not in was]
+        upd = [
+            g
+            for g in cr["guidelines"] or []
+            if g["id"] in was and (g.get("published") or "") > (was[g["id"]] or "")
+        ]
+        if fresh or upd:
+            what = (
+                "новые клинические рекомендации Минздрава"
+                if fresh
+                else "обновлены клинические рекомендации Минздрава"
+            )
+            out.append(
+                {
+                    **base,
+                    "id": f"{day}:{cid}:guideline",
+                    "kind": "guideline",
+                    "severity": "high",
+                    "title": "Повод вернуться: " + what,
+                    "text": "; ".join(x.get("name") or "" for x in (fresh + upd)[:3])
+                    + ". Проверить, вошли ли в них вещество или его класс.",
+                    "url": (fresh or upd)[0].get("url"),
+                }
+            )
+    return out
+
+
+def _competitor_alerts(prev: dict, cur: dict, cid: str, base: dict, day: str) -> list[dict]:
+    """Важные события конкурентов, которых не было во вчерашнем срезе."""
+    acts = competitors.activity(cur, cid, limit=200)
+    new = [x for x in acts["items"] if x["event_id"] not in prev["events"]]
+    if not new:
+        return []
+    lines = [
+        f"{x['name']}: {x['event']}"
+        + (f", {x['phase'].replace('Phase ', 'фаза ')}" if x.get("phase") else "")
+        for x in new[:3]
+    ]
+    more = f" И ещё {len(new) - 3}." if len(new) > 3 else ""
+    return [
+        {
+            **base,
+            "id": f"{day}:{cid}:competitors",
+            "kind": "competitor",
+            "severity": "medium",
+            "title": f"Активность конкурентов: событий {len(new)}",
+            "text": "; ".join(lines) + "." + more,
+            "url": new[0]["url"],
+        }
+    ]
+
+
+def _change_alert(
+    a: dict, b: dict, cur: dict, cid: str, base: dict, day: str, covered: set[str], why: str
+) -> dict | None:
+    """Любое другое изменение досье одной сводкой: для подписок в режиме «все изменения»."""
+    parts = []
+    old_ids = set(a.get("event_ids") or [])
+    rest = [
+        cur["events"][e]
+        for e in b["event_ids"]
+        if e not in old_ids and e not in covered and e in cur["events"]
+    ]
+    if rest:
+        kinds = sorted({competitors.TYPE_RU.get(e["type"], e["type"]) for e in rest})
+        parts.append(f"новых записей в реестрах {len(rest)} ({', '.join(kinds)})")
+    pa, pb = (a.get("score") or {}).get("priority"), b["score"].get("priority")
+    if pa is not None and pb is not None and 0.5 <= abs(pb - pa) < PRIORITY_STEP:
+        parts.append(f"приоритет {pa:.0f} → {pb:.0f}")
+    if why:
+        parts.append("оценки по направлениям: " + why)
+    if not parts:
+        return None
+    text = "; ".join(parts)
+    return {
+        **base,
+        "id": f"{day}:{cid}:change",
+        "kind": "change",
+        "severity": "low",
+        "title": "Изменения в досье",
+        "text": text[0].upper() + text[1:] + ".",
+        "url": None,
+    }
+
+
+def compute_alerts(
+    prev: dict, cur: dict, ids: list[str], day: str, mode_by_id: dict | None = None
+) -> list[dict]:
     """Оповещения по подпискам: новые ключевые события, смена совета, сдвиг приоритета."""
     out = []
     for cid in ids:
@@ -243,12 +386,14 @@ def compute_alerts(prev: dict, cur: dict, ids: list[str], day: str) -> list[dict
         }
         tail = f" Что изменилось: {why}." if why else ""
         new_events = [e for e in b["event_ids"] if e not in set((a or {}).get("event_ids") or [])]
+        covered: set[str] = set()
         for eid in new_events:
             e = cur["events"].get(eid)
             if not e:
                 continue
             al = _event_alert(e, b)
             if al:
+                covered.add(eid)
                 out.append(
                     {
                         **base,
@@ -258,8 +403,11 @@ def compute_alerts(prev: dict, cur: dict, ids: list[str], day: str) -> list[dict
                         "url": (e.get("source") or {}).get("url"),
                     }
                 )
+        n_before = len(out)
         if a:
             out.extend(_knowledge_alerts(prev, cur, cid, base, day))
+            out.extend(_revisit_alerts(prev, cur, cid, base, day))
+            out.extend(_competitor_alerts(prev, cur, cid, base, day))
         if a and sa.get("action") != sb.get("action"):
             out.append(
                 {
@@ -285,6 +433,13 @@ def compute_alerts(prev: dict, cur: dict, ids: list[str], day: str) -> list[dict
                     "url": None,
                 }
             )
+        if a and (mode_by_id or {}).get(cid, "all") == "all":
+            mine = {x["kind"] for x in out[n_before:]}
+            ch = _change_alert(
+                a, b, cur, cid, base, day, covered, "" if mine & {"route", "priority"} else why
+            )
+            if ch:
+                out.append(ch)
     return out
 
 
@@ -363,3 +518,43 @@ def merge_patent_law(items: list[dict], day: str) -> tuple[list[dict], list[dict
 
 def patent_law(limit: int = 100) -> list[dict]:
     return _read("patent_law.json", [])[:limit]
+
+
+# ---------- доставка ----------
+
+SEV_MARK = {"high": "Важно", "medium": "Заметно", "low": "Изменение"}
+
+
+def notify(items: list[dict], site: str | None = None) -> int:
+    """Отправить оповещения в Telegram, если на сервере заданы бот и чат.
+
+    TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID хранятся в secrets.env сервера, в git их нет.
+    Без них функция ничего не делает: оповещения и так видны на сайте.
+    """
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat or not items:
+        return 0
+    site = site or os.environ.get("RADAR_SITE_URL", "")
+    lines = []
+    for a in items[:20]:
+        lines.append(f"{SEV_MARK.get(a.get('severity'), '')}. {a['name']}: {a['title']}")
+        if a.get("text"):
+            lines.append(a["text"][:300])
+        if a.get("url"):
+            lines.append(a["url"])
+        lines.append("")
+    if len(items) > 20:
+        lines.append(f"И ещё {len(items) - 20}.")
+    if site:
+        lines.append(site.rstrip("/") + "/#/watch")
+    data = urllib.parse.urlencode(
+        {"chat_id": chat, "text": chr(10).join(lines)[:4000], "disable_web_page_preview": "true"}
+    ).encode()
+    try:
+        urllib.request.urlopen(
+            f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20
+        ).read()
+    except Exception as exc:  # доставка не должна ронять обновление
+        print(f"Telegram недоступен: {type(exc).__name__}")
+        return 0
+    return len(items)
